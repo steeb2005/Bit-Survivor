@@ -39,7 +39,7 @@ func _ready() -> void:
 	_xp_fill.offset_bottom = 14
 	_xp_fill.anchor_right = 0.0
 	add_child(_xp_fill)
-	_xp_label = UiText.label("LV 1", 10, Color(1, 1, 1), 3)
+	_xp_label = UiText.label(L.t("hud.lv_fmt") % 1, 10, Color(1, 1, 1), 3)
 	_xp_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_xp_label.offset_top = 0
 	_xp_label.offset_bottom = 16
@@ -61,10 +61,10 @@ func _ready() -> void:
 	stats_box.offset_right = -10
 	stats_box.add_theme_constant_override("separation", 2)
 	add_child(stats_box)
-	_gold_label = UiText.label("GOLD 0", 13, UiText.COL_GOLD, 3)
+	_gold_label = UiText.label(L.t("hud.gold_fmt") % 0, 13, UiText.COL_GOLD, 3)
 	_gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	stats_box.add_child(_gold_label)
-	_kills_label = UiText.label("KILLS 0", 13, UiText.COL_TEXT, 3)
+	_kills_label = UiText.label(L.t("hud.kills_fmt") % 0, 13, UiText.COL_TEXT, 3)
 	_kills_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	stats_box.add_child(_kills_label)
 
@@ -92,7 +92,7 @@ func _ready() -> void:
 	_boss_panel.offset_bottom = -40
 	_boss_panel.visible = false
 	add_child(_boss_panel)
-	_boss_name = UiText.label("BOSS", 13, UiText.COL_RED, 3)
+	_boss_name = UiText.label(L.t("hud.boss"), 13, UiText.COL_RED, 3)
 	_boss_panel.add_child(_boss_name)
 	var boss_bg := ColorRect.new()
 	boss_bg.color = Color(0.05, 0.04, 0.08, 0.9)
@@ -143,15 +143,15 @@ func _process(delta: float) -> void:
 func _on_xp_changed(xp: int, needed: int) -> void:
 	var ratio := clampf(float(xp) / float(maxi(needed, 1)), 0.0, 1.0)
 	_xp_fill.anchor_right = ratio
-	_xp_label.text = "LV %d" % G.level
+	_xp_label.text = L.f("hud.lv_fmt", [G.level])
 
 
 func _on_gold_changed() -> void:
-	_gold_label.text = "GOLD %d" % G.gold
+	_gold_label.text = L.f("hud.gold_fmt", [G.gold])
 
 
 func _on_kills_changed() -> void:
-	_kills_label.text = "KILLS %d" % G.kills
+	_kills_label.text = L.f("hud.kills_fmt", [G.kills])
 
 
 func refresh_loadout() -> void:
@@ -169,7 +169,7 @@ func refresh_loadout() -> void:
 		if G.evolved.has(id):
 			icon.modulate = Color(1.3, 1.15, 0.6)
 		slot.add_child(icon)
-		var lvl_text := "EVO" if G.evolved.has(id) else str(G.weapons[id])
+		var lvl_text := L.t("hud.evo") if G.evolved.has(id) else str(G.weapons[id])
 		var l := UiText.label(lvl_text, 10, UiText.COL_GOLD if G.evolved.has(id) else UiText.COL_DIM, 2)
 		slot.add_child(l)
 		_weapons_box.add_child(slot)

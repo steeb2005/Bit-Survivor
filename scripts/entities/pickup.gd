@@ -1,6 +1,7 @@
 class_name PickupEnt
 extends Node2D
-## Dropped pickups: XP gems, coins, heals, magnet/bomb/clock/chest.
+## Dropped pickups: XP gems, coins, heals, magnet/bomb/clock/chest, plus
+## stationary event pickups (fountain) and secret drops (idol, skull).
 ## Attracted to the player inside the magnet radius; pooled by Main.
 
 var type := "gem_blue"
@@ -8,6 +9,8 @@ var value := 1
 var main: Node = null
 var sprite: AnimatedSprite2D
 var attracted := false
+var stationary := false        # sits in place (fountain); not magnet-attracted
+var life_time := 0.0           # >0: despawns after this many seconds
 var _vel := Vector2.ZERO
 var _age := 0.0
 
@@ -18,6 +21,8 @@ func setup(p_main: Node, p_type: String, p_value: int, pos: Vector2, scatter := 
 	value = p_value
 	position = pos
 	attracted = false
+	stationary = false
+	life_time = 0.0
 	_age = 0.0
 	if scatter:
 		_vel = Vector2.from_angle(randf() * TAU) * randf_range(30.0, 90.0)
@@ -30,20 +35,48 @@ func setup(p_main: Node, p_type: String, p_value: int, pos: Vector2, scatter := 
 	sprite.sprite_frames = SpriteLib.strip_frames(type, meta[0], meta[1], meta[2], meta[3], meta[4], true)
 	sprite.play("fx")
 	sprite.frame = randi() % 4
+	sprite.modulate = Color(1, 1, 1)
 	var s := 1.25 if type.begins_with("gem") or type == "coin" else 1.0
 	if type == "gem_purple":
 		s = 1.5
+	elif type == "fountain":
+		s = 1.9
+	elif type == "idol":
+		s = 1.4
+		sprite.modulate = Color(1.25, 1.05, 0.45)
+	elif type == "skull":
+		s = 1.15
 	sprite.scale = Vector2.ONE * s
 	z_index = 1
 
 
+## Make this pickup a stationary world object (event fountain etc.).
+## life > 0 makes it despawn after that many seconds.
+func make_stationary(life := 0.0) -> void:
+	stationary = true
+	life_time = life
+	attracted = false
+	_vel = Vector2.ZERO
+
+
 func _physics_process(delta: float) -> void:
 	_age += delta
+	if life_time > 0.0:
+		life_time -= delta
+		if life_time <= 0.0:
+			_expire()
+			return
 	var pl: Player = G.player
 	if pl == null or not pl.alive:
 		return
 	var d := pl.global_position - global_position
 	var dist := d.length()
+	if stationary:
+		if type == "fountain":
+			sprite.modulate = Color(0.72, 1.0, 1.12, 0.85 + 0.15 * sin(_age * 5.0))
+		if dist < 26.0:
+			_collect(pl)
+		return
 	if not attracted and dist < pl.magnet_radius:
 		attracted = true
 	if attracted:
@@ -57,6 +90,15 @@ func _physics_process(delta: float) -> void:
 
 func pull_all() -> void:
 	attracted = true
+
+
+func _expire() -> void:
+	if main == null:
+		return
+	if type == "fountain":
+		main.hud.toast(L.t("toast.fountain_gone"))
+	Fx.spawn(main.fx_layer, global_position, "poof", 1.0)
+	main.release_pickup(self)
 
 
 func _collect(pl: Player) -> void:
@@ -79,15 +121,35 @@ func _collect(pl: Player) -> void:
 			pl.heal(DB.MEAT_HEAL)
 		"magnet":
 			main.pull_all_gems()
-			main.hud.toast("MAGNET! All XP pulled to you")
+			main.hud.toast(L.t("toast.magnet"))
 			Sfx.play("magnet", -2.0)
 		"bomb":
 			main.bomb()
-			main.hud.toast("KA-BOOM! Screen cleared")
+			main.hud.toast(L.t("toast.bomb"))
 		"clock":
 			main.freeze_all(5.0)
-			main.hud.toast("TIME STOPPED for 5s")
+			main.hud.toast(L.f("toast.clock_fmt", [5]))
 			Sfx.play("freeze", -2.0)
 		"chest":
 			main.open_chest(global_position)
+		"fountain":
+			pl.heal(pl.max_hp * 0.6)
+			main.hud.toast(L.t("toast.fountain"))
+			Sfx.play("heart", -2.0)
+			Fx.sparkle(main.fx_layer, global_position, 1.4)
+		"idol":
+			G.add_gold(150)
+			main.hud.toast(L.f("toast.idol_fmt", [150]))
+			Sfx.play("coin", 0.0)
+			Fx.sparkle(main.fx_layer, global_position, 1.5)
+		"skull":
+			if randf() < 0.5:
+				G.add_gold(300)
+				main.hud.toast(L.f("toast.skull_win_fmt", [300]))
+				Sfx.play("chest", -2.0)
+				Fx.sparkle(main.fx_layer, global_position, 1.5)
+			else:
+				pl.take_damage(20.0, global_position)
+				main.hud.toast(L.f("toast.skull_lose_fmt", [20]))
+				Sfx.play("hurt", -2.0)
 	main.release_pickup(self)

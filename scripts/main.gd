@@ -116,7 +116,7 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	spawner.setup(self)
 	hud.refresh_loadout()
-	hud.banner("SURVIVE THE NIGHT", UiText.COL_TEXT)
+	hud.banner(L.t("hud.survive"), UiText.COL_TEXT)
 	Sfx.music("main")
 
 
@@ -160,7 +160,7 @@ func spawn_enemy(id: String, pos: Vector2, is_elite := false, warmup := 0.0) -> 
 
 
 func spawn_event_ring(id: String, count: int) -> void:
-	hud.banner("THE %s CLOSE IN!" % id.replace("_", " ").to_upper(), UiText.COL_RED)
+	hud.banner(L.f("banner.ring_fmt", [id.replace("_", " ").to_upper()]), UiText.COL_RED)
 	for i in count:
 		if enemies.size() >= DB.MAX_ENEMIES:
 			return
@@ -170,7 +170,7 @@ func spawn_event_ring(id: String, count: int) -> void:
 
 
 func spawn_event_rush(id: String, count: int) -> void:
-	hud.banner("A HORDE RUSHES YOU!", UiText.COL_RED)
+	hud.banner(L.t("banner.horde"), UiText.COL_RED)
 	var side := randi() % 4
 	var dir: Vector2 = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN][side]
 	var perp := dir.orthogonal()
@@ -182,11 +182,46 @@ func spawn_event_rush(id: String, count: int) -> void:
 
 
 func spawn_event_swarm(id: String, count: int) -> void:
-	hud.banner("SWARM INCOMING!", UiText.COL_RED)
+	hud.banner(L.t("banner.swarm"), UiText.COL_RED)
 	for i in count:
 		if enemies.size() >= DB.MAX_ENEMIES:
 			return
 		spawn_enemy(id, ring_pos(), false, 0.0)
+
+
+## Treasure goblin: a gold Mimic that flees — kill it fast for a coin shower,
+## or it escapes (Enemy timer -> Main.on_goblin_escaped).
+func spawn_event_goblin() -> void:
+	hud.banner(L.t("banner.goblin"), UiText.COL_GOLD)
+	var e := spawn_enemy("Mimic", ring_pos(360.0), false, 0.4)
+	e.make_goblin()
+
+
+func on_goblin_escaped(e: Enemy) -> void:
+	hud.banner(L.t("banner.goblin_escaped"), UiText.COL_RED)
+	Fx.poof(fx_layer, e.global_position, 1.2)
+	e.dying = true
+	e.alive = false
+	release_enemy(e)
+
+
+## One-use healing fountain that appears nearby and dries up after a while.
+func spawn_event_fountain() -> void:
+	hud.banner(L.t("banner.fountain"), UiText.COL_GREEN)
+	spawn_pickup("fountain", 0, ring_pos(220.0)).make_stationary(45.0)
+
+
+## Several elites from the current minute's pool close in from all sides.
+func spawn_event_elite_wave(count: int) -> void:
+	hud.banner(L.t("banner.elite_wave"), UiText.COL_RED)
+	var minute := int(G.run_time / 60.0)
+	var pool: Array = DB.timeline_for(minute)["pool"]
+	for i in count:
+		if enemies.size() >= DB.MAX_ENEMIES:
+			return
+		var a := TAU * float(i) / float(count)
+		var id := str(pool[randi() % pool.size()])
+		spawn_enemy(id, player.global_position + Vector2.from_angle(a) * 300.0, true, 0.6)
 
 
 func spawn_boss(id: String) -> void:
@@ -199,7 +234,7 @@ func spawn_boss(id: String) -> void:
 	active_boss = b
 	var title := str(DB.BOSSES[id].get("title", id))
 	hud.show_boss(title, b.hp, b.max_hp)
-	hud.banner(title + " APPROACHES!", UiText.COL_RED)
+	hud.banner(L.f("banner.boss_approaches_fmt", [title]), UiText.COL_RED)
 	Sfx.play("boss_roar", 0.0, 0.02)
 	Sfx.music("boss")
 	camera.add_trauma(0.6)
@@ -219,7 +254,7 @@ func on_boss_died(b: Boss) -> void:
 		hud.hide_boss()
 		win_run()
 	else:
-		hud.banner("BOSS SLAIN!", UiText.COL_GOLD)
+		hud.banner(L.t("banner.boss_slain"), UiText.COL_GOLD)
 
 
 func release_boss(b: Boss) -> void:
@@ -233,6 +268,15 @@ func release_boss(b: Boss) -> void:
 
 func spawn_drops(e: Enemy) -> void:
 	var pos := e.global_position
+	if e.goblin:
+		# Treasure goblin payday: coin shower + bags, no gems.
+		hud.banner(L.t("banner.goblin_loot"), UiText.COL_GOLD)
+		for i in 6:
+			spawn_pickup("coin", 0, pos + Vector2(randf_range(-18, 18), randf_range(-18, 18)))
+		spawn_pickup("coin_bag", 0, pos + Vector2(0, 10))
+		spawn_pickup("coin_bag", 0, pos + Vector2(-12, -8))
+		Fx.sparkle(fx_layer, pos, 1.6)
+		return
 	for type in DB.split_gems(e.xp_value):
 		spawn_pickup(type, DB.gem_value_of(type), pos)
 	var luck := float(G.stats.get("luck", 0.0))
@@ -245,17 +289,22 @@ func spawn_drops(e: Enemy) -> void:
 		spawn_pickup("heart", 0, pos)
 	elif randf() < 0.008 + luck * 0.002:
 		spawn_pickup("meat", 0, pos)
+	elif randf() < 0.002 + luck * 0.0005:
+		spawn_pickup("idol", 0, pos)   # secret: Golden Idol, +150 gold
+	elif randf() < 0.002 + luck * 0.0005:
+		spawn_pickup("skull", 0, pos)  # secret: Cursed Skull, gamble 300g vs 20 HP
 	elif randf() < 0.003:
 		var special: String = ["magnet", "bomb", "clock"][randi() % 3]
 		spawn_pickup(special, 0, pos)
 
 
-func spawn_pickup(type: String, value: int, pos: Vector2) -> void:
+func spawn_pickup(type: String, value: int, pos: Vector2) -> PickupEnt:
 	var p: PickupEnt = _acquire_pickup()
 	world.add_child(p)
 	p.setup(self, type, value, pos)
 	if type.begins_with("gem"):
 		gems.append(p)
+	return p
 
 
 func pull_all_gems() -> void:
@@ -407,37 +456,37 @@ func apply_choice(c: Dictionary) -> String:
 			var id: String = c["id"]
 			G.weapons[id] = 1
 			_add_weapon_node(id)
-			text = "%s learned!" % DB.WEAPONS[id]["name"]
+			text = L.f("toast.learned_fmt", [DB.WEAPONS[id]["name"]])
 		"weapon":
 			var id: String = c["id"]
 			G.weapons[id] = int(G.weapons[id]) + 1
 			if weapon_nodes.has(id):
 				weapon_nodes[id].refresh()
-			text = "%s Lv %d!" % [DB.WEAPONS[id]["name"], G.weapons[id]]
+			text = L.f("toast.weapon_lv_fmt", [DB.WEAPONS[id]["name"], G.weapons[id]])
 		"evo":
 			var id: String = c["id"]
 			G.evolved[id] = true
 			if weapon_nodes.has(id):
 				weapon_nodes[id].is_evolved = true
 				weapon_nodes[id].refresh()
-			text = "%s EVOLVED!" % str(DB.WEAPONS[id]["evo"]["name"])
+			text = L.f("toast.evolved_fmt", [DB.WEAPONS[id]["evo"]["name"]])
 		"new_passive", "passive":
 			var id: String = c["id"]
 			G.passives[id] = int(G.passives.get(id, 0)) + 1
 			G.recalc_stats()
-			text = "%s rank %d!" % [DB.PASSIVES[id]["name"], G.passives[id]]
+			text = L.f("toast.passive_rank_fmt", [DB.PASSIVES[id]["name"], G.passives[id]])
 		"bonus":
 			match c["id"]:
 				"feast":
 					player.heal(player.max_hp * 0.4)
-					text = "Feast! Health restored."
+					text = L.t("toast.feast")
 				"treasure":
 					G.add_gold(25)
-					text = "Treasure! +25 gold."
+					text = L.f("toast.treasure_fmt", [25])
 				"vitality":
 					G.bonus_max_hp += 10
 					G.recalc_stats()
-					text = "Vitality! +10 max HP."
+					text = L.f("toast.vitality_fmt", [10])
 	Sfx.play("levelup", -4.0)
 	hud.refresh_loadout()
 	return text
@@ -449,7 +498,7 @@ func open_chest(pos: Vector2) -> void:
 	var choices := G.build_choices()
 	var c: Dictionary = choices[0]
 	var text := apply_choice(c)
-	hud.toast("CHEST! " + text)
+	hud.toast(L.t("toast.chest") + " " + text)
 
 
 # ---------------------------------------------------------------------------
@@ -506,7 +555,7 @@ func win_run() -> void:
 	won = true
 	Sfx.stop_music()
 	Sfx.play("win", -2.0)
-	hud.banner("THE VAMPIRE LORD IS SLAIN!", UiText.COL_GOLD)
+	hud.banner(L.t("banner.win"), UiText.COL_GOLD)
 	await get_tree().create_timer(1.6).timeout
 	G.end_run(true)
 	get_tree().paused = true
@@ -549,7 +598,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				freeze_all(5.0)
 			KEY_F7:
 				player.invulnerable_god = not player.invulnerable_god
-				hud.toast("GOD MODE %s" % ("ON" if player.invulnerable_god else "OFF"))
+				hud.toast(L.t("toast.god_on") if player.invulnerable_god else L.t("toast.god_off"))
 			KEY_F8:
 				G.add_gold(100)
 			_:
@@ -592,6 +641,18 @@ func debug_spawn_pickups() -> void:
 		spawn_pickup(types[i], 0, player.global_position + Vector2(-120.0 + i * 40.0, 60.0))
 	for i in 12:
 		spawn_pickup(["gem_blue", "gem_green", "gem_red"][i % 3], DB.gem_value_of(["gem_blue", "gem_green", "gem_red"][i % 3]), player.global_position + Vector2(randf_range(-100, 100), randf_range(-100, 100)))
+
+
+## Debug helper (smoke test): treasure goblin near the player.
+func debug_spawn_goblin() -> void:
+	spawn_event_goblin()
+
+
+## Debug helper (smoke test): secret pickups dropped right on the player so
+## every collection path runs (fountain heal, idol gold, skull gamble).
+func debug_spawn_secret_pickups() -> void:
+	for type in ["idol", "skull", "fountain"]:
+		spawn_pickup(type, 0, player.global_position)
 
 
 func debug_spawn_boss(id: String) -> void:

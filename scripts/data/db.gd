@@ -1,5 +1,5 @@
 class_name DB
-## Static database for VSSlopCore.
+## Static database for Pixel Slop.
 ## Every balance number, sprite-sheet layout, spawn timeline and upgrade lives here,
 ## so the rest of the code stays logic-only. Derived from the Survivors Starter Kit
 ## `animations.json` (cell sizes, frame counts, suggested FPS).
@@ -70,6 +70,11 @@ const PICKUP_SHEETS := {
 	"magnet": [SPRITES_DIR + "/Pickups/Pickup_Magnet.png", 16, 16, 4, 6],
 	"bomb": [SPRITES_DIR + "/Pickups/Pickup_Bomb.png", 16, 16, 4, 6],
 	"clock": [SPRITES_DIR + "/Pickups/Pickup_Clock.png", 16, 16, 4, 6],
+	# Secret / event pickups. "fountain" reuses the Heart sheet tinted cyan,
+	# "idol" the Coin Bag tinted gold, "skull" the Enemy_Skull move strip.
+	"fountain": [SPRITES_DIR + "/Pickups/Pickup_Heart.png", 16, 16, 4, 6],
+	"idol": [SPRITES_DIR + "/Pickups/Pickup_Coin_Bag.png", 16, 16, 4, 6],
+	"skull": [SPRITES_DIR + "/Enemies/Enemy_Skull.png", 16, 16, 4, 6],
 }
 
 # Icons_All_16px.png grid: 10 columns, row 0 weapons, row 1 passives.
@@ -155,12 +160,12 @@ const ENEMIES := {
 # Bosses — spawn times in BOSS_SCHEDULE. "final": killing it wins the run.
 # ---------------------------------------------------------------------------
 const BOSSES := {
-	"Slime_King": {"hp": 900.0, "spd": 46.0, "dmg": 14.0, "xp": 60, "scale": 1.6, "r": 12.0, "title": "SLIME KING"},
-	"Treant": {"hp": 1700.0, "spd": 40.0, "dmg": 18.0, "xp": 80, "scale": 1.7, "r": 13.0, "title": "ANCIENT TREANT"},
-	"Stone_Golem": {"hp": 2800.0, "spd": 34.0, "dmg": 22.0, "xp": 100, "scale": 1.8, "r": 14.0, "title": "STONE GOLEM"},
-	"Demon_Lord": {"hp": 4400.0, "spd": 52.0, "dmg": 26.0, "xp": 130, "scale": 1.8, "r": 14.0, "title": "DEMON LORD"},
-	"Reaper": {"hp": 3200.0, "spd": 96.0, "dmg": 30.0, "xp": 120, "scale": 1.5, "r": 12.0, "title": "THE REAPER"},
-	"Vampire_Lord": {"hp": 7500.0, "spd": 60.0, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "VAMPIRE LORD", "final": true},
+	"Slime_King": {"hp": 900.0, "spd": 46.0, "dmg": 14.0, "xp": 60, "scale": 1.6, "r": 12.0, "title": "SLIME KING", "enrage": 120.0},
+	"Treant": {"hp": 1700.0, "spd": 40.0, "dmg": 18.0, "xp": 80, "scale": 1.7, "r": 13.0, "title": "ANCIENT TREANT", "enrage": 115.0},
+	"Stone_Golem": {"hp": 2800.0, "spd": 34.0, "dmg": 22.0, "xp": 100, "scale": 1.8, "r": 14.0, "title": "STONE GOLEM", "enrage": 110.0},
+	"Demon_Lord": {"hp": 4800.0, "spd": 52.0, "dmg": 26.0, "xp": 130, "scale": 1.8, "r": 14.0, "title": "DEMON LORD", "enrage": 100.0},
+	"Reaper": {"hp": 3200.0, "spd": 96.0, "dmg": 30.0, "xp": 120, "scale": 1.5, "r": 12.0, "title": "THE REAPER", "enrage": 75.0},
+	"Vampire_Lord": {"hp": 9000.0, "spd": 60.0, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "VAMPIRE LORD", "final": true, "enrage": 95.0},
 }
 
 const BOSS_SCHEDULE := [
@@ -171,18 +176,29 @@ const BOSS_SCHEDULE := [
 	{"t": 900.0, "id": "Vampire_Lord"},
 ]
 
-# One-shot timed events: ring (surround), rush (line from a side), swarm (field).
+# One-shot timed events:
+#   ring        — enemies surround the player
+#   rush        — a line charges in from one side
+#   swarm       — field of enemies around the player
+#   boss        — spawn a boss (Reaper hunts)
+#   goblin      — treasure goblin (flees; big gold if killed, escapes after a while)
+#   fountain    — one-use healing fountain appears nearby for a limited time
+#   elite_wave  — several elites of the current minute's pool close in
 const EVENTS := [
-	{"t": 120.0, "type": "ring", "id": "Bat", "count": 16},
-	{"t": 240.0, "type": "rush", "id": "Rat", "count": 30},
+	{"t": 120.0, "type": "ring", "id": "Bat", "count": 14},
+	{"t": 240.0, "type": "rush", "id": "Rat", "count": 26},
+	{"t": 330.0, "type": "fountain"},
 	{"t": 360.0, "type": "ring", "id": "Skeleton", "count": 18},
-	{"t": 420.0, "type": "rush", "id": "Goblin", "count": 30},
-	{"t": 540.0, "type": "swarm", "id": "Bee", "count": 40},
-	{"t": 600.0, "type": "ring", "id": "Wisp", "count": 20},
-	{"t": 690.0, "type": "rush", "id": "Cultist", "count": 24},
+	{"t": 420.0, "type": "rush", "id": "Goblin", "count": 26},
+	{"t": 445.0, "type": "goblin"},
+	{"t": 540.0, "type": "swarm", "id": "Bee", "count": 36},
+	{"t": 600.0, "type": "ring", "id": "Wisp", "count": 18},
+	{"t": 690.0, "type": "rush", "id": "Cultist", "count": 22},
 	{"t": 720.0, "type": "boss", "id": "Reaper"},
+	{"t": 750.0, "type": "elite_wave", "count": 4},
+	{"t": 810.0, "type": "goblin"},
 	{"t": 840.0, "type": "boss", "id": "Reaper"},
-	{"t": 870.0, "type": "swarm", "id": "Imp", "count": 44},
+	{"t": 870.0, "type": "swarm", "id": "Imp", "count": 40},
 ]
 
 # ---------------------------------------------------------------------------
@@ -190,21 +206,21 @@ const EVENTS := [
 # interval = seconds between spawn ticks, batch = enemies per tick.
 # ---------------------------------------------------------------------------
 const TIMELINE := [
-	{"interval": 1.6, "batch": 2, "pool": ["Bat", "Rat", "Slime"]},
-	{"interval": 1.4, "batch": 2, "pool": ["Bat", "Rat", "Slime", "Skull"]},
-	{"interval": 1.2, "batch": 3, "pool": ["Bat", "Rat", "Slime", "Skull", "Zombie", "Shroom"]},
-	{"interval": 1.1, "batch": 3, "pool": ["Bat", "Rat", "Slime", "Skeleton", "Spider", "Zombie"]},
-	{"interval": 1.0, "batch": 3, "pool": ["Rat", "Skull", "Zombie", "Goblin", "Wisp", "Bee"]},
-	{"interval": 0.95, "batch": 4, "pool": ["Slime", "Zombie", "Skeleton", "Ghost", "Imp", "Crab"]},
-	{"interval": 0.9, "batch": 4, "pool": ["Skeleton", "Goblin", "Cultist", "Crow", "Snake", "Wisp"]},
-	{"interval": 0.85, "batch": 4, "pool": ["Zombie", "Ghost", "Mummy", "Candle", "Grimoire", "Crow"]},
-	{"interval": 0.8, "batch": 5, "pool": ["Skeleton", "Toad", "Eyeball", "Cactus", "Jellyfish", "Imp"]},
-	{"interval": 0.75, "batch": 5, "pool": ["Ghost", "Flame_Skull", "Mimic", "Biter_Plant", "Pumpkin", "Snake"]},
-	{"interval": 0.7, "batch": 5, "pool": ["Cultist", "Crystal_Golem", "Jelly_Cube", "Snowman", "Beetle", "Toad"]},
-	{"interval": 0.65, "batch": 6, "pool": ["Magma_Slime", "Mummy", "Flame_Skull", "Mimic", "Crystal_Golem", "Eyeball"]},
-	{"interval": 0.6, "batch": 6, "pool": ["Crystal_Golem", "Magma_Slime", "Cultist", "Grimoire", "Toad", "Biter_Plant"]},
-	{"interval": 0.55, "batch": 7, "pool": ["Magma_Slime", "Crystal_Golem", "Mimic", "Flame_Skull", "Cultist", "Toad", "Mummy"]},
-	{"interval": 0.5, "batch": 8, "pool": ["Crystal_Golem", "Magma_Slime", "Mimic", "Flame_Skull", "Cultist", "Biter_Plant", "Beetle", "Ghost"]},
+	{"interval": 1.8, "batch": 2, "pool": ["Bat", "Rat", "Slime"]},
+	{"interval": 1.6, "batch": 2, "pool": ["Bat", "Rat", "Slime", "Skull"]},
+	{"interval": 1.45, "batch": 3, "pool": ["Bat", "Rat", "Slime", "Skull", "Zombie", "Shroom"]},
+	{"interval": 1.3, "batch": 3, "pool": ["Bat", "Rat", "Slime", "Skeleton", "Spider", "Zombie"]},
+	{"interval": 1.2, "batch": 3, "pool": ["Rat", "Skull", "Zombie", "Goblin", "Wisp", "Bee"]},
+	{"interval": 1.1, "batch": 3, "pool": ["Slime", "Zombie", "Skeleton", "Ghost", "Imp", "Crab"]},
+	{"interval": 1.05, "batch": 4, "pool": ["Skeleton", "Goblin", "Cultist", "Crow", "Snake", "Wisp"]},
+	{"interval": 1.0, "batch": 4, "pool": ["Zombie", "Ghost", "Mummy", "Candle", "Grimoire", "Crow"]},
+	{"interval": 0.95, "batch": 5, "pool": ["Skeleton", "Toad", "Eyeball", "Cactus", "Jellyfish", "Imp"]},
+	{"interval": 0.9, "batch": 5, "pool": ["Ghost", "Flame_Skull", "Mimic", "Biter_Plant", "Pumpkin", "Snake"]},
+	{"interval": 0.85, "batch": 5, "pool": ["Cultist", "Crystal_Golem", "Jelly_Cube", "Snowman", "Beetle", "Toad"]},
+	{"interval": 0.8, "batch": 6, "pool": ["Magma_Slime", "Mummy", "Flame_Skull", "Mimic", "Crystal_Golem", "Eyeball"]},
+	{"interval": 0.75, "batch": 6, "pool": ["Crystal_Golem", "Magma_Slime", "Cultist", "Grimoire", "Toad", "Biter_Plant"]},
+	{"interval": 0.7, "batch": 7, "pool": ["Magma_Slime", "Crystal_Golem", "Mimic", "Flame_Skull", "Cultist", "Toad", "Mummy"]},
+	{"interval": 0.65, "batch": 8, "pool": ["Crystal_Golem", "Magma_Slime", "Mimic", "Flame_Skull", "Cultist", "Biter_Plant", "Beetle", "Ghost"]},
 ]
 
 const MAX_ENEMIES := 420
@@ -218,7 +234,7 @@ const GEM_SOFT_CAP := 340
 const WEAPONS := {
 	"knife": {
 		"name": "Knife", "desc": "Quick blades fly at the nearest foe.",
-		"behavior": "nearest", "damage": 8.0, "cooldown": 0.9, "count": 1,
+		"behavior": "nearest", "damage": 8.0, "cooldown": 0.85, "count": 1,
 		"speed": 520.0, "pierce": 1, "lifetime": 1.1, "knockback": 40.0,
 		"levels": {3: {"count": 1}, 5: {"count": 1}, 7: {"count": 2}},
 		"evo": {"passive": "might", "name": "Blade Storm", "desc": "A whirlwind of steel.",
@@ -234,7 +250,7 @@ const WEAPONS := {
 	},
 	"lightning": {
 		"name": "Lightning", "desc": "Bolts smite random enemies on screen.",
-		"behavior": "strike", "damage": 30.0, "cooldown": 2.2, "count": 1,
+		"behavior": "strike", "damage": 34.0, "cooldown": 2.0, "count": 1,
 		"area": 1.0, "knockback": 100.0,
 		"levels": {4: {"count": 1}, 6: {"count": 1}, 8: {"count": 2}},
 		"evo": {"passive": "cooldown", "name": "Thunderstorm", "desc": "The sky is always angry.",
@@ -250,7 +266,7 @@ const WEAPONS := {
 	},
 	"holy_water": {
 		"name": "Holy Water", "desc": "Flasks burst into burning ground.",
-		"behavior": "pool", "damage": 7.0, "cooldown": 2.6, "count": 1,
+		"behavior": "pool", "damage": 8.0, "cooldown": 2.6, "count": 1,
 		"area": 1.0, "duration": 3.5, "interval": 0.4, "lifetime": 0.55, "knockback": 0.0,
 		"levels": {3: {"count": 1}, 5: {"duration": 1.5}, 7: {"area": 1.35}},
 		"evo": {"passive": "max_hp", "name": "Deluge", "desc": "The ground itself burns.",
@@ -258,7 +274,7 @@ const WEAPONS := {
 	},
 	"boomerang": {
 		"name": "Boomerang", "desc": "Flies out and carves its way back.",
-		"behavior": "boomerang", "damage": 15.0, "cooldown": 1.5, "count": 1,
+		"behavior": "boomerang", "damage": 13.0, "cooldown": 1.5, "count": 1,
 		"speed": 460.0, "pierce": 99, "lifetime": 3.0, "interval": 0.45, "knockback": 60.0,
 		"levels": {3: {"count": 1}, 5: {"count": 1}, 8: {"count": 2}},
 		"evo": {"passive": "move_speed", "name": "Twin Fangs", "desc": "An endless cyclone of blades.",
@@ -282,7 +298,7 @@ const WEAPONS := {
 	},
 	"aura": {
 		"name": "Aura", "desc": "A holy field burns nearby foes.",
-		"behavior": "aura", "damage": 6.0, "cooldown": 0.0, "count": 1,
+		"behavior": "aura", "damage": 6.5, "cooldown": 0.0, "count": 1,
 		"area": 1.0, "interval": 0.55, "radius": 52.0, "knockback": 0.0,
 		"levels": {2: {"area": 1.2}, 4: {"area": 1.2}, 6: {"interval": 0.85}, 8: {"area": 1.2}},
 		"evo": {"passive": "regen", "name": "Sanctuary", "desc": "Hallowed ground that slows the wicked.",
@@ -324,6 +340,20 @@ const PASSIVES := {
 
 const MAX_WEAPONS := 6
 const MAX_PASSIVES := 6
+
+# ---------------------------------------------------------------------------
+# Meta-progression — permanent upgrades bought with total_gold in the shop.
+# "icon" is a passive id whose icon is reused in the shop UI.
+# Next-rank cost = base_cost + cost_step * current_rank.
+# ---------------------------------------------------------------------------
+const META_UPGRADES := {
+	"vigor": {"name": "Vigor", "desc": "+10 max health per rank.", "max": 5, "base_cost": 40, "cost_step": 45, "icon": "max_hp"},
+	"power": {"name": "Power", "desc": "+4% damage per rank.", "max": 5, "base_cost": 60, "cost_step": 60, "icon": "might"},
+	"plating": {"name": "Plating", "desc": "+1 armor per rank.", "max": 5, "base_cost": 80, "cost_step": 70, "icon": "armor"},
+	"swiftness": {"name": "Swiftness", "desc": "+3% move speed per rank.", "max": 5, "base_cost": 50, "cost_step": 50, "icon": "move_speed"},
+	"greed": {"name": "Greed", "desc": "+15 starting gold per rank.", "max": 5, "base_cost": 30, "cost_step": 35, "icon": "luck"},
+	"mastery": {"name": "Mastery", "desc": "Start with your weapon +1 level per rank.", "max": 5, "base_cost": 100, "cost_step": 90, "icon": "cooldown"},
+}
 
 # ---------------------------------------------------------------------------
 # Pickups / gems
@@ -453,10 +483,12 @@ static func split_gems(xp: int) -> Array:
 
 
 ## Global difficulty multipliers at a given run time (seconds).
+## Tuned so trash stays killable mid-run and the late spike lands after
+## minute 10: minute 5 ~x3.5 HP, minute 10 ~x6, minute 15 ~x11.25.
 static func difficulty(minute: float) -> Dictionary:
-	var hp := 1.0 + 0.55 * minute + maxf(0.0, (minute - 10.0)) * 0.6
-	var dmg := 1.0 + 0.07 * minute
-	var spd := minf(1.35, 1.0 + 0.012 * minute)
+	var hp := 1.0 + 0.5 * minute + maxf(0.0, (minute - 10.0)) * 0.55
+	var dmg := 1.0 + 0.06 * minute
+	var spd := minf(1.32, 1.0 + 0.012 * minute)
 	return {"hp": hp, "dmg": dmg, "spd": spd}
 
 

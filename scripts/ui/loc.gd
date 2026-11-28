@@ -1,0 +1,134 @@
+class_name L
+## Localization-ready string table.
+##
+## All fixed UI strings live here; UI code calls L.t("key") for plain strings
+## and L.f("key", [args]) for formatted ones. To translate the game, add more
+## tables keyed by locale (or swap t()/f() for Godot's TranslationServer) —
+## call sites never change. Keys use dot notation: <screen>.<name>.
+##
+## NOTE: DB content strings (weapon/enemy/boss names and descriptions, hero
+## descriptions, boss titles) are per-item data in DB and are translated there
+## in a full localization pass; they are not part of this chrome table.
+
+const STRINGS := {
+	# --- Title screen ---
+	"title.name": "PIXEL SLOP",
+	"title.tagline": "— a survivors-like bullet heaven —",
+	"title.start": "START RUN",
+	"title.upgrades": "UPGRADES",
+	"title.quit": "Quit",
+	"title.best_fmt": "Best time: %s   ·   Total gold: %d   ·   Runs: %d",
+	"title.time_none": "--:--",
+	"title.controls": "WASD / arrows / left stick to move — weapons fire automatically — ESC pauses",
+	"title.goal": "Survive 15 minutes. Kill the Vampire Lord to win.",
+	"hero.bonus.Knight": "+10 HP, +1 Armor",
+	"hero.bonus.Wizard": "+10% Area",
+	"hero.bonus.Ranger": "+10% Move Speed",
+	"hero.bonus.Cleric": "+0.3 HP/s Regen",
+
+	# --- HUD ---
+	"hud.lv_fmt": "LV %d",
+	"hud.gold_fmt": "GOLD %d",
+	"hud.kills_fmt": "KILLS %d",
+	"hud.evo": "EVO",
+	"hud.boss": "BOSS",
+	"hud.survive": "SURVIVE THE NIGHT",
+
+	# --- Level-up menu ---
+	"levelup.title": "LEVEL UP!",
+	"levelup.reroll": "Reroll (R)",
+	"levelup.skip": "Skip",
+	"levelup.rerolls_fmt": "Rerolls left: %d",
+	"levelup.new": "New!",
+	"levelup.evolution": "EVOLUTION!",
+	"levelup.lv_fmt": "Lv %d",
+	"levelup.rank_fmt": "Rank %d",
+	"levelup.bonus": "Bonus",
+
+	# --- Level-up bonus choices ---
+	"choice.feast": "Feast",
+	"choice.feast_desc": "Restore 40% of max health.",
+	"choice.treasure": "Treasure",
+	"choice.treasure_desc": "Gain 25 gold.",
+	"choice.vitality": "Vitality",
+	"choice.vitality_desc": "+10 max health, permanently.",
+
+	# --- Pause menu ---
+	"pause.title": "PAUSED",
+	"pause.music": "Music",
+	"pause.sfx": "Sound effects",
+	"pause.resume": "Resume",
+	"pause.restart": "Restart Run",
+	"pause.quit": "Quit to Title",
+	"pause.hint": "F1 grant all weapons · F2 level up · F3 spawn boss · F4 wipe screen\nF5 bomb · F6 freeze · F7 god mode · F8 gold",
+	"pause.weapons_fmt": "Weapons: %s",
+	"pause.passives_fmt": "Passives: %s",
+	"pause.no_upgrades": "No upgrades yet.",
+
+	# --- End screen ---
+	"end.win_title": "YOU SURVIVED!",
+	"end.win_text": "The Vampire Lord has fallen.\nThe night is yours.",
+	"end.lose_title": "YOU DIED",
+	"end.lose_text": "The horde overwhelmed you...\nbut every run makes you stronger.",
+	"end.new_best": "— NEW BEST!",
+	"end.time_fmt": "Time survived:  %s%s",
+	"end.level_fmt": "Level reached:  %d",
+	"end.kills_fmt": "Enemies slain:  %d",
+	"end.gold_fmt": "Gold earned:    %d",
+	"end.best_fmt": "Best time:      %s",
+	"end.hero_fmt": "Hero:           %s",
+	"end.play_again": "Play Again",
+	"end.main_menu": "Main Menu",
+
+	# --- Shop ---
+	"shop.title": "PERMANENT UPGRADES",
+	"shop.gold_fmt": "Gold: %d",
+	"shop.back": "Back",
+	"shop.maxed": "MAXED",
+	"shop.buy_fmt": "Buy · %d g",
+	"shop.rank_fmt": "Rank %d/%d",
+
+	# --- Banners & toasts ---
+	"banner.ring_fmt": "THE %s CLOSE IN!",
+	"banner.horde": "A HORDE RUSHES YOU!",
+	"banner.swarm": "SWARM INCOMING!",
+	"banner.elite_fmt": "An ELITE %s appears!",
+	"banner.elite_wave": "AN ELITE WAVE CLOSES IN!",
+	"banner.goblin": "A TREASURE GOBLIN APPEARS!",
+	"banner.goblin_escaped": "The treasure goblin escaped!",
+	"banner.goblin_loot": "GOBLIN LOOT!",
+	"banner.fountain": "A HEALING FOUNTAIN APPEARS!",
+	"banner.boss_approaches_fmt": "%s APPROACHES!",
+	"banner.boss_slain": "BOSS SLAIN!",
+	"banner.boss_enraged_fmt": "%s IS ENRAGED!",
+	"banner.win": "THE VAMPIRE LORD IS SLAIN!",
+	"toast.magnet": "MAGNET! All XP pulled to you",
+	"toast.bomb": "KA-BOOM! Screen cleared",
+	"toast.clock_fmt": "TIME STOPPED for %ds",
+	"toast.fountain": "The fountain restores you!",
+	"toast.fountain_gone": "The fountain dried up...",
+	"toast.idol_fmt": "GOLDEN IDOL! +%d gold!",
+	"toast.skull_win_fmt": "The cursed skull pays out! +%d gold!",
+	"toast.skull_lose_fmt": "The skull curses you! -%d HP",
+	"toast.chest": "CHEST!",
+	"toast.god_on": "GOD MODE ON",
+	"toast.god_off": "GOD MODE OFF",
+	"toast.learned_fmt": "%s learned!",
+	"toast.weapon_lv_fmt": "%s Lv %d!",
+	"toast.evolved_fmt": "%s EVOLVED!",
+	"toast.passive_rank_fmt": "%s rank %d!",
+	"toast.feast": "Feast! Health restored.",
+	"toast.treasure_fmt": "Treasure! +%d gold.",
+	"toast.vitality_fmt": "Vitality! +%d max HP.",
+}
+
+
+## Plain lookup. Unknown keys pass through so missing entries are visible.
+static func t(key: String) -> String:
+	return str(STRINGS.get(key, key))
+
+
+## Formatted lookup: t(key) % args. Keep placeholders in the table in sync
+## with the args each call site passes.
+static func f(key: String, args: Array) -> String:
+	return t(key) % args

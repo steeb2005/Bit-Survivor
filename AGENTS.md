@@ -1,4 +1,4 @@
-# VSSlopCore — Agent Instructions
+# Pixel Slop — Agent Instructions
 
 ## Git restrictions (mandatory)
 

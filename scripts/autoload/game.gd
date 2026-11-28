@@ -1,5 +1,5 @@
 extends Node
-## Autoload "G" — global game state, run stats, upgrades, save data, input map.
+## Autoload "G" — global game state, run stats, meta-progression, save data, input map.
 
 signal xp_changed(xp: int, needed: int)
 signal leveled_up(level: int)
@@ -7,6 +7,7 @@ signal gold_changed
 signal kills_changed
 signal stats_changed
 signal run_ended(win: bool)
+signal meta_changed
 
 const SAVE_PATH := "user://savegame.cfg"
 
@@ -36,6 +37,7 @@ var total_gold := 0
 var runs_played := 0
 var music_on := true
 var sfx_on := true
+var meta := {}               # meta upgrade id -> owned rank (persistent)
 
 var smoketest := false
 var pending_levels := 0
@@ -107,7 +109,7 @@ func new_run(p_hero: String) -> void:
 	xp = 0
 	xp_needed = DB.xp_for_level(1)
 	kills = 0
-	gold = 0
+	gold = 15 * meta_rank("greed")   # Greed shop upgrade: start with gold
 	gold_earned_run = 0
 	weapons.clear()
 	passives.clear()
@@ -124,7 +126,7 @@ func new_run(p_hero: String) -> void:
 		biome = "Snow"
 	else:
 		biome = "Sand"
-	weapons[DB.HEROES[hero_id]["weapon"]] = 1
+	weapons[DB.HEROES[hero_id]["weapon"]] = 1 + meta_rank("mastery")  # Mastery shop upgrade
 	_recalc_rerolls()
 	recalc_stats()
 	gold_changed.emit()
@@ -156,10 +158,10 @@ func recalc_stats() -> void:
 	var mods: Dictionary = hero["mods"]
 	var p := passives
 	stats = {
-		"max_hp": float(mods.get("max_hp", 100)) + 25.0 * float(p.get("max_hp", 0)) + float(bonus_max_hp),
-		"speed": 130.0 * float(mods.get("speed_mult", 1.0)) * (1.0 + 0.08 * float(p.get("move_speed", 0))),
-		"might": float(mods.get("might_mult", 1.0)) * (1.0 + 0.12 * float(p.get("might", 0))),
-		"armor": int(mods.get("armor", 0)) + int(p.get("armor", 0)),
+		"max_hp": float(mods.get("max_hp", 100)) + 25.0 * float(p.get("max_hp", 0)) + 10.0 * float(meta.get("vigor", 0)) + float(bonus_max_hp),
+		"speed": 130.0 * float(mods.get("speed_mult", 1.0)) * (1.0 + 0.08 * float(p.get("move_speed", 0))) * (1.0 + 0.03 * float(meta.get("swiftness", 0))),
+		"might": float(mods.get("might_mult", 1.0)) * (1.0 + 0.12 * float(p.get("might", 0))) * (1.0 + 0.04 * float(meta.get("power", 0))),
+		"armor": int(mods.get("armor", 0)) + int(p.get("armor", 0)) + int(meta.get("plating", 0)),
 		"regen": float(mods.get("regen_add", 0.0)) + 0.3 * float(p.get("regen", 0)),
 		"magnet": 60.0 * float(mods.get("magnet_mult", 1.0)) * (1.0 + 0.25 * float(p.get("magnet", 0))),
 		"cooldown": 1.0 * (1.0 - 0.06 * float(p.get("cooldown", 0))),
@@ -260,9 +262,9 @@ func choice_title(c: Dictionary) -> String:
 			return str(DB.PASSIVES[c["id"]]["name"])
 		"bonus":
 			match c["id"]:
-				"feast": return "Feast"
-				"treasure": return "Treasure"
-				"vitality": return "Vitality"
+				"feast": return L.t("choice.feast")
+				"treasure": return L.t("choice.treasure")
+				"vitality": return L.t("choice.vitality")
 	return "???"
 
 
@@ -280,31 +282,58 @@ func choice_desc(c: Dictionary) -> String:
 			return str(DB.PASSIVES[c["id"]]["desc"])
 		"bonus":
 			match c["id"]:
-				"feast": return "Restore 40% of max health."
-				"treasure": return "Gain 25 gold."
-				"vitality": return "+10 max health, permanently."
+				"feast": return L.t("choice.feast_desc")
+				"treasure": return L.t("choice.treasure_desc")
+				"vitality": return L.t("choice.vitality_desc")
 	return ""
 
 
 func choice_level_text(c: Dictionary) -> String:
 	match c["kind"]:
 		"weapon":
-			return "Lv %d" % int(weapons.get(c["id"], 0) + 1)
+			return L.f("levelup.lv_fmt", [int(weapons.get(c["id"], 0) + 1)])
 		"new_weapon":
-			return "New!"
+			return L.t("levelup.new")
 		"evo":
-			return "EVOLUTION!"
+			return L.t("levelup.evolution")
 		"passive":
-			return "Rank %d" % int(passives.get(c["id"], 0) + 1)
+			return L.f("levelup.rank_fmt", [int(passives.get(c["id"], 0) + 1)])
 		"new_passive":
-			return "New!"
+			return L.t("levelup.new")
 		"bonus":
-			return "Bonus"
+			return L.t("levelup.bonus")
 	return ""
 
 
 func choice_is_evo(c: Dictionary) -> bool:
 	return c["kind"] == "evo"
+
+
+# ---------------------------------------------------------------------------
+# Meta-progression shop (permanent upgrades, bought with total_gold)
+# ---------------------------------------------------------------------------
+func meta_rank(id: String) -> int:
+	return int(meta.get(id, 0))
+
+
+## Cost of the NEXT rank, or -1 when the upgrade is maxed.
+func meta_cost(id: String) -> int:
+	var u: Dictionary = DB.META_UPGRADES[id]
+	var rank := meta_rank(id)
+	if rank >= int(u["max"]):
+		return -1
+	return int(u["base_cost"]) + int(u["cost_step"]) * rank
+
+
+func buy_meta(id: String) -> bool:
+	var cost := meta_cost(id)
+	if cost < 0 or total_gold < cost:
+		return false
+	total_gold -= cost
+	meta[id] = meta_rank(id) + 1
+	_save()
+	meta_changed.emit()
+	return true
 
 
 # ---------------------------------------------------------------------------
@@ -316,6 +345,7 @@ func _save() -> void:
 	cfg.set_value("meta", "best_kills", best_kills)
 	cfg.set_value("meta", "total_gold", total_gold)
 	cfg.set_value("meta", "runs_played", runs_played)
+	cfg.set_value("meta", "upgrades", meta)
 	cfg.set_value("audio", "music_on", music_on)
 	cfg.set_value("audio", "sfx_on", sfx_on)
 	cfg.save(SAVE_PATH)
@@ -329,6 +359,9 @@ func _load_save() -> void:
 	best_kills = int(cfg.get_value("meta", "best_kills", 0))
 	total_gold = int(cfg.get_value("meta", "total_gold", 0))
 	runs_played = int(cfg.get_value("meta", "runs_played", 0))
+	var loaded_meta = cfg.get_value("meta", "upgrades", {})
+	if loaded_meta is Dictionary:
+		meta = loaded_meta
 	music_on = bool(cfg.get_value("audio", "music_on", true))
 	sfx_on = bool(cfg.get_value("audio", "sfx_on", true))
 
@@ -360,6 +393,9 @@ func _run_smoketest() -> void:
 		get_tree().quit(1)
 		return
 	print("[smoke] run started, hero=", hero_id)
+	# Keep the hero alive through the exercise phases; the death path below
+	# turns god mode off explicitly.
+	main.player.invulnerable_god = true
 
 	main.debug_grant_all()
 	for i in 240:
@@ -385,14 +421,38 @@ func _run_smoketest() -> void:
 	await _smoke_drain(main)
 	print("[smoke] enemies + pickups exercised, pending=", pending_levels, " paused=", get_tree().paused)
 
+	# Treasure goblin (flees, drops gold when killed) + secret pickups
+	# (idol / skull / fountain — spawned on the player so they get collected).
+	main.debug_spawn_goblin()
+	main.debug_spawn_secret_pickups()
+	for f in 40:
+		await get_tree().process_frame
+	for e in main.enemies.duplicate():
+		if is_instance_valid(e) and e.alive and e.goblin:
+			e.take_damage(99999.0, false, main.player.global_position, 0.0)
+	for f in 60:
+		await get_tree().process_frame
+	# Gem pickups collected above can queue level-ups; those pause the tree,
+	# which would freeze boss death animations below. Drain them first.
+	await _smoke_drain(main)
+	print("[smoke] goblin + secret pickups exercised")
+
 	# Boss: spawn and kill.
 	main.debug_spawn_boss("Slime_King")
 	for f in 90:
 		await get_tree().process_frame
 	if main.active_boss != null:
 		main.active_boss.take_damage(999999.0, false, main.player.global_position, 0.0)
-	for f in 90:
+	# Wait for the death animation to finish and the boss to be released
+	# (frame counts are unreliable in headless — run at high FPS there).
+	# If a level-up menu pauses the tree mid-wait, drain it so animations
+	# keep playing (a paused tree never emits animation_finished).
+	var guard := 0
+	while main.active_boss != null and guard < 1200:
+		guard += 1
 		await get_tree().process_frame
+		if pending_levels > 0:
+			await _smoke_drain(main)
 	print("[smoke] boss exercised")
 
 	# Final boss: killing the Vampire Lord must trigger the win path.
@@ -402,8 +462,13 @@ func _run_smoketest() -> void:
 	print("[smoke] final boss spawned, active=", main.active_boss != null, " id=", str(main.active_boss.id) if main.active_boss != null else "none")
 	if main.active_boss != null:
 		main.active_boss.take_damage(9999999.0, false, main.player.global_position, 0.0)
-	for f in 130:
+	# Wait for death anim + the victory banner delay (~1.6 s real time).
+	guard = 0
+	while not main.won and not main.game_over and guard < 6000:
+		guard += 1
 		await get_tree().process_frame
+		if pending_levels > 0:
+			await _smoke_drain(main)
 	print("[smoke] win path done, won=", main.won)
 
 	# Player death -> game over.
@@ -415,7 +480,35 @@ func _run_smoketest() -> void:
 		await get_tree().process_frame
 	print("[smoke] death path done, game_over=", main.game_over)
 
-	var ok: bool = main.game_over or main.won
+	# Meta shop round-trip: grant gold, buy the lowest-rank upgrade, verify
+	# rank/cost/gold bookkeeping, then restore so smoke runs never leave a
+	# purchase in the real save.
+	var shop_ok := true
+	total_gold += 1000
+	var buy_id := ""
+	var lowest := 999
+	for mid in DB.META_UPGRADES:
+		if meta_rank(mid) < lowest:
+			lowest = meta_rank(mid)
+			buy_id = mid
+	if buy_id == "":
+		print("[smoke] shop skipped: all upgrades maxed")
+	else:
+		var shop_cost := meta_cost(buy_id)
+		var gold_before := total_gold
+		var rank_before := meta_rank(buy_id)
+		var bought := buy_meta(buy_id)
+		shop_ok = bought and meta_rank(buy_id) == rank_before + 1 \
+				and total_gold == gold_before - shop_cost \
+				and meta_cost(buy_id) == shop_cost + int(DB.META_UPGRADES[buy_id]["cost_step"])
+		print("[smoke] shop buy=", bought, " upgrade=", buy_id, " spent=", gold_before - total_gold, " new_rank=", meta_rank(buy_id))
+		# Restore the developer's meta state and re-persist it.
+		total_gold = gold_before - 1000
+		meta[buy_id] = rank_before
+		_save()
+	print("[smoke] shop exercised, ok=", shop_ok)
+
+	var ok: bool = (main.game_over or main.won) and shop_ok
 	print("[smoke] SMOKE_OK" if ok else "[smoke] FAIL: game did not end")
 	get_tree().quit(0 if ok else 1)
 

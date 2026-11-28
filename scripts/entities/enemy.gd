@@ -13,6 +13,7 @@ var radius := 6.0
 var alive := false
 var dying := false
 var elite := false
+var goblin := false             # treasure goblin: flees, harmless, gold on kill
 var sprite: AnimatedSprite2D
 var main: Node = null
 
@@ -26,6 +27,8 @@ var _slow_until := 0.0
 var _sep_buf: Array = []
 var _base_alpha := 1.0
 var _base_scale := 1.0
+var _kb_resist := 1.0
+var _goblin_escape := 0.0
 
 
 func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mult: float, spd_mult: float, is_elite: bool, warmup := 0.0) -> void:
@@ -45,6 +48,9 @@ func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mul
 		xp_value += 50
 	alive = true
 	dying = false
+	goblin = false
+	_kb_resist = 1.0
+	_goblin_escape = 0.0
 	position = pos
 	_kb = Vector2.ZERO
 	_hit_t = 0.0
@@ -67,6 +73,24 @@ func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mul
 	radius = 6.0 * _base_scale
 
 
+## Turn this enemy into a treasure goblin (gold Mimic that flees the player).
+## Called by Main right after spawn_enemy; dies fast but escapes after a while.
+func make_goblin() -> void:
+	goblin = true
+	elite = false
+	hp = maxf(30.0, max_hp * 0.35)
+	max_hp = hp
+	speed *= 1.9
+	dmg = 0.0
+	xp_value = 0
+	_kb_resist = 0.25
+	_base_scale *= 1.15
+	scale = Vector2.ONE * _base_scale
+	radius = 6.0 * _base_scale
+	sprite.modulate = Color(1.0, 0.85, 0.3)
+	_goblin_escape = 25.0
+
+
 func apply_slow(mult: float, dur: float) -> void:
 	_slow_mult = minf(_slow_mult, mult)
 	_slow_until = maxf(_slow_until, _now() + dur)
@@ -81,7 +105,7 @@ func take_damage(amount: float, crit: bool, from_pos: Vector2, kb := 60.0) -> vo
 		return
 	hp -= amount
 	if kb > 0.0 and from_pos != global_position:
-		var resist := 0.15 if elite else 1.0
+		var resist := 0.15 if elite else _kb_resist
 		_kb += (global_position - from_pos).normalized() * kb * resist
 	if hp <= 0.0:
 		_die()
@@ -133,6 +157,21 @@ func _physics_process(delta: float) -> void:
 	var dir := Vector2.RIGHT
 	if dist > 0.001:
 		dir = to_player / dist
+	# Treasure goblin: runs away, ignores separation/contact, escapes in time.
+	if goblin:
+		_goblin_escape -= delta
+		if _goblin_escape <= 0.0:
+			if main != null:
+				main.on_goblin_escaped(self)
+			return
+		global_position += (-dir * speed * _slow_mult + _kb) * delta
+		_kb = _kb.move_toward(Vector2.ZERO, 700.0 * delta)
+		sprite.flip_h = dir.x < 0.0
+		if _hit_t > 0.0:
+			_hit_t -= delta
+			if _hit_t <= 0.0 and sprite.animation == "Hit":
+				sprite.play("Move")
+		return
 	# Separation from nearby enemies.
 	_sep_buf.clear()
 	main.grid.query_circle(global_position, radius + 12.0, _sep_buf)

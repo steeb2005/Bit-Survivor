@@ -75,7 +75,7 @@ func _physics_process(delta: float) -> void:
 			var pool: Array = DB.timeline_for(minute)["pool"]
 			var id: String = pool[randi() % pool.size()]
 			main.spawn_enemy(id, main.ring_pos(randf_range(380.0, 440.0)), true, 0.0)
-			main.hud.toast("An ELITE %s appears!" % id.replace("_", " ").to_upper())
+			main.hud.toast(L.f("banner.elite_fmt", [id.replace("_", " ").to_upper()]))
 
 	# Endgame pressure after the final boss appears.
 	if t >= 900.0 and main.active_boss != null:
@@ -107,3 +107,9 @@ func _run_event(ev: Dictionary) -> void:
 		"boss":
 			if main.active_boss == null:
 				main.spawn_boss(str(ev["id"]))
+		"goblin":
+			main.spawn_event_goblin()
+		"fountain":
+			main.spawn_event_fountain()
+		"elite_wave":
+			main.spawn_event_elite_wave(int(ev.get("count", 3)))

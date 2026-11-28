@@ -1,15 +1,15 @@
-# VSSlopCore — Progress & Roadmap
+# Pixel Slop — Progress & Roadmap
 
 A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 **Survivors Starter Kit** sprite pack (by Sneznyj 3D).
 
 | Document control | |
 |---|---|
-| Project | VSSlopCore |
+| Project | Pixel Slop (code name / folder: `VSSlopCore`) |
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Assets | Survivors Starter Kit v1.0 (`assets/sprites/`) |
-| Status | IN DEVELOPMENT |
-| Last updated | 2026-11-28 — project created, assets imported, architecture defined |
+| Status | FEATURE COMPLETE — polish & balance ongoing |
+| Last updated | 2026-11-28 — renamed to Pixel Slop; balance pass; export presets; meta shop; new events & secret pickups; localization-ready strings |
 
 ---
 
@@ -17,8 +17,10 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 
 1. Open `VSSlopCore/project.godot` in Godot 4.7+.
 2. Press **F5** (play). No plugins or extra setup required.
-3. CLI smoke test (headless):
+3. CLI smoke test (headless, verified passing — prints `SMOKE_OK`, exit 0):
    `Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --smoketest`
+4. Export for distribution: Project → Export… presets **Windows Desktop** and
+   **Linux** are configured in `export_presets.cfg` (outputs to `build/`).
 
 ---
 
@@ -53,11 +55,13 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [x] All **34 enemy sprites** wired up, data-driven stats (trash/swarm/fast/mid/tank archetypes)
 - [x] Minute-by-minute spawn timeline with rising HP/damage/speed scaling
 - [x] Special events: encircling rings, side rushes, swarm floods
+- [x] Special events: **treasure goblin** (flees, coin shower if killed, escapes),
+      **healing fountain** (one-use, timed despawn), **elite wave** (4 elites close in)
 - [x] Elite variants (scaled, tinted, guaranteed chest drops)
 - [x] 5 bosses across the run: Slime King (5:00), Treant (8:00), Stone Golem (11:00),
       Demon Lord (13:00), **Vampire Lord final (15:00 — kill it to win)**
 - [x] Reaper elite hunts at 12:00 and 14:00
-- [x] Boss attack pattern (telegraphed lunge), enrage timer, boss health bar
+- [x] Boss attack pattern (telegraphed lunge), per-boss enrage timer, boss health bar
 
 ### 4. Progression
 - [x] XP gems in 4 tiers (blue/green/red/purple) with magnet attraction + gem merging
@@ -67,11 +71,16 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [x] Weapon/passive slot caps (6 + 6) like VS
 - [x] Chests from elites/bosses granting instant upgrades
 - [x] 4 playable heroes with unique starting weapons and stat bonuses
+- [x] **Meta-progression shop** on the title screen: `total_gold` buys 6 permanent
+      upgrades × 5 ranks (Vigor/Power/Plating/Swiftness/Greed/Mastery — max HP,
+      damage, armor, move speed, starting gold, starting weapon level)
 
 ### 5. Pickups & drops
 - [x] XP gems, Coins, Coin Bags (gold), Heart, Meat (heal)
 - [x] Magnet (pull all gems), Bomb (screen nuke), Clock (freeze time)
-- [x] Gold persists across runs (meta currency groundwork)
+- [x] Secret pickups: **Golden Idol** (+150 gold, very rare), **Cursed Skull**
+      (gamble: +300 gold or −20 HP), both Luck-boosted
+- [x] Gold persists across runs (meta currency, spendable in the shop)
 
 ### 6. UI/UX
 - [x] Title screen with animated hero select (stats, starter weapon, bonus)
@@ -79,6 +88,8 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [x] Boss health bar + intro banners + event toasts
 - [x] Pause menu (Esc): stats, loadout, audio toggles, restart/quit
 - [x] Game over + victory screens with run stats and persisted best time
+- [x] All fixed UI strings routed through the `L` string table (`scripts/ui/loc.gd`) —
+      localization-ready
 
 ### 7. Audio (procedurally generated — no external files needed)
 - [x] SFX set: shoot/axe/whip/holy/bolt/lightning/hit/die/hurt/xp/coin/heal/magnet/bomb/clock/chest/levelup/boss roar/freeze/win/lose/click
@@ -93,17 +104,82 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ### 9. Quality engineering
 - [x] Headless smoke test (`-- --smoketest`): full run flow — waves, level-ups, all
-      enemy spawns, pickups, boss kill, win path, death path
+      enemy spawns, pickups, secret pickups, treasure goblin, boss kill, win path,
+      death path. **Verified: SMOKE_OK, exit 0.**
 - [x] Dev hotkeys (F1–F8) for testing: grant weapons, level up, spawn boss, nuke, etc.
-- [ ] Balance pass from playtesting (HP curves, spawn density, boss difficulty)
-- [ ] Export presets (Windows/Linux/Web) for distribution
-- [ ] Meta-progression shop (spend gold on permanent upgrades)
-- [ ] More event variety + secret pickups
-- [ ] Localization-ready strings
+- [x] Export presets for **Windows** (x86_64, embedded PCK) and **Linux** (x86_64)
+      in `export_presets.cfg`
+- [x] Balance pass from playtesting (HP curves, spawn density, boss difficulty —
+      see changelog)
+- [x] Meta-progression shop (spend gold on permanent upgrades)
+- [x] More event variety + secret pickups
+- [x] Localization-ready strings
+
+### 10. Remaining ideas (post-completion backlog)
+- [ ] Web export preset (needs WASM template + audio latency testing)
+- [ ] Real translation files (CSV/PO) consuming the `L` table keys
+- [ ] More heroes / weapon evolutions
+- [ ] Steam/itch packaging pipeline
 
 ---
 
 ## Changelog
+
+### 2026-11-28 — Rename, balance pass, meta shop, events, localization
+
+**Rename**
+- Project renamed **VSSlopCore → Pixel Slop**: `project.godot` config/name,
+  title screen logo, PROGRESS.md, AGENTS.md, DB header. Folder/scene paths kept.
+
+**Balance pass (from playtest review)**
+- Spawn timeline re-paced: early minutes thinned out (minute 0 rate 1.25→1.11/s),
+  minute-5 surge cut from ~12.4/s to ~11.4/s effective, smoother ramp after;
+  late game keeps pressure (minute 14 ~35.7/s effective, capped by MAX_ENEMIES).
+- Global difficulty: HP scaling 0.55/min → 0.50/min (after-10 spike 0.6 → 0.55),
+  damage scaling 0.07/min → 0.06/min, speed cap 1.35 → 1.32. Minute-15 trash HP
+  multiplier drops from ~12.25× to ~11.25×.
+- Event density trimmed: rings 16→14/20→18, rushes 30→26/24→22, swarms 40→36/44→40.
+- Bosses: per-boss enrage thresholds added (Slime King 120s … Reaper 75s,
+  Vampire Lord 95s; was a flat 150s for everyone); Demon Lord HP 4400→4800,
+  Vampire Lord 7500→9000 so the finale lasts.
+- Weapons: Knife cooldown 0.9→0.85; Lightning damage 30→34, cooldown 2.2→2.0;
+  Holy Water tick damage 7→8; Aura tick damage 6→6.5; Boomerang damage 15→13
+  (hits everything twice per throw).
+
+**Meta-progression shop**
+- New shop screen (UPGRADES button on the title screen): `total_gold` buys
+  6 permanent upgrades × 5 ranks with escalating costs (DB.META_UPGRADES).
+- Effects wired into `G.recalc_stats()` (Vigor/Power/Plating/Swiftness) and
+  `G.new_run()` (Greed starting gold, Mastery starting weapon level).
+- Purchases persist in the save file (`meta/upgrades`), `meta_changed` signal
+  refreshes the shop live.
+
+**New events & secret pickups**
+- Treasure goblin event (4:45 and 13:30): gold Mimic that flees, harmless,
+  escapes after 25s; killing it showers coins + 2 coin bags.
+- Healing fountain event (5:30): one-use static pickup, heals 60% max HP,
+  dries up after 45s.
+- Elite wave event (12:30): 4 elites of the current minute's pool close in.
+- Secret pickups as rare enemy drops (Luck-scaled): Golden Idol (+150 gold),
+  Cursed Skull (50%: +300 gold / 50%: −20 HP).
+- Smoke test hardening (found while verifying): fixed frame-count waits were
+  flaky in headless (high FPS) and a queued level-up pausing the tree could
+  freeze boss death animations and deadlock the win path. Waits are now
+  condition-based (boss released / won / game over), level-up drains run
+  before and during boss phases, god mode covers the exercise phases, and a
+  meta-shop buy round-trip is verified (state restored afterwards so smoke
+  runs never leave a purchase in the real save).
+
+**Localization-ready strings**
+- New `scripts/ui/loc.gd` (`L` class): single string table + `L.t()` / `L.f()`.
+- All fixed UI strings (title, HUD, level-up, pause, end screen, shop, banners,
+  toasts, choice texts) routed through it. DB item names/descriptions remain
+  content data; swapping in Godot TranslationServer later won't touch call sites.
+
+**Export**
+- `export_presets.cfg` added: Windows Desktop (x86_64, embedded PCK, product
+  name "Pixel Slop") and Linux (x86_64). Outputs to `build/`. Web preset
+  intentionally deferred (backlog).
 
 ### 2026-11-28 — Project kickoff
 - Created `VSSlopCore` Godot 4.7 project.

@@ -22,7 +22,7 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	center.add_child(box)
-	var title := UiText.label("LEVEL UP!", 34, UiText.COL_GOLD, 6)
+	var title := UiText.label(L.t("levelup.title"), 34, UiText.COL_GOLD, 6)
 	box.add_child(title)
 	_cards_box = HBoxContainer.new()
 	_cards_box.add_theme_constant_override("separation", 18)
@@ -32,10 +32,10 @@ func _ready() -> void:
 	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	btn_row.add_theme_constant_override("separation", 16)
 	box.add_child(btn_row)
-	_reroll_btn = UiText.button("Reroll (R)", 14)
+	_reroll_btn = UiText.button(L.t("levelup.reroll"), 14)
 	_reroll_btn.pressed.connect(_on_reroll)
 	btn_row.add_child(_reroll_btn)
-	var skip_btn := UiText.button("Skip", 14)
+	var skip_btn := UiText.button(L.t("levelup.skip"), 14)
 	skip_btn.pressed.connect(_on_skip)
 	btn_row.add_child(skip_btn)
 	_rerolls_label = UiText.label("", 12, UiText.COL_DIM, 2)
@@ -56,7 +56,7 @@ func open(choices: Array) -> void:
 	if focus_first != null:
 		focus_first.grab_focus()
 	_reroll_btn.disabled = G.rerolls <= 0
-	_rerolls_label.text = "Rerolls left: %d" % G.rerolls
+	_rerolls_label.text = L.f("levelup.rerolls_fmt", [G.rerolls])
 
 
 func _make_card(c: Dictionary, index: int) -> PanelContainer:
@@ -95,6 +95,7 @@ func _make_card(c: Dictionary, index: int) -> PanelContainer:
 		icon.modulate = Color(1.4, 1.2, 0.55)
 	icon_wrap.add_child(icon)
 	v.add_child(UiText.label(G.choice_level_text(c), 14, UiText.COL_GOLD if is_evo else UiText.COL_XP, 3))
+	# choice_title/choice_desc/choice_level_text already come from the L table.
 	v.add_child(UiText.label(G.choice_title(c), 19, Color(1, 1, 1), 4))
 	var desc := UiText.label(G.choice_desc(c), 12, UiText.COL_DIM, 0)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

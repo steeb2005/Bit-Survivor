@@ -23,6 +23,7 @@ var _lunge_dir := Vector2.RIGHT
 var _kb := Vector2.ZERO
 var _age := 0.0
 var _enraged := false
+var _enrage_at := 120.0
 var _slow_mult := 1.0
 var _slow_until := 0.0
 var _contact_cd := 0.0
@@ -40,6 +41,7 @@ func setup(p_main: Node, boss_id: String, pos: Vector2) -> void:
 	radius = float(data.get("r", 12.0))
 	scale = Vector2.ONE * float(data.get("scale", 1.0))
 	is_final = bool(data.get("final", false))
+	_enrage_at = float(data.get("enrage", 120.0))
 	position = pos
 	_state = State.CHASE
 	_state_t = 0.0
@@ -96,12 +98,12 @@ func _physics_process(delta: float) -> void:
 	if dying or main == null:
 		return
 	_age += delta
-	if not _enraged and _age > 150.0:
+	if not _enraged and _age > _enrage_at:
 		_enraged = true
 		speed *= 1.6
 		dmg *= 1.3
 		if main.hud != null:
-			main.hud.banner(title + " IS ENRAGED!", UiText.COL_RED)
+			main.hud.banner(L.f("banner.boss_enraged_fmt", [title]), UiText.COL_RED)
 		Sfx.play("boss_roar", -4.0)
 	if main.is_frozen():
 		modulate = Color(0.72, 0.85, 1.25)

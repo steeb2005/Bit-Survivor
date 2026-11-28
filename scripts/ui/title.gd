@@ -1,6 +1,7 @@
 class_name TitleScreen
 extends Control
-## Main menu: animated hero select (4 heroes), best-time display, start/quit.
+## Main menu: animated hero select (4 heroes), best-time display, upgrades shop,
+## start/quit.
 
 const HERO_ORDER := ["Knight", "Wizard", "Ranger", "Cleric"]
 
@@ -10,6 +11,7 @@ var _start_btn: Button
 var _best_label: Label
 var _preview: AnimatedSprite2D
 var _preview_wrap: Control
+var _shop: ShopScreen
 
 
 func _ready() -> void:
@@ -21,9 +23,9 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 12)
 	add_child(v)
 	# Title.
-	var title := UiText.label("VSSLOPCORE", 52, Color(0.9, 0.2, 0.25), 8)
+	var title := UiText.label(L.t("title.name"), 52, Color(0.9, 0.2, 0.25), 8)
 	v.add_child(title)
-	v.add_child(UiText.label("— a survivors-like bullet heaven —", 15, UiText.COL_DIM, 0))
+	v.add_child(UiText.label(L.t("title.tagline"), 15, UiText.COL_DIM, 0))
 	v.add_child(_spacer(10))
 	# Hero cards.
 	var cards := HBoxContainer.new()
@@ -42,24 +44,35 @@ func _ready() -> void:
 	_preview.position = Vector2(0, 40)
 	preview_wrap.add_child(_preview)
 	_preview_wrap = preview_wrap
-	# Start / quit.
+	# Start / shop / quit.
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	v.add_child(row)
-	_start_btn = UiText.button("START RUN", 22)
+	_start_btn = UiText.button(L.t("title.start"), 22)
 	_start_btn.custom_minimum_size = Vector2(220, 0)
 	_start_btn.pressed.connect(_start_selected)
 	row.add_child(_start_btn)
-	var quit := UiText.button("Quit", 18)
+	var shop_btn := UiText.button(L.t("title.upgrades"), 18)
+	shop_btn.custom_minimum_size = Vector2(140, 0)
+	shop_btn.pressed.connect(_open_shop)
+	row.add_child(shop_btn)
+	var quit := UiText.button(L.t("title.quit"), 18)
 	quit.pressed.connect(func() -> void: get_tree().quit())
 	row.add_child(quit)
 	_best_label = UiText.label("", 14, UiText.COL_GOLD, 3)
 	v.add_child(_best_label)
-	v.add_child(UiText.label("WASD / arrows / left stick to move — weapons fire automatically — ESC pauses", 12, UiText.COL_DIM, 0))
-	v.add_child(UiText.label("Survive 15 minutes. Kill the Vampire Lord to win.", 12, UiText.COL_TEXT, 0))
+	v.add_child(UiText.label(L.t("title.controls"), 12, UiText.COL_DIM, 0))
+	v.add_child(UiText.label(L.t("title.goal"), 12, UiText.COL_TEXT, 0))
+	# Meta-progression shop overlay (hidden until opened).
+	_shop = ShopScreen.new()
+	add_child(_shop)
 	_select(0)
 	Sfx.music("main")
+
+
+func _open_shop() -> void:
+	_shop.open()
 
 
 func _spacer(h: int) -> Control:
@@ -135,12 +148,7 @@ func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 
 
 func _hero_bonus_text(hero_id: String) -> String:
-	match hero_id:
-		"Knight": return "+10 HP, +1 Armor"
-		"Wizard": return "+10% Area"
-		"Ranger": return "+10% Move Speed"
-		"Cleric": return "+0.3 HP/s Regen"
-	return ""
+	return L.t("hero.bonus." + hero_id)
 
 
 func _select(index: int) -> void:
@@ -178,11 +186,11 @@ func debug_start_run(hero_id: String) -> void:
 
 
 func _process(_delta: float) -> void:
-	_best_label.text = "Best time: %s   ·   Total gold: %d   ·   Runs: %d" % [
-		DB.format_time(G.best_time) if G.best_time > 0.0 else "--:--",
+	_best_label.text = L.f("title.best_fmt", [
+		DB.format_time(G.best_time) if G.best_time > 0.0 else L.t("title.time_none"),
 		G.total_gold,
 		G.runs_played,
-	]
+	])
 	if _preview != null and _preview_wrap != null:
 		_preview.position.x = _preview_wrap.size.x * 0.5
 		_preview.modulate = Color(1, 1, 1, 0.85 + 0.15 * sin(Time.get_ticks_msec() / 400.0))
