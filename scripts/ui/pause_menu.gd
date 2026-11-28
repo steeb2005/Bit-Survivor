@@ -1,10 +1,11 @@
 class_name PauseMenu
 extends Control
 ## Pause overlay: run stats, loadout summary, audio toggles, restart/quit.
+## Panel, toggles and buttons are skinned with the fantasy UI kit.
 
 var main: Node = null
-var _music_check: CheckBox
-var _sfx_check: CheckBox
+var _music_check: Button
+var _sfx_check: Button
 var _loadout_label: Label
 
 
@@ -16,39 +17,38 @@ func _ready() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var panel := UiText.panel()
+	var panel := UiKit.panel("frame_large", 2.0, 10)
 	panel.custom_minimum_size = Vector2(460, 0)
 	center.add_child(panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 8)
 	panel.add_child(v)
+	v.add_child(UiKit.flourish("flourish_light"))
 	v.add_child(UiText.label(L.t("pause.title"), 30, UiText.COL_TEXT, 5))
 	_loadout_label = UiText.label("", 13, UiText.COL_DIM, 0)
 	_loadout_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_loadout_label.custom_minimum_size = Vector2(420, 0)
+	_loadout_label.custom_minimum_size = Vector2(380, 0)
 	v.add_child(_loadout_label)
-	v.add_child(HSeparator.new())
-	_music_check = CheckBox.new()
-	_music_check.text = L.t("pause.music")
+	v.add_child(UiKit.divider())
+	_music_check = UiKit.toggle_button(L.t("pause.music"), 15)
 	_music_check.button_pressed = G.music_on
 	_music_check.toggled.connect(func(on: bool) -> void: Sfx.set_music_enabled(on))
 	v.add_child(_music_check)
-	_sfx_check = CheckBox.new()
-	_sfx_check.text = L.t("pause.sfx")
+	_sfx_check = UiKit.toggle_button(L.t("pause.sfx"), 15)
 	_sfx_check.button_pressed = G.sfx_on
 	_sfx_check.toggled.connect(func(on: bool) -> void: Sfx.set_sfx_enabled(on))
 	v.add_child(_sfx_check)
-	v.add_child(HSeparator.new())
-	var resume := UiText.button(L.t("pause.resume"), 16)
+	v.add_child(UiKit.divider())
+	var resume := UiKit.button(L.t("pause.resume"), 16, "blue")
 	resume.pressed.connect(close_menu)
 	v.add_child(resume)
-	var restart := UiText.button(L.t("pause.restart"), 16)
+	var restart := UiKit.button(L.t("pause.restart"), 16, "dark")
 	restart.pressed.connect(func() -> void:
 		Sfx.play("click", -6.0)
 		main.restart_run()
 	)
 	v.add_child(restart)
-	var quit := UiText.button(L.t("pause.quit"), 16)
+	var quit := UiKit.button(L.t("pause.quit"), 16, "dark")
 	quit.pressed.connect(func() -> void:
 		Sfx.play("click", -6.0)
 		main.quit_to_title()

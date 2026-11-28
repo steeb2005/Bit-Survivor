@@ -1,9 +1,10 @@
 class_name Hud
 extends CanvasLayer
 ## In-run HUD: XP bar, level, timer, kills, gold, weapon/passive loadout,
-## boss bar, center banners and bottom toasts. Built in code.
+## boss bar, center banners and bottom toasts. Skinned with the fantasy UI kit
+## (nine-patch frames + fill strips drawn in code).
 
-var _xp_fill: ColorRect
+var _xp_bar: UiKit.FillBar
 var _xp_label: Label
 var _timer_label: Label
 var _gold_label: Label
@@ -12,37 +13,29 @@ var _weapons_box: HBoxContainer
 var _passives_box: HBoxContainer
 var _boss_panel: VBoxContainer
 var _boss_name: Label
-var _boss_fill: ColorRect
+var _boss_bar: UiKit.FillBar
+var _banner_root: Control
 var _banner_label: Label
 var _banner_tween: Tween
+var _toast_root: Control
 var _toast_label: Label
 var _toast_t := 0.0
 
 
 func _ready() -> void:
 	layer = 1
-	# --- XP bar (full width, top) ---
-	var xp_bg := ColorRect.new()
-	xp_bg.color = Color(0.05, 0.05, 0.09, 0.9)
-	xp_bg.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	xp_bg.offset_left = 0
-	xp_bg.offset_right = 0
-	xp_bg.offset_top = 0
-	xp_bg.offset_bottom = 16
-	add_child(xp_bg)
-	_xp_fill = ColorRect.new()
-	_xp_fill.color = UiText.COL_XP
-	_xp_fill.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_xp_fill.offset_left = 0
-	_xp_fill.offset_right = 0
-	_xp_fill.offset_top = 2
-	_xp_fill.offset_bottom = 14
-	_xp_fill.anchor_right = 0.0
-	add_child(_xp_fill)
+	# --- XP bar (full width, top): navy gold frame + blue fill strip ---
+	_xp_bar = UiKit.bar(0.0, 14.0, "ui_011", "ui_007")
+	_xp_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_xp_bar.offset_left = 0
+	_xp_bar.offset_right = 0
+	_xp_bar.offset_top = 0
+	_xp_bar.offset_bottom = 14
+	add_child(_xp_bar)
 	_xp_label = UiText.label(L.t("hud.lv_fmt") % 1, 10, Color(1, 1, 1), 3)
 	_xp_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_xp_label.offset_top = 0
-	_xp_label.offset_bottom = 16
+	_xp_label.offset_bottom = 14
 	add_child(_xp_label)
 
 	# --- Timer (top center) ---
@@ -53,20 +46,24 @@ func _ready() -> void:
 	_timer_label.offset_right = 60
 	add_child(_timer_label)
 
-	# --- Top-right stats ---
+	# --- Top-right stat chips (dark pill panels) ---
 	var stats_box := VBoxContainer.new()
 	stats_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	stats_box.offset_left = -190
-	stats_box.offset_top = 22
+	stats_box.offset_top = 20
 	stats_box.offset_right = -10
-	stats_box.add_theme_constant_override("separation", 2)
+	stats_box.add_theme_constant_override("separation", 6)
 	add_child(stats_box)
-	_gold_label = UiText.label(L.t("hud.gold_fmt") % 0, 13, UiText.COL_GOLD, 3)
-	_gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	stats_box.add_child(_gold_label)
-	_kills_label = UiText.label(L.t("hud.kills_fmt") % 0, 13, UiText.COL_TEXT, 3)
-	_kills_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	stats_box.add_child(_kills_label)
+	var gold_chip := UiKit.chip("", 12, UiText.COL_GOLD)
+	gold_chip.size_flags_horizontal = Control.SIZE_SHRINK_END
+	gold_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats_box.add_child(gold_chip)
+	_gold_label = gold_chip.get_node("Text") as Label
+	var kills_chip := UiKit.chip("", 12, UiText.COL_TEXT)
+	kills_chip.size_flags_horizontal = Control.SIZE_SHRINK_END
+	kills_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats_box.add_child(kills_chip)
+	_kills_label = kills_chip.get_node("Text") as Label
 
 	# --- Loadout icons (top-left, under XP bar) ---
 	var loadout := VBoxContainer.new()
@@ -83,51 +80,68 @@ func _ready() -> void:
 	_passives_box.modulate = Color(1, 1, 1, 0.8)
 	loadout.add_child(_passives_box)
 
-	# --- Boss bar (bottom center) ---
+	# --- Boss bar (bottom center): dark gold frame + red fill strip ---
 	_boss_panel = VBoxContainer.new()
 	_boss_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_boss_panel.offset_left = -220
 	_boss_panel.offset_right = 220
-	_boss_panel.offset_top = -70
+	_boss_panel.offset_top = -78
 	_boss_panel.offset_bottom = -40
 	_boss_panel.visible = false
+	_boss_panel.add_theme_constant_override("separation", 5)
 	add_child(_boss_panel)
 	_boss_name = UiText.label(L.t("hud.boss"), 13, UiText.COL_RED, 3)
 	_boss_panel.add_child(_boss_name)
-	var boss_bg := ColorRect.new()
-	boss_bg.color = Color(0.05, 0.04, 0.08, 0.9)
-	boss_bg.custom_minimum_size = Vector2(0, 12)
-	_boss_panel.add_child(boss_bg)
-	_boss_fill = ColorRect.new()
-	_boss_fill.color = UiText.COL_RED
-	_boss_fill.position = Vector2(2, 2)
-	_boss_fill.size = Vector2(436, 8)
-	boss_bg.add_child(_boss_fill)
+	_boss_bar = UiKit.bar(0.0, 14.0, "ui_005", "ui_009")
+	_boss_panel.add_child(_boss_bar)
 
-	# --- Banner (center) ---
-	_banner_label = UiText.label("", 26, Color(1, 1, 1), 5)
-	_banner_label.set_anchors_preset(Control.PRESET_CENTER)
-	_banner_label.offset_left = -400
-	_banner_label.offset_right = 400
-	_banner_label.offset_top = -140
-	_banner_label.offset_bottom = -100
-	_banner_label.modulate.a = 0.0
-	add_child(_banner_label)
+	# --- Banner (center): dark ornament panel + big label ---
+	_banner_root = _make_note(26)
+	_banner_root.set_anchors_preset(Control.PRESET_CENTER)
+	_banner_root.offset_left = -400
+	_banner_root.offset_right = 400
+	_banner_root.offset_top = -170
+	_banner_root.offset_bottom = -90
+	_banner_root.modulate.a = 0.0
+	add_child(_banner_root)
+	_banner_label = _banner_root.get_meta("label")
 
 	# --- Toast (bottom center) ---
-	_toast_label = UiText.label("", 14, UiText.COL_GOLD, 3)
-	_toast_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_toast_label.offset_left = -400
-	_toast_label.offset_right = 400
-	_toast_label.offset_top = -110
-	_toast_label.offset_bottom = -80
-	_toast_label.modulate.a = 0.0
-	add_child(_toast_label)
+	_toast_root = _make_note(14)
+	_toast_root.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_toast_root.offset_left = -400
+	_toast_root.offset_right = 400
+	_toast_root.offset_top = -122
+	_toast_root.offset_bottom = -60
+	_toast_root.modulate.a = 0.0
+	add_child(_toast_root)
+	_toast_label = _toast_root.get_meta("label")
 
 	G.xp_changed.connect(_on_xp_changed)
 	G.gold_changed.connect(_on_gold_changed)
 	G.kills_changed.connect(_on_kills_changed)
+	# Seed labels from current state — signals only fire on change, so chips
+	# would render empty until the first gold pickup / kill otherwise.
 	_on_xp_changed(G.xp, G.xp_needed)
+	_on_gold_changed()
+	_on_kills_changed()
+
+
+## Centered announcement: dark ornament panel that hugs the label's size.
+func _make_note(font_size: int) -> Control:
+	var root := Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+	var panel := UiKit.panel("ui_000", 1.0, 10)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(panel)
+	var label := UiText.label("", font_size, Color(1, 1, 1), 0)
+	panel.add_child(label)
+	root.set_meta("label", label)
+	return root
 
 
 func _process(delta: float) -> void:
@@ -135,14 +149,13 @@ func _process(delta: float) -> void:
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		if _toast_t <= 0.35:
-			_toast_label.modulate.a = maxf(0.0, _toast_t / 0.35)
-		elif _toast_label.modulate.a < 1.0:
-			_toast_label.modulate.a = minf(1.0, _toast_label.modulate.a + delta * 6.0)
+			_toast_root.modulate.a = maxf(0.0, _toast_t / 0.35)
+		elif _toast_root.modulate.a < 1.0:
+			_toast_root.modulate.a = minf(1.0, _toast_root.modulate.a + delta * 6.0)
 
 
 func _on_xp_changed(xp: int, needed: int) -> void:
-	var ratio := clampf(float(xp) / float(maxi(needed, 1)), 0.0, 1.0)
-	_xp_fill.anchor_right = ratio
+	_xp_bar.ratio = clampf(float(xp) / float(maxi(needed, 1)), 0.0, 1.0)
 	_xp_label.text = L.f("hud.lv_fmt", [G.level])
 
 
@@ -192,9 +205,7 @@ func show_boss(boss_title: String, hp: float, max_hp: float) -> void:
 
 
 func update_boss(hp: float, max_hp: float) -> void:
-	var ratio := clampf(hp / maxf(max_hp, 1.0), 0.0, 1.0)
-	_boss_fill.size.x = 436.0 * ratio
-	_boss_fill.visible = ratio > 0.0
+	_boss_bar.ratio = clampf(hp / maxf(max_hp, 1.0), 0.0, 1.0)
 
 
 func hide_boss() -> void:
@@ -206,16 +217,14 @@ func banner(text: String, col := Color(1, 1, 1)) -> void:
 	_banner_label.label_settings.font_color = col
 	if _banner_tween != null and _banner_tween.is_valid():
 		_banner_tween.kill()
-	_banner_label.modulate.a = 0.0
-	_banner_label.scale = Vector2.ONE
-	_banner_label.pivot_offset = _banner_label.size * 0.5
+	_banner_root.modulate.a = 0.0
 	_banner_tween = create_tween()
-	_banner_tween.tween_property(_banner_label, "modulate:a", 1.0, 0.25)
+	_banner_tween.tween_property(_banner_root, "modulate:a", 1.0, 0.25)
 	_banner_tween.tween_interval(1.8)
-	_banner_tween.tween_property(_banner_label, "modulate:a", 0.0, 0.5)
+	_banner_tween.tween_property(_banner_root, "modulate:a", 0.0, 0.5)
 
 
 func toast(text: String) -> void:
 	_toast_label.text = text
 	_toast_t = 2.6
-	_toast_label.modulate.a = 1.0
+	_toast_root.modulate.a = 1.0

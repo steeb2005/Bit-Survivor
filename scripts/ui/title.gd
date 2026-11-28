@@ -1,7 +1,7 @@
 class_name TitleScreen
 extends Control
 ## Main menu: animated hero select (4 heroes), best-time display, upgrades shop,
-## start/quit.
+## start/quit. Skinned with the fantasy UI kit (nine-patch frames + buttons).
 
 const HERO_ORDER := ["Knight", "Wizard", "Ranger", "Cleric"]
 
@@ -22,11 +22,13 @@ func _ready() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 12)
 	add_child(v)
-	# Title.
+	# Title, with an ornamental crest above and a divider below.
+	v.add_child(UiKit.flourish("flourish_light"))
 	var title := UiText.label(L.t("title.name"), 52, Color(0.9, 0.2, 0.25), 8)
 	v.add_child(title)
 	v.add_child(UiText.label(L.t("title.tagline"), 15, UiText.COL_DIM, 0))
-	v.add_child(_spacer(10))
+	v.add_child(UiKit.divider())
+	v.add_child(_spacer(4))
 	# Hero cards.
 	var cards := HBoxContainer.new()
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -49,15 +51,16 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	v.add_child(row)
-	_start_btn = UiText.button(L.t("title.start"), 22)
-	_start_btn.custom_minimum_size = Vector2(220, 0)
+	_start_btn = UiKit.button(L.t("title.start"), 22, "blue")
+	_start_btn.custom_minimum_size = Vector2(230, 0)
 	_start_btn.pressed.connect(_start_selected)
 	row.add_child(_start_btn)
-	var shop_btn := UiText.button(L.t("title.upgrades"), 18)
-	shop_btn.custom_minimum_size = Vector2(140, 0)
+	var shop_btn := UiKit.button(L.t("title.upgrades"), 16, "dark")
+	shop_btn.custom_minimum_size = Vector2(170, 0)
 	shop_btn.pressed.connect(_open_shop)
 	row.add_child(shop_btn)
-	var quit := UiText.button(L.t("title.quit"), 18)
+	var quit := UiKit.button(L.t("title.quit"), 16, "dark")
+	quit.custom_minimum_size = Vector2(120, 0)
 	quit.pressed.connect(func() -> void: get_tree().quit())
 	row.add_child(quit)
 	_best_label = UiText.label("", 14, UiText.COL_GOLD, 3)
@@ -101,22 +104,28 @@ func _build_background() -> void:
 
 func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	var hero: Dictionary = DB.HEROES[hero_id]
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(200, 210)
-	var sb := UiText.panel_style(UiText.COL_PANEL, Color(0.3, 0.28, 0.42), 2, 8)
-	panel.add_theme_stylebox_override("panel", sb)
-	var btn := Button.new()
-	btn.flat = true
-	btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var panel := UiKit.panel("frame_large", 2.0, 10)
+	panel.custom_minimum_size = Vector2(200, 230)
+	var btn := UiKit.overlay_button()
 	btn.pressed.connect(func() -> void: _select(index))
+	btn.mouse_entered.connect(func() -> void: panel.tint = Color(1.07, 1.07, 1.12))
+	btn.mouse_exited.connect(func() -> void: _refresh_cards())
 	panel.add_child(btn)
 	panel.set_meta("btn", btn)
 	var v := VBoxContainer.new()
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 5)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(v)
+	# Selection gem (visible on the active hero).
+	var gem := TextureRect.new()
+	gem.texture = UiKit.tex("ui_015")
+	gem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gem.custom_minimum_size = Vector2(0, 17)
+	gem.visible = false
+	v.add_child(gem)
+	panel.set_meta("gem", gem)
 	var icon_wrap := CenterContainer.new()
 	v.add_child(icon_wrap)
 	var icon := TextureRect.new()
@@ -142,7 +151,7 @@ func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	v.add_child(UiText.label(bonus, 11, UiText.COL_DIM, 0))
 	var desc := UiText.label(str(hero["desc"]), 10, UiText.COL_DIM, 0)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(180, 0)
+	desc.custom_minimum_size = Vector2(130, 0)
 	v.add_child(desc)
 	return panel
 
@@ -153,21 +162,24 @@ func _hero_bonus_text(hero_id: String) -> String:
 
 func _select(index: int) -> void:
 	_selected = clampi(index, 0, HERO_ORDER.size() - 1)
-	var hero_id: String = HERO_ORDER[_selected]
-	for id in _hero_cards:
-		var card: PanelContainer = _hero_cards[id]
-		var sb := card.get_theme_stylebox("panel")
-		if id == hero_id:
-			sb.border_color = DB.HEROES[id]["color"]
-			sb.set_border_width_all(3)
-		else:
-			sb.border_color = Color(0.3, 0.28, 0.42)
-			sb.set_border_width_all(2)
+	_refresh_cards()
 	# Animated preview.
+	var hero_id: String = HERO_ORDER[_selected]
 	_preview.sprite_frames = SpriteLib.hero_frames(hero_id)
 	_preview.play("Idle")
 	_preview.scale = Vector2(4, 4)
 	Sfx.play("click", -10.0)
+
+
+## Selected card: full brightness + gem marker; the rest dim down.
+func _refresh_cards() -> void:
+	var hero_id: String = HERO_ORDER[_selected]
+	for id in _hero_cards:
+		var card: UiKit.PatchPanel = _hero_cards[id]
+		var gem: TextureRect = card.get_meta("gem")
+		var sel: bool = id == hero_id
+		gem.visible = sel
+		card.tint = Color.WHITE if sel else Color(0.78, 0.78, 0.84)
 
 
 func _start_selected() -> void:

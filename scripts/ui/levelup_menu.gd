@@ -1,6 +1,7 @@
 class_name LevelUpMenu
 extends Control
 ## Level-up choice screen: 3 cards, reroll, skip. Pauses the tree while open.
+## Cards are nine-patch frame panels; the focused/hovered card lights up.
 
 const CARD_SIZE := Vector2(230, 300)
 
@@ -20,8 +21,9 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 12)
 	center.add_child(box)
+	box.add_child(UiKit.flourish("flourish_light"))
 	var title := UiText.label(L.t("levelup.title"), 34, UiText.COL_GOLD, 6)
 	box.add_child(title)
 	_cards_box = HBoxContainer.new()
@@ -32,10 +34,10 @@ func _ready() -> void:
 	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	btn_row.add_theme_constant_override("separation", 16)
 	box.add_child(btn_row)
-	_reroll_btn = UiText.button(L.t("levelup.reroll"), 14)
+	_reroll_btn = UiKit.button(L.t("levelup.reroll"), 14, "dark")
 	_reroll_btn.pressed.connect(_on_reroll)
 	btn_row.add_child(_reroll_btn)
-	var skip_btn := UiText.button(L.t("levelup.skip"), 14)
+	var skip_btn := UiKit.button(L.t("levelup.skip"), 14, "dark")
 	skip_btn.pressed.connect(_on_skip)
 	btn_row.add_child(skip_btn)
 	_rerolls_label = UiText.label("", 12, UiText.COL_DIM, 2)
@@ -61,18 +63,23 @@ func open(choices: Array) -> void:
 
 func _make_card(c: Dictionary, index: int) -> PanelContainer:
 	var is_evo := G.choice_is_evo(c)
-	var panel := PanelContainer.new()
+	var panel := UiKit.panel("frame_large", 2.0, 8)
 	panel.custom_minimum_size = CARD_SIZE
-	var border := Color(1.0, 0.82, 0.3) if is_evo else Color(0.35, 0.32, 0.5, 0.9)
-	panel.add_theme_stylebox_override("panel", UiText.panel_style(UiText.COL_PANEL, border, 3 if is_evo else 2, 8))
-	var btn := Button.new()
-	btn.flat = true
-	btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Evolution cards glow gold; hovering/focusing a card brightens it.
+	var base_tint := Color(1.18, 1.05, 0.62) if is_evo else Color.WHITE
+	var hot_tint := Color(1.38, 1.26, 0.8) if is_evo else Color(1.2, 1.18, 1.06)
+	panel.tint = base_tint
+	panel.set_meta("base_tint", base_tint)
+	panel.set_meta("hot_tint", hot_tint)
+	var btn := UiKit.overlay_button()
 	btn.pressed.connect(_on_pick.bind(index))
+	btn.focus_entered.connect(func() -> void: panel.tint = panel.get_meta("hot_tint"))
+	btn.focus_exited.connect(func() -> void: panel.tint = panel.get_meta("base_tint"))
+	btn.mouse_entered.connect(func() -> void: panel.tint = panel.get_meta("hot_tint"))
+	btn.mouse_exited.connect(func() -> void: panel.tint = panel.get_meta("base_tint"))
 	panel.add_child(btn)
 	panel.set_meta("btn", btn)
 	var v := VBoxContainer.new()
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 8)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -99,7 +106,7 @@ func _make_card(c: Dictionary, index: int) -> PanelContainer:
 	v.add_child(UiText.label(G.choice_title(c), 19, Color(1, 1, 1), 4))
 	var desc := UiText.label(G.choice_desc(c), 12, UiText.COL_DIM, 0)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(CARD_SIZE.x - 30, 0)
+	desc.custom_minimum_size = Vector2(CARD_SIZE.x - 64, 0)
 	v.add_child(desc)
 	var hint := UiText.label("[%d]" % (index + 1), 11, UiText.COL_DIM, 2)
 	v.add_child(hint)

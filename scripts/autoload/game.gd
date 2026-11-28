@@ -56,6 +56,8 @@ func _ready() -> void:
 		_run_demofight()
 	elif OS.get_cmdline_user_args().has("--demoend"):
 		_run_demoend()
+	elif OS.get_cmdline_user_args().has("--uishot"):
+		_run_uishot()
 
 
 func _process(delta: float) -> void:
@@ -547,6 +549,102 @@ func _run_demofight() -> void:
 	for i in 720:
 		await get_tree().process_frame
 	get_tree().quit(0)
+
+
+## UI screenshot capture for visual review: runs windowed, walks every screen
+## (title, shop, HUD, pause, level-up, victory, defeat) and saves PNGs to
+## %TEMP%/ui_shots, then quits. Use:  godot --path . -- --uishot
+func _run_uishot() -> void:
+	var base := OS.get_environment("TEMP")
+	if base.is_empty():
+		base = ProjectSettings.globalize_path("res://")
+	var dir := base.path_join("ui_shots")
+	DirAccess.make_dir_recursive_absolute(dir)
+	get_tree().create_timer(90.0).timeout.connect(func() -> void:
+		printerr("[uishot] TIMEOUT")
+		get_tree().quit(1)
+	)
+	await _wait_frames(25)
+	var title := get_tree().current_scene
+	if title == null or not title.has_method("debug_start_run"):
+		printerr("[uishot] FAIL: title scene missing")
+		get_tree().quit(1)
+		return
+	await _shot(dir, 0, "title")
+	title._shop.open()
+	await _wait_frames(15)
+	await _shot(dir, 1, "shop")
+	title._shop.close()
+	title.debug_start_run("Knight")
+	await _wait_frames(45)
+	var main: Node = get_tree().current_scene
+	main.player.invulnerable_god = true
+	main.debug_grant_all()
+	main.debug_spawn_boss("Slime_King")
+	add_xp(60)
+	await _wait_frames(50)
+	await _smoke_drain(main)  # close the queued level-up so the HUD is visible
+	await _shot(dir, 2, "hud")
+	main.pause_menu.open_menu()
+	await _wait_frames(10)
+	await _shot(dir, 3, "pause")
+	main.pause_menu.close_menu()
+	# Level-up menu (pauses the tree — drain it after the shot).
+	add_xp(150)
+	await _wait_frames(20)
+	await _shot(dir, 4, "levelup")
+	await _smoke_drain(main)
+	# Victory screen (parchment): kill the Slime King first (only one boss at
+	# a time — spawn_boss refuses while one lives), then the final boss.
+	if main.active_boss != null:
+		main.active_boss.take_damage(999999.0, false, main.player.global_position, 0.0)
+	var boss_guard := 0
+	while main.active_boss != null and boss_guard < 1200:
+		boss_guard += 1
+		await get_tree().process_frame
+		if pending_levels > 0:
+			await _smoke_drain(main)
+	main.debug_spawn_boss("Vampire_Lord")
+	await _wait_frames(30)
+	if main.active_boss != null:
+		main.active_boss.take_damage(9999999.0, false, main.player.global_position, 0.0)
+	var guard := 0
+	while not main.end_screen.visible and guard < 3000:
+		guard += 1
+		await get_tree().process_frame
+		if pending_levels > 0:
+			await _smoke_drain(main)
+	await _wait_frames(20)
+	await _shot(dir, 5, "end_win")
+	main.restart_run()
+	await _wait_frames(45)
+	main = get_tree().current_scene
+	main.player.invulnerable_god = false
+	main.player.invuln = 0.0
+	main.player.take_damage(99999.0, main.player.global_position)
+	# Death opens the end screen after a 1.2s dramatic pause — wait for it.
+	var lose_guard := 0
+	while not main.end_screen.visible and lose_guard < 3000:
+		lose_guard += 1
+		await get_tree().process_frame
+		if pending_levels > 0:
+			await _smoke_drain(main)
+	await _wait_frames(20)
+	await _shot(dir, 6, "end_lose")
+	print("[uishot] done -> ", dir)
+	get_tree().quit(0)
+
+
+func _shot(dir: String, idx: int, name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("%s/%02d_%s.png" % [dir, idx, name])
+	print("[uishot] saved ", name)
+
+
+func _wait_frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
 
 
 ## Starts a run and dies quickly — for capturing the game-over screen.
