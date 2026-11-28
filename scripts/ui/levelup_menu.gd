@@ -1,0 +1,149 @@
+class_name LevelUpMenu
+extends Control
+## Level-up choice screen: 3 cards, reroll, skip. Pauses the tree while open.
+
+const CARD_SIZE := Vector2(230, 300)
+
+var main: Node = null
+var _choices: Array = []
+var _cards_box: HBoxContainer
+var _reroll_btn: Button
+var _rerolls_label: Label
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	add_child(UiText.dim_overlay(0.6))
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	center.add_child(box)
+	var title := UiText.label("LEVEL UP!", 34, UiText.COL_GOLD, 6)
+	box.add_child(title)
+	_cards_box = HBoxContainer.new()
+	_cards_box.add_theme_constant_override("separation", 18)
+	_cards_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(_cards_box)
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 16)
+	box.add_child(btn_row)
+	_reroll_btn = UiText.button("Reroll (R)", 14)
+	_reroll_btn.pressed.connect(_on_reroll)
+	btn_row.add_child(_reroll_btn)
+	var skip_btn := UiText.button("Skip", 14)
+	skip_btn.pressed.connect(_on_skip)
+	btn_row.add_child(skip_btn)
+	_rerolls_label = UiText.label("", 12, UiText.COL_DIM, 2)
+	box.add_child(_rerolls_label)
+
+
+func open(choices: Array) -> void:
+	_choices = choices
+	visible = true
+	for c in _cards_box.get_children():
+		c.queue_free()
+	var focus_first: Button = null
+	for i in choices.size():
+		var card := _make_card(choices[i], i)
+		_cards_box.add_child(card)
+		if i == 0:
+			focus_first = card.get_meta("btn")
+	if focus_first != null:
+		focus_first.grab_focus()
+	_reroll_btn.disabled = G.rerolls <= 0
+	_rerolls_label.text = "Rerolls left: %d" % G.rerolls
+
+
+func _make_card(c: Dictionary, index: int) -> PanelContainer:
+	var is_evo := G.choice_is_evo(c)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = CARD_SIZE
+	var border := Color(1.0, 0.82, 0.3) if is_evo else Color(0.35, 0.32, 0.5, 0.9)
+	panel.add_theme_stylebox_override("panel", UiText.panel_style(UiText.COL_PANEL, border, 3 if is_evo else 2, 8))
+	var btn := Button.new()
+	btn.flat = true
+	btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	btn.pressed.connect(_on_pick.bind(index))
+	panel.add_child(btn)
+	panel.set_meta("btn", btn)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 8)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(v)
+	# Icon.
+	var icon_wrap := CenterContainer.new()
+	v.add_child(icon_wrap)
+	var icon := TextureRect.new()
+	var icon_index := -1
+	if c["kind"] in ["weapon", "new_weapon", "evo"]:
+		icon_index = DB.weapon_icon_index(c["id"])
+	else:
+		icon_index = DB.passive_icon_index(c["id"])
+	if icon_index >= 0:
+		icon.texture = SpriteLib.icon(icon_index)
+	icon.custom_minimum_size = Vector2(64, 64)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	if is_evo:
+		icon.modulate = Color(1.4, 1.2, 0.55)
+	icon_wrap.add_child(icon)
+	v.add_child(UiText.label(G.choice_level_text(c), 14, UiText.COL_GOLD if is_evo else UiText.COL_XP, 3))
+	v.add_child(UiText.label(G.choice_title(c), 19, Color(1, 1, 1), 4))
+	var desc := UiText.label(G.choice_desc(c), 12, UiText.COL_DIM, 0)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(CARD_SIZE.x - 30, 0)
+	v.add_child(desc)
+	var hint := UiText.label("[%d]" % (index + 1), 11, UiText.COL_DIM, 2)
+	v.add_child(hint)
+	return panel
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k := (event as InputEventKey).physical_keycode
+		if k >= KEY_1 and k <= KEY_9:
+			var idx := k - KEY_1
+			if idx < _choices.size():
+				_on_pick(idx)
+			get_viewport().set_input_as_handled()
+		elif k == KEY_R:
+			_on_reroll()
+			get_viewport().set_input_as_handled()
+
+
+func _on_pick(index: int) -> void:
+	if index >= _choices.size():
+		return
+	var text: String = main.apply_choice(_choices[index])
+	main.hud.toast(text)
+	main._on_choice_made()
+
+
+func _on_reroll() -> void:
+	if G.rerolls > 0:
+		Sfx.play("click", -6.0)
+		main.reroll_choices()
+
+
+func _on_skip() -> void:
+	Sfx.play("click", -6.0)
+	main._on_choice_made()
+
+
+func close() -> void:
+	visible = false
+
+
+## Smoke-test helper.
+func debug_pick(index: int) -> void:
+	if visible:
+		_on_pick(index)

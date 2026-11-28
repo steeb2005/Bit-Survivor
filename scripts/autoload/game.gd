@@ -1,0 +1,478 @@
+extends Node
+## Autoload "G" — global game state, run stats, upgrades, save data, input map.
+
+signal xp_changed(xp: int, needed: int)
+signal leveled_up(level: int)
+signal gold_changed
+signal kills_changed
+signal stats_changed
+signal run_ended(win: bool)
+
+const SAVE_PATH := "user://savegame.cfg"
+
+# --- Run state ---
+var hero_id := "Knight"
+var run_active := false
+var run_time := 0.0
+var level := 1
+var xp := 0
+var xp_needed := 5
+var kills := 0
+var gold := 0
+var gold_earned_run := 0
+var weapons := {}          # id -> level
+var passives := {}         # id -> rank
+var evolved := {}          # weapon id -> true
+var rerolls := 1
+var biome := "Grass"
+var stats := {}            # computed final stats
+var bonus_max_hp := 0      # from Vitality level-up bonuses
+var player: Node2D = null  # set by Main
+
+# --- Persistence ---
+var best_time := 0.0
+var best_kills := 0
+var total_gold := 0
+var runs_played := 0
+var music_on := true
+var sfx_on := true
+
+var smoketest := false
+var pending_levels := 0
+
+
+func _enter_tree() -> void:
+	_setup_input()
+
+
+func _ready() -> void:
+	_load_save()
+	if OS.get_cmdline_user_args().has("--smoketest"):
+		smoketest = true
+		_run_smoketest()
+	elif OS.get_cmdline_user_args().has("--demofight"):
+		_run_demofight()
+	elif OS.get_cmdline_user_args().has("--demoend"):
+		_run_demoend()
+
+
+func _process(delta: float) -> void:
+	if run_active and not get_tree().paused:
+		run_time += delta
+
+
+# ---------------------------------------------------------------------------
+# Input map (registered in code so project.godot stays simple)
+# ---------------------------------------------------------------------------
+func _setup_input() -> void:
+	_add_key_action("move_left", [KEY_A, KEY_LEFT])
+	_add_key_action("move_right", [KEY_D, KEY_RIGHT])
+	_add_key_action("move_up", [KEY_W, KEY_UP])
+	_add_key_action("move_down", [KEY_S, KEY_DOWN])
+	_add_key_action("pause", [KEY_ESCAPE, KEY_P])
+	for a in ["move_left", "move_right", "move_up", "move_down"]:
+		InputMap.action_set_deadzone(a, 0.3)
+	_add_joy_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
+	_add_joy_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
+	_add_joy_axis("move_up", JOY_AXIS_LEFT_Y, -1.0)
+	_add_joy_axis("move_down", JOY_AXIS_LEFT_Y, 1.0)
+
+
+func _add_key_action(action: String, keys: Array) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	for k in keys:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = k
+		InputMap.action_add_event(action, ev)
+
+
+func _add_joy_axis(action: String, axis: int, value: float) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var ev := InputEventJoypadMotion.new()
+	ev.axis = axis
+	ev.axis_value = value
+	InputMap.action_add_event(action, ev)
+
+
+# ---------------------------------------------------------------------------
+# Run lifecycle
+# ---------------------------------------------------------------------------
+func new_run(p_hero: String) -> void:
+	hero_id = p_hero
+	run_active = true
+	run_time = 0.0
+	level = 1
+	xp = 0
+	xp_needed = DB.xp_for_level(1)
+	kills = 0
+	gold = 0
+	gold_earned_run = 0
+	weapons.clear()
+	passives.clear()
+	evolved.clear()
+	pending_levels = 0
+	bonus_max_hp = 0
+	runs_played += 1
+	var roll := randi() % 100
+	if roll < 40:
+		biome = "Grass"
+	elif roll < 65:
+		biome = "Dungeon"
+	elif roll < 85:
+		biome = "Snow"
+	else:
+		biome = "Sand"
+	weapons[DB.HEROES[hero_id]["weapon"]] = 1
+	_recalc_rerolls()
+	recalc_stats()
+	gold_changed.emit()
+	kills_changed.emit()
+	xp_changed.emit(xp, xp_needed)
+
+
+func _recalc_rerolls() -> void:
+	rerolls = 1 + int(passives.get("luck", 0) / 2.0)
+
+
+func end_run(win: bool) -> void:
+	if not run_active:
+		return
+	run_active = false
+	if run_time > best_time:
+		best_time = run_time
+	best_kills = maxi(best_kills, kills)
+	total_gold += gold_earned_run
+	_save()
+	run_ended.emit(win)
+
+
+# ---------------------------------------------------------------------------
+# Stats
+# ---------------------------------------------------------------------------
+func recalc_stats() -> void:
+	var hero: Dictionary = DB.HEROES[hero_id]
+	var mods: Dictionary = hero["mods"]
+	var p := passives
+	stats = {
+		"max_hp": float(mods.get("max_hp", 100)) + 25.0 * float(p.get("max_hp", 0)) + float(bonus_max_hp),
+		"speed": 130.0 * float(mods.get("speed_mult", 1.0)) * (1.0 + 0.08 * float(p.get("move_speed", 0))),
+		"might": float(mods.get("might_mult", 1.0)) * (1.0 + 0.12 * float(p.get("might", 0))),
+		"armor": int(mods.get("armor", 0)) + int(p.get("armor", 0)),
+		"regen": float(mods.get("regen_add", 0.0)) + 0.3 * float(p.get("regen", 0)),
+		"magnet": 60.0 * float(mods.get("magnet_mult", 1.0)) * (1.0 + 0.25 * float(p.get("magnet", 0))),
+		"cooldown": 1.0 * (1.0 - 0.06 * float(p.get("cooldown", 0))),
+		"area": 1.0 * float(mods.get("area_mult", 1.0)) * (1.0 + 0.10 * float(p.get("area", 0))),
+		"luck": float(mods.get("luck_add", 0.0)) + float(p.get("luck", 0)),
+		"growth": float(mods.get("growth_mult", 1.0)) * (1.0 + 0.08 * float(p.get("growth", 0))),
+		"crit": 0.05 + 0.03 * float(p.get("luck", 0)),
+	}
+	stats_changed.emit()
+
+
+func add_xp(n: int) -> void:
+	if not run_active:
+		return
+	xp += int(round(float(n) * stats.get("growth", 1.0)))
+	var leveled := false
+	while xp >= xp_needed:
+		xp -= xp_needed
+		level += 1
+		xp_needed = DB.xp_for_level(level)
+		pending_levels += 1
+		leveled = true
+	if leveled:
+		leveled_up.emit(level)
+	xp_changed.emit(xp, xp_needed)
+
+
+func add_gold(n: int) -> void:
+	if n <= 0:
+		return
+	gold += n
+	gold_earned_run += n
+	gold_changed.emit()
+
+
+func add_kill() -> void:
+	kills += 1
+	kills_changed.emit()
+
+
+# ---------------------------------------------------------------------------
+# Level-up choices (weighted sampling, 3 options)
+# ---------------------------------------------------------------------------
+func build_choices() -> Array:
+	var pool: Array = []
+	for id in weapons.keys():
+		var lvl := int(weapons[id])
+		if lvl >= 8:
+			if DB.evolution_ready(id, weapons, evolved, passives):
+				pool.append({"kind": "evo", "id": id, "w": 4.0})
+			else:
+				pool.append({"kind": "weapon", "id": id, "w": 0.6})
+		else:
+			pool.append({"kind": "weapon", "id": id, "w": 3.0})
+	if weapons.size() < DB.MAX_WEAPONS:
+		for id in DB.WEAPONS:
+			if not weapons.has(id):
+				pool.append({"kind": "new_weapon", "id": id, "w": 1.6})
+	for id in DB.PASSIVES:
+		var lvl := int(passives.get(id, 0))
+		if lvl > 0 and lvl < DB.PASSIVE_MAX:
+			pool.append({"kind": "passive", "id": id, "w": 2.2})
+		elif lvl == 0 and passives.size() < DB.MAX_PASSIVES:
+			pool.append({"kind": "new_passive", "id": id, "w": 1.4})
+	if pool.is_empty():
+		return [
+			{"kind": "bonus", "id": "feast", "w": 1.0},
+			{"kind": "bonus", "id": "treasure", "w": 1.0},
+			{"kind": "bonus", "id": "vitality", "w": 1.0},
+		]
+	var picks: Array = []
+	var src := pool.duplicate()
+	while picks.size() < 3 and not src.is_empty():
+		var total := 0.0
+		for c in src:
+			total += float(c["w"])
+		var roll := randf() * total
+		var chosen: Dictionary = src[0]
+		for c in src:
+			roll -= float(c["w"])
+			if roll <= 0.0:
+				chosen = c
+				break
+		src.erase(chosen)
+		picks.append(chosen)
+	return picks
+
+
+func choice_title(c: Dictionary) -> String:
+	match c["kind"]:
+		"weapon":
+			return str(DB.WEAPONS[c["id"]]["name"])
+		"new_weapon":
+			return str(DB.WEAPONS[c["id"]]["name"])
+		"evo":
+			return str(DB.WEAPONS[c["id"]]["evo"]["name"])
+		"passive", "new_passive":
+			return str(DB.PASSIVES[c["id"]]["name"])
+		"bonus":
+			match c["id"]:
+				"feast": return "Feast"
+				"treasure": return "Treasure"
+				"vitality": return "Vitality"
+	return "???"
+
+
+func choice_desc(c: Dictionary) -> String:
+	match c["kind"]:
+		"weapon":
+			return str(DB.WEAPONS[c["id"]]["desc"])
+		"new_weapon":
+			return str(DB.WEAPONS[c["id"]]["desc"])
+		"evo":
+			return str(DB.WEAPONS[c["id"]]["evo"]["desc"])
+		"passive":
+			return str(DB.PASSIVES[c["id"]]["desc"])
+		"new_passive":
+			return str(DB.PASSIVES[c["id"]]["desc"])
+		"bonus":
+			match c["id"]:
+				"feast": return "Restore 40% of max health."
+				"treasure": return "Gain 25 gold."
+				"vitality": return "+10 max health, permanently."
+	return ""
+
+
+func choice_level_text(c: Dictionary) -> String:
+	match c["kind"]:
+		"weapon":
+			return "Lv %d" % int(weapons.get(c["id"], 0) + 1)
+		"new_weapon":
+			return "New!"
+		"evo":
+			return "EVOLUTION!"
+		"passive":
+			return "Rank %d" % int(passives.get(c["id"], 0) + 1)
+		"new_passive":
+			return "New!"
+		"bonus":
+			return "Bonus"
+	return ""
+
+
+func choice_is_evo(c: Dictionary) -> bool:
+	return c["kind"] == "evo"
+
+
+# ---------------------------------------------------------------------------
+# Save / load
+# ---------------------------------------------------------------------------
+func _save() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "best_time", best_time)
+	cfg.set_value("meta", "best_kills", best_kills)
+	cfg.set_value("meta", "total_gold", total_gold)
+	cfg.set_value("meta", "runs_played", runs_played)
+	cfg.set_value("audio", "music_on", music_on)
+	cfg.set_value("audio", "sfx_on", sfx_on)
+	cfg.save(SAVE_PATH)
+
+
+func _load_save() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		return
+	best_time = float(cfg.get_value("meta", "best_time", 0.0))
+	best_kills = int(cfg.get_value("meta", "best_kills", 0))
+	total_gold = int(cfg.get_value("meta", "total_gold", 0))
+	runs_played = int(cfg.get_value("meta", "runs_played", 0))
+	music_on = bool(cfg.get_value("audio", "music_on", true))
+	sfx_on = bool(cfg.get_value("audio", "sfx_on", true))
+
+
+# ---------------------------------------------------------------------------
+# Headless smoke test: run with  godot --headless --path . -- --smoketest
+# Exercises the full flow and prints SMOKE_OK on success.
+# ---------------------------------------------------------------------------
+func _run_smoketest() -> void:
+	print("[smoke] starting")
+	# Failsafe: never hang the CI run.
+	get_tree().create_timer(120.0).timeout.connect(func() -> void:
+		printerr("[smoke] TIMEOUT")
+		get_tree().quit(1)
+	)
+	for i in 10:
+		await get_tree().process_frame
+	var title := get_tree().current_scene
+	if title == null or not title.has_method("debug_start_run"):
+		printerr("[smoke] FAIL: title scene missing debug_start_run")
+		get_tree().quit(1)
+		return
+	title.debug_start_run("Knight")
+	for i in 30:
+		await get_tree().process_frame
+	var main := get_tree().current_scene
+	if main == null or not main.has_method("debug_spawn_all_enemies"):
+		printerr("[smoke] FAIL: main scene not ready")
+		get_tree().quit(1)
+		return
+	print("[smoke] run started, hero=", hero_id)
+
+	main.debug_grant_all()
+	for i in 240:
+		await get_tree().process_frame
+	print("[smoke] weapons exercised, enemies=", main.enemies.size(), " projectiles=", main.projectiles.get_child_count())
+
+	# Level-up flow: dump a pile of XP, then drain every queued menu pick so
+	# the tree is unpaused again for the later phases.
+	add_xp(240)
+	for f in 30:
+		await get_tree().process_frame
+	await _smoke_drain(main)
+	print("[smoke] level-ups done, level=", level, " pending=", pending_levels, " paused=", get_tree().paused)
+
+	# Every enemy type + special pickups (gems collected here can trigger
+	# more level-ups, which pause the tree — drain those too).
+	main.debug_spawn_all_enemies()
+	for f in 120:
+		await get_tree().process_frame
+	main.debug_spawn_pickups()
+	for f in 120:
+		await get_tree().process_frame
+	await _smoke_drain(main)
+	print("[smoke] enemies + pickups exercised, pending=", pending_levels, " paused=", get_tree().paused)
+
+	# Boss: spawn and kill.
+	main.debug_spawn_boss("Slime_King")
+	for f in 90:
+		await get_tree().process_frame
+	if main.active_boss != null:
+		main.active_boss.take_damage(999999.0, false, main.player.global_position, 0.0)
+	for f in 90:
+		await get_tree().process_frame
+	print("[smoke] boss exercised")
+
+	# Final boss: killing the Vampire Lord must trigger the win path.
+	main.debug_spawn_boss("Vampire_Lord")
+	for f in 60:
+		await get_tree().process_frame
+	print("[smoke] final boss spawned, active=", main.active_boss != null, " id=", str(main.active_boss.id) if main.active_boss != null else "none")
+	if main.active_boss != null:
+		main.active_boss.take_damage(9999999.0, false, main.player.global_position, 0.0)
+	for f in 130:
+		await get_tree().process_frame
+	print("[smoke] win path done, won=", main.won)
+
+	# Player death -> game over.
+	if main.player != null:
+		main.player.invulnerable_god = false
+		main.player.invuln = 0.0
+		main.player.take_damage(99999.0, main.player.global_position)
+	for f in 90:
+		await get_tree().process_frame
+	print("[smoke] death path done, game_over=", main.game_over)
+
+	var ok: bool = main.game_over or main.won
+	print("[smoke] SMOKE_OK" if ok else "[smoke] FAIL: game did not end")
+	get_tree().quit(0 if ok else 1)
+
+
+## Drain any queued level-up menus (picks the first option each time) until
+## the run is unpaused. Used by the smoke test between phases.
+func _smoke_drain(main: Node) -> void:
+	var guard := 0
+	while pending_levels > 0 and guard < 40:
+		guard += 1
+		var menu = main.get("levelup_menu")
+		if menu != null and menu.visible:
+			menu.debug_pick(0)
+		for f in 10:
+			await get_tree().process_frame
+
+
+## Visual stress test: grant all weapons, flood enemies, quit after 12s.
+## Use with --write-movie to capture gameplay footage for review.
+func _run_demofight() -> void:
+	get_tree().create_timer(60.0).timeout.connect(func() -> void:
+		get_tree().quit(1)
+	)
+	for i in 10:
+		await get_tree().process_frame
+	var title := get_tree().current_scene
+	if title != null and title.has_method("debug_start_run"):
+		title.debug_start_run("Knight")
+	for i in 30:
+		await get_tree().process_frame
+	var main := get_tree().current_scene
+	if main != null and main.has_method("debug_grant_all"):
+		main.debug_grant_all()
+		main.debug_spawn_all_enemies()
+	print("[demo] demofight running")
+	for i in 720:
+		await get_tree().process_frame
+	get_tree().quit(0)
+
+
+## Starts a run and dies quickly — for capturing the game-over screen.
+func _run_demoend() -> void:
+	get_tree().create_timer(60.0).timeout.connect(func() -> void:
+		get_tree().quit(1)
+	)
+	for i in 10:
+		await get_tree().process_frame
+	var title := get_tree().current_scene
+	if title != null and title.has_method("debug_start_run"):
+		title.debug_start_run("Knight")
+	for i in 60:
+		await get_tree().process_frame
+	var main := get_tree().current_scene
+	if main != null and main.player != null:
+		main.player.invulnerable_god = false
+		main.player.invuln = 0.0
+		main.player.take_damage(99999.0, main.player.global_position)
+	for i in 200:
+		await get_tree().process_frame
+	get_tree().quit(0)

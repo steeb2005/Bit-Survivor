@@ -1,0 +1,134 @@
+extends Node
+## Autoload "Sfx" — sound effects + looping music, generated WAVs in res://audio.
+## process_mode ALWAYS so UI sounds work while the tree is paused.
+
+const SFX := {
+	"shoot": "res://audio/sfx/shoot.wav",
+	"shoot_fire": "res://audio/sfx/shoot_fire.wav",
+	"axe": "res://audio/sfx/axe.wav",
+	"whip": "res://audio/sfx/whip.wav",
+	"holy": "res://audio/sfx/holy.wav",
+	"bolt": "res://audio/sfx/bolt.wav",
+	"lightning": "res://audio/sfx/lightning.wav",
+	"hit": "res://audio/sfx/hit.wav",
+	"die": "res://audio/sfx/die.wav",
+	"hurt": "res://audio/sfx/hurt.wav",
+	"xp": "res://audio/sfx/xp.wav",
+	"coin": "res://audio/sfx/coin.wav",
+	"heart": "res://audio/sfx/heart.wav",
+	"magnet": "res://audio/sfx/magnet.wav",
+	"bomb": "res://audio/sfx/bomb.wav",
+	"clock": "res://audio/sfx/clock.wav",
+	"chest": "res://audio/sfx/chest.wav",
+	"levelup": "res://audio/sfx/levelup.wav",
+	"boss_roar": "res://audio/sfx/boss_roar.wav",
+	"freeze": "res://audio/sfx/freeze.wav",
+	"win": "res://audio/sfx/win.wav",
+	"lose": "res://audio/sfx/lose.wav",
+	"click": "res://audio/sfx/click.wav",
+}
+const MUSIC := {
+	"main": "res://audio/music/main.wav",
+	"boss": "res://audio/music/boss.wav",
+}
+const POOL_SIZE := 14
+const SAME_SFX_MIN_INTERVAL := 0.035
+
+var _streams := {}
+var _players: Array = []
+var _next := 0
+var _last_played := {}    # name -> msec
+var _music_player: AudioStreamPlayer
+var _music_fade: AudioStreamPlayer
+var current_music := ""
+var music_on := true
+var sfx_on := true
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	music_on = G.music_on
+	sfx_on = G.sfx_on
+	for i in POOL_SIZE:
+		var p := AudioStreamPlayer.new()
+		p.bus = &"Master"
+		add_child(p)
+		_players.append(p)
+	_music_player = AudioStreamPlayer.new()
+	_music_player.bus = &"Master"
+	_music_player.volume_db = -9.0
+	add_child(_music_player)
+	_music_fade = AudioStreamPlayer.new()
+	_music_fade.bus = &"Master"
+	_music_fade.volume_db = -9.0
+	add_child(_music_fade)
+	for key in SFX:
+		var path: String = SFX[key]
+		if ResourceLoader.exists(path):
+			_streams[key] = load(path)
+
+
+func play(sfx_name: String, volume_db := 0.0, pitch_jitter := 0.06) -> void:
+	if not sfx_on or not _streams.has(sfx_name):
+		return
+	var now := Time.get_ticks_msec()
+	if _last_played.has(sfx_name) and now - int(_last_played[sfx_name]) < int(SAME_SFX_MIN_INTERVAL * 1000.0):
+		return
+	_last_played[sfx_name] = now
+	var p: AudioStreamPlayer = _players[_next]
+	_next = (_next + 1) % POOL_SIZE
+	p.stream = _streams[sfx_name]
+	p.volume_db = volume_db
+	p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+	p.play()
+
+
+func music(music_name: String) -> void:
+	if current_music == music_name:
+		return
+	if not music_on or not MUSIC.has(music_name):
+		current_music = music_name if MUSIC.has(music_name) else ""
+		if not MUSIC.has(music_name):
+			_music_player.stop()
+			_music_fade.stop()
+		return
+	current_music = music_name
+	var stream: AudioStreamWAV = load(MUSIC[music_name])
+	if stream != null:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_begin = 0
+		stream.loop_end = stream.data.size() / 2  # 16-bit mono: 2 bytes per frame
+	# Quick crossfade between the two players.
+	var incoming := _music_fade if _music_player.playing else _music_player
+	var outgoing := _music_player if incoming == _music_fade else _music_fade
+	outgoing.stop()
+	incoming.stream = stream
+	incoming.volume_db = -30.0
+	incoming.play()
+	var tw := create_tween()
+	tw.tween_property(incoming, "volume_db", -9.0, 0.8)
+
+
+func stop_music() -> void:
+	current_music = ""
+	_music_player.stop()
+	_music_fade.stop()
+
+
+func set_music_enabled(on: bool) -> void:
+	music_on = on
+	G.music_on = on
+	G._save()
+	if not on:
+		_music_player.stop()
+		_music_fade.stop()
+	elif current_music != "":
+		var m := current_music
+		current_music = ""
+		music(m)
+
+
+func set_sfx_enabled(on: bool) -> void:
+	sfx_on = on
+	G.sfx_on = on
+	G._save()

@@ -1,0 +1,129 @@
+class_name Player
+extends Node2D
+## The hero: movement, auto-facing, HP, i-frames, regen, pickup magnet radius.
+
+signal died
+
+var main: Node = null
+var hp := 100.0
+var max_hp := 100.0
+var alive := true
+var invuln := 0.0
+var invulnerable_god := false
+var aim_dir := Vector2.RIGHT
+var magnet_radius := 60.0
+var sprite: AnimatedSprite2D
+var _bar_t := 0.0
+var _regen_t := 0.0
+var _weapons_node: Node2D
+
+
+func _ready() -> void:
+	z_index = 2
+	sprite = AnimatedSprite2D.new()
+	sprite.sprite_frames = SpriteLib.hero_frames(G.hero_id)
+	sprite.play("Idle")
+	sprite.frame = randi() % 4
+	add_child(sprite)
+	_weapons_node = Node2D.new()
+	_weapons_node.name = "Weapons"
+	add_child(_weapons_node)
+	refresh_stats()
+	G.stats_changed.connect(refresh_stats)
+
+
+func refresh_stats() -> void:
+	max_hp = float(G.stats.get("max_hp", 100.0))
+	hp = minf(hp, max_hp)
+	magnet_radius = float(G.stats.get("magnet", 60.0))
+	queue_redraw()
+
+
+func add_weapon_node(w: Node) -> void:
+	_weapons_node.add_child(w)
+
+
+func weapon_nodes() -> Array:
+	return _weapons_node.get_children()
+
+
+func _physics_process(delta: float) -> void:
+	if not alive:
+		return
+	# I-frames flicker.
+	if invuln > 0.0:
+		invuln -= delta
+		visible = fmod(invuln, 0.18) > 0.07
+		if invuln <= 0.0:
+			visible = true
+	# Movement.
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if input.length_squared() > 1.0:
+		input = input.normalized()
+	global_position += input * float(G.stats.get("speed", 130.0)) * delta
+	if input.length_squared() > 0.001:
+		aim_dir = input.normalized()
+		if absf(input.x) > 0.01:
+			sprite.flip_h = input.x < 0.0
+		if sprite.animation != "Walk":
+			sprite.play("Walk")
+	elif sprite.animation != "Idle":
+		sprite.play("Idle")
+	# Regen (throttled UI redraw).
+	_regen_t += delta
+	if _regen_t >= 0.25:
+		var regen := float(G.stats.get("regen", 0.0))
+		if regen > 0.0 and hp < max_hp:
+			hp = minf(hp + regen * _regen_t, max_hp)
+			queue_redraw()
+		_regen_t = 0.0
+
+
+func take_damage(amount: float, _from_pos: Vector2) -> void:
+	if not alive or invuln > 0.0 or invulnerable_god:
+		return
+	var dmg := maxf(1.0, amount - float(G.stats.get("armor", 0)))
+	hp -= dmg
+	invuln = 0.45
+	DamageNumber.spawn(main.dmg_layer if main != null else null, global_position + Vector2(0, -16), "-" + str(int(dmg)), DamageNumber.COLOR_PLAYER, 10)
+	Sfx.play("hurt", -4.0)
+	if main != null and main.camera != null:
+		main.camera.add_trauma(0.4)
+	queue_redraw()
+	var tw := create_tween()
+	modulate = Color(1.6, 0.5, 0.5)
+	tw.tween_property(self, "modulate", Color(1, 1, 1), 0.25)
+	if hp <= 0.0:
+		die()
+
+
+func heal(amount: float, show_fx := true) -> void:
+	if not alive or hp >= max_hp:
+		return
+	hp = minf(hp + amount, max_hp)
+	queue_redraw()
+	if show_fx:
+		Fx.spawn(main.fx_layer, global_position, "heal", 1.0)
+		DamageNumber.spawn(main.dmg_layer, global_position + Vector2(0, -16), "+" + str(int(amount)), DamageNumber.COLOR_HEAL, 10)
+		Sfx.play("heart", -6.0)
+
+
+func die() -> void:
+	if not alive:
+		return
+	alive = false
+	hp = 0.0
+	visible = true
+	queue_redraw()
+	sprite.play("Death")
+	died.emit()
+
+
+func _draw() -> void:
+	if not alive or hp >= max_hp:
+		return
+	# Small HP bar under the hero, VS-style.
+	draw_rect(Rect2(-11, 10, 22, 4), Color(0.05, 0.04, 0.08, 0.85))
+	var ratio := clampf(hp / maxf(max_hp, 1.0), 0.0, 1.0)
+	var col := Color(0.35, 0.9, 0.4) if ratio > 0.5 else (Color(0.95, 0.75, 0.2) if ratio > 0.25 else Color(0.95, 0.25, 0.25))
+	draw_rect(Rect2(-10, 11, 20.0 * ratio, 2), col)

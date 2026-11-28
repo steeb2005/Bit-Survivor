@@ -1,0 +1,166 @@
+class_name Enemy
+extends Node2D
+## Pooled enemy: chases the player, separates from neighbors via the spatial grid,
+## deals contact damage, plays Hit/Death animations, reports drops to Main.
+
+var id := ""
+var hp := 10.0
+var max_hp := 10.0
+var speed := 60.0
+var dmg := 5.0
+var xp_value := 1
+var radius := 6.0
+var alive := false
+var dying := false
+var elite := false
+var sprite: AnimatedSprite2D
+var main: Node = null
+
+var _kb := Vector2.ZERO
+var _hit_t := 0.0
+var _contact_cd := 0.0
+var _warmup := 0.0
+var _warmup_max := 0.0
+var _slow_mult := 1.0
+var _slow_until := 0.0
+var _sep_buf: Array = []
+var _base_alpha := 1.0
+var _base_scale := 1.0
+
+
+func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mult: float, spd_mult: float, is_elite: bool, warmup := 0.0) -> void:
+	main = p_main
+	id = str(data.get("_id", id))
+	hp = float(data["hp"]) * hp_mult
+	max_hp = hp
+	speed = float(data["spd"]) * spd_mult
+	dmg = float(data["dmg"]) * dmg_mult
+	xp_value = int(data["xp"])
+	elite = is_elite
+	if is_elite:
+		hp *= 12.0
+		max_hp = hp
+		dmg *= 1.5
+		speed *= 0.9
+		xp_value += 50
+	alive = true
+	dying = false
+	position = pos
+	_kb = Vector2.ZERO
+	_hit_t = 0.0
+	_contact_cd = randf_range(0.0, 0.3)
+	_slow_mult = 1.0
+	_slow_until = 0.0
+	_base_scale = float(data.get("scale", 1.0)) * (1.45 if is_elite else 1.0)
+	scale = Vector2.ONE * _base_scale
+	_base_alpha = float(data.get("alpha", 1.0))
+	_warmup = warmup
+	_warmup_max = maxf(warmup, 0.001)
+	if sprite == null:
+		sprite = AnimatedSprite2D.new()
+		add_child(sprite)
+	sprite.sprite_frames = SpriteLib.enemy_frames(id)
+	sprite.modulate = Color(1.0, 0.82, 0.82) if is_elite else Color(1, 1, 1)
+	modulate = Color(1, 1, 1, _base_alpha)
+	sprite.play("Move")
+	sprite.frame = randi() % sprite.sprite_frames.get_frame_count("Move")
+	radius = 6.0 * _base_scale
+
+
+func apply_slow(mult: float, dur: float) -> void:
+	_slow_mult = minf(_slow_mult, mult)
+	_slow_until = maxf(_slow_until, _now() + dur)
+
+
+func _now() -> float:
+	return G.run_time
+
+
+func take_damage(amount: float, crit: bool, from_pos: Vector2, kb := 60.0) -> void:
+	if dying or not alive:
+		return
+	hp -= amount
+	if kb > 0.0 and from_pos != global_position:
+		var resist := 0.15 if elite else 1.0
+		_kb += (global_position - from_pos).normalized() * kb * resist
+	if hp <= 0.0:
+		_die()
+		return
+	_hit_t = 0.14
+	sprite.play("Hit")
+
+
+func _die() -> void:
+	dying = true
+	alive = false
+	scale = Vector2.ONE * _base_scale
+	G.add_kill()
+	if main != null:
+		main.spawn_drops(self)
+	Sfx.play("die", -6.0)
+	sprite.play("Death")
+	if not sprite.animation_finished.is_connected(_on_death_done):
+		sprite.animation_finished.connect(_on_death_done, CONNECT_ONE_SHOT)
+
+
+func _on_death_done() -> void:
+	if main != null:
+		main.release_enemy(self)
+
+
+func _physics_process(delta: float) -> void:
+	if dying or main == null:
+		return
+	# Spawn warm-up (event spawns appear on screen): fade in, no logic.
+	if _warmup > 0.0:
+		_warmup -= delta
+		modulate.a = _base_alpha * clampf(1.0 - _warmup / _warmup_max, 0.15, 1.0)
+		return
+	# Frozen by Clock pickup.
+	if main.is_frozen():
+		modulate = Color(0.72, 0.85, 1.25, _base_alpha)
+		return
+	if _now() > _slow_until:
+		_slow_mult = 1.0
+	if modulate != Color(1, 1, 1, _base_alpha) and _slow_mult >= 1.0:
+		modulate = Color(1, 1, 1, _base_alpha)
+
+	var pl := G.player
+	if pl == null or not pl.alive:
+		return
+	var to_player := pl.global_position - global_position
+	var dist := to_player.length()
+	var dir := Vector2.RIGHT
+	if dist > 0.001:
+		dir = to_player / dist
+	# Separation from nearby enemies.
+	_sep_buf.clear()
+	main.grid.query_circle(global_position, radius + 12.0, _sep_buf)
+	var sep := Vector2.ZERO
+	var pushes := 0
+	for e in _sep_buf:
+		if e == self or not is_instance_valid(e) or not e.alive:
+			continue
+		var away: Vector2 = global_position - e.global_position
+		var d := away.length()
+		var min_d: float = radius + e.radius
+		if d < min_d and d > 0.001:
+			sep += away / d * (min_d - d)
+			pushes += 1
+			if pushes >= 5:
+				break
+	if pushes > 0:
+		sep = sep / float(pushes) * 2.6
+	global_position += (dir * speed * _slow_mult + _kb + sep) * delta
+	_kb = _kb.move_toward(Vector2.ZERO, 700.0 * delta)
+	# Contact damage.
+	_contact_cd -= delta
+	if dist < radius + 7.0 and _contact_cd <= 0.0 and pl.invuln <= 0.0:
+		_contact_cd = 0.55
+		pl.take_damage(dmg, global_position)
+	# Hit flash timing.
+	if _hit_t > 0.0:
+		_hit_t -= delta
+		if _hit_t <= 0.0 and sprite.animation == "Hit":
+			sprite.play("Move")
+	sprite.flip_h = dir.x < 0.0

@@ -1,0 +1,86 @@
+class_name SpriteLib
+## Builds and caches SpriteFrames / AtlasTextures from the Survivors Starter Kit
+## sheets at runtime (character sheets are row-per-animation; strips are horizontal).
+
+static var _frames_cache: Dictionary = {}
+static var _icon_cache: Dictionary = {}
+
+
+## Character sheet: one animation per row (rows in the given order).
+static func character_frames(cache_key: String, path: String, cell: int, anims: Array) -> SpriteFrames:
+	var key := "char:" + cache_key
+	if _frames_cache.has(key):
+		return _frames_cache[key]
+	var tex: Texture2D = load(path)
+	var sf := SpriteFrames.new()
+	if sf.has_animation("default"):
+		sf.remove_animation("default")
+	for row_i in anims.size():
+		var a: Dictionary = anims[row_i]
+		var anim_name: String = a["anim"]
+		sf.add_animation(anim_name)
+		sf.set_animation_speed(anim_name, float(a["fps"]))
+		sf.set_animation_loop(anim_name, bool(a.get("loop", true)))
+		for f in int(a["frames"]):
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = Rect2(f * cell, row_i * cell, cell, cell)
+			sf.add_frame(anim_name, at)
+	_frames_cache[key] = sf
+	return sf
+
+
+## Horizontal strip sheet.
+static func strip_frames(cache_key: String, path: String, cw: int, ch: int, frames: int, fps: float, loop := true) -> SpriteFrames:
+	var key := "strip:" + cache_key
+	if _frames_cache.has(key):
+		return _frames_cache[key]
+	var tex: Texture2D = load(path)
+	var sf := SpriteFrames.new()
+	if sf.has_animation("default"):
+		sf.remove_animation("default")
+	sf.add_animation("fx")
+	sf.set_animation_speed("fx", fps)
+	sf.set_animation_loop("fx", loop)
+	for f in frames:
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(f * cw, 0, cw, ch)
+		sf.add_frame("fx", at)
+	_frames_cache[key] = sf
+	return sf
+
+
+## Frame 0 of a strip as a static texture (title screen previews etc.).
+static func strip_first_frame(path: String, cw: int, ch: int) -> AtlasTexture:
+	var tex: Texture2D = load(path)
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	at.region = Rect2(0, 0, cw, ch)
+	return at
+
+
+## Icon from Icons_All_16px.png by flat index (0..9 row 0, 10..19 row 1).
+static func icon(index: int) -> AtlasTexture:
+	if _icon_cache.has(index):
+		return _icon_cache[index]
+	var tex: Texture2D = load(DB.ICON_SHEET)
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	var col := index % 10
+	var row := index / 10
+	at.region = Rect2(col * 16, row * 16, 16, 16)
+	_icon_cache[index] = at
+	return at
+
+
+static func hero_frames(id: String) -> SpriteFrames:
+	return character_frames("hero_" + id, DB.hero_sheet_path(id), DB.HERO_CELL, DB.HERO_ANIMS)
+
+
+static func enemy_frames(id: String) -> SpriteFrames:
+	return character_frames("enemy_" + id, DB.enemy_sheet_path(id), DB.ENEMY_CELL, DB.ENEMY_ANIMS)
+
+
+static func boss_frames(id: String) -> SpriteFrames:
+	return character_frames("boss_" + id, DB.boss_sheet_path(id), DB.BOSS_CELL, DB.BOSS_ANIMS)

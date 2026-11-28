@@ -1,0 +1,470 @@
+class_name DB
+## Static database for VSSlopCore.
+## Every balance number, sprite-sheet layout, spawn timeline and upgrade lives here,
+## so the rest of the code stays logic-only. Derived from the Survivors Starter Kit
+## `animations.json` (cell sizes, frame counts, suggested FPS).
+
+# ---------------------------------------------------------------------------
+# Sprite sheet layouts (characters face RIGHT; flip_h for left)
+# ---------------------------------------------------------------------------
+const SPRITES_DIR := "res://assets/sprites"
+
+const HERO_CELL := 16
+const ENEMY_CELL := 16
+const BOSS_CELL := 32
+
+const HERO_ANIMS := [
+	{"anim": "Idle", "frames": 4, "fps": 6, "loop": true},
+	{"anim": "Walk", "frames": 4, "fps": 10, "loop": true},
+	{"anim": "Hit", "frames": 2, "fps": 12, "loop": false},
+	{"anim": "Death", "frames": 6, "fps": 12, "loop": false},
+]
+
+const ENEMY_ANIMS := [
+	{"anim": "Move", "frames": 4, "fps": 8, "loop": true},
+	{"anim": "Hit", "frames": 2, "fps": 12, "loop": false},
+	{"anim": "Death", "frames": 6, "fps": 12, "loop": false},
+]
+
+const BOSS_ANIMS := [
+	{"anim": "Move", "frames": 4, "fps": 6, "loop": true},
+	{"anim": "Attack", "frames": 4, "fps": 8, "loop": false},
+	{"anim": "Hit", "frames": 2, "fps": 12, "loop": false},
+	{"anim": "Death", "frames": 8, "fps": 12, "loop": false},
+]
+
+# Horizontal strips: key -> [file, cell_w, cell_h, frames, fps]
+const PROJ_SHEETS := {
+	"knife": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Knife.png", 16, 16, 4, 10],
+	"axe": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Axe.png", 16, 16, 4, 10],
+	"boomerang": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Boomerang.png", 16, 16, 4, 10],
+	"flask": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Holy_Water_Flask.png", 16, 16, 4, 10],
+	"holy_flames": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Holy_Water_Flames.png", 32, 16, 4, 10],
+	"lightning": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Lightning.png", 16, 32, 4, 10],
+	"whip": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Whip.png", 32, 16, 4, 10],
+	"orbit": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Orbit_Orb.png", 16, 16, 4, 10],
+	"bolt": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Magic_Bolt.png", 16, 16, 4, 10],
+	"aura": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Aura.png", 32, 32, 4, 10],
+	"fireball": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Fireball.png", 14, 12, 4, 10],
+}
+
+const FX_SHEETS := {
+	"hit_spark": [SPRITES_DIR + "/Effects/FX_Hit_Spark.png", 16, 16, 4, 12],
+	"poof": [SPRITES_DIR + "/Effects/FX_Poof.png", 16, 16, 5, 12],
+	"explosion": [SPRITES_DIR + "/Effects/FX_Explosion.png", 32, 32, 6, 12],
+	"level_up": [SPRITES_DIR + "/Effects/FX_Level_Up.png", 32, 32, 6, 12],
+	"heal": [SPRITES_DIR + "/Effects/FX_Heal.png", 16, 16, 4, 12],
+	"sparkle": [SPRITES_DIR + "/Effects/FX_Sparkle.png", 16, 16, 4, 12],
+}
+
+const PICKUP_SHEETS := {
+	"gem_blue": [SPRITES_DIR + "/Pickups/Pickup_XP_Blue.png", 16, 16, 4, 6],
+	"gem_green": [SPRITES_DIR + "/Pickups/Pickup_XP_Green.png", 16, 16, 4, 6],
+	"gem_red": [SPRITES_DIR + "/Pickups/Pickup_XP_Red.png", 16, 16, 4, 6],
+	"gem_purple": [SPRITES_DIR + "/Pickups/Pickup_XP_Purple_Big.png", 16, 16, 4, 6],
+	"coin": [SPRITES_DIR + "/Pickups/Pickup_Coin.png", 16, 16, 4, 6],
+	"coin_bag": [SPRITES_DIR + "/Pickups/Pickup_Coin_Bag.png", 16, 16, 4, 6],
+	"heart": [SPRITES_DIR + "/Pickups/Pickup_Heart.png", 16, 16, 4, 6],
+	"meat": [SPRITES_DIR + "/Pickups/Pickup_Meat.png", 16, 16, 4, 6],
+	"chest": [SPRITES_DIR + "/Pickups/Pickup_Chest.png", 16, 16, 4, 6],
+	"magnet": [SPRITES_DIR + "/Pickups/Pickup_Magnet.png", 16, 16, 4, 6],
+	"bomb": [SPRITES_DIR + "/Pickups/Pickup_Bomb.png", 16, 16, 4, 6],
+	"clock": [SPRITES_DIR + "/Pickups/Pickup_Clock.png", 16, 16, 4, 6],
+}
+
+# Icons_All_16px.png grid: 10 columns, row 0 weapons, row 1 passives.
+const ICON_SHEET := SPRITES_DIR + "/Weapons/Icons_All_16px.png"
+const WEAPON_ICON_ORDER := ["knife", "axe", "lightning", "whip", "holy_water", "boomerang", "orbit", "bolt", "aura", "fireball"]
+const PASSIVE_ICON_ORDER := ["might", "armor", "max_hp", "regen", "move_speed", "magnet", "cooldown", "area", "luck", "growth"]
+
+# ---------------------------------------------------------------------------
+# Heroes — start weapon + small stat bonus each
+# ---------------------------------------------------------------------------
+const HEROES := {
+	"Knight": {
+		"file": SPRITES_DIR + "/Heroes/Hero_Knight.png",
+		"weapon": "whip",
+		"color": Color(0.65, 0.78, 1.0),
+		"desc": "Sturdy frontliner. Starts with the Whip.",
+		"mods": {"max_hp": 110, "armor": 1},
+	},
+	"Wizard": {
+		"file": SPRITES_DIR + "/Heroes/Hero_Wizard.png",
+		"weapon": "bolt",
+		"color": Color(0.72, 0.6, 1.0),
+		"desc": "Glass cannon. +10% area, Magic Bolt start.",
+		"mods": {"max_hp": 90, "area_mult": 1.10},
+	},
+	"Ranger": {
+		"file": SPRITES_DIR + "/Heroes/Hero_Ranger.png",
+		"weapon": "knife",
+		"color": Color(0.65, 1.0, 0.72),
+		"desc": "Speedy skirmisher. +10% move speed, Knife start.",
+		"mods": {"max_hp": 100, "speed_mult": 1.10},
+	},
+	"Cleric": {
+		"file": SPRITES_DIR + "/Heroes/Hero_Cleric.png",
+		"weapon": "holy_water",
+		"color": Color(1.0, 0.9, 0.6),
+		"desc": "Holy support. +0.3 HP/s regen, Holy Water start.",
+		"mods": {"max_hp": 105, "regen_add": 0.3},
+	},
+}
+
+# ---------------------------------------------------------------------------
+# Enemies — 34 types, absolute stats. hp/dmg scale with run time in the spawner.
+# ---------------------------------------------------------------------------
+const ENEMIES := {
+	"Bat": {"hp": 8.0, "spd": 75.0, "dmg": 5.0, "xp": 1},
+	"Rat": {"hp": 5.0, "spd": 88.0, "dmg": 4.0, "xp": 1},
+	"Slime": {"hp": 12.0, "spd": 48.0, "dmg": 6.0, "xp": 1},
+	"Skull": {"hp": 8.0, "spd": 68.0, "dmg": 6.0, "xp": 1},
+	"Shroom": {"hp": 14.0, "spd": 42.0, "dmg": 7.0, "xp": 1},
+	"Bee": {"hp": 4.0, "spd": 100.0, "dmg": 4.0, "xp": 1},
+	"Wisp": {"hp": 5.0, "spd": 95.0, "dmg": 5.0, "xp": 1},
+	"Worm": {"hp": 6.0, "spd": 80.0, "dmg": 5.0, "xp": 1},
+	"Spider": {"hp": 6.0, "spd": 92.0, "dmg": 6.0, "xp": 1},
+	"Zombie": {"hp": 22.0, "spd": 58.0, "dmg": 9.0, "xp": 2},
+	"Skeleton": {"hp": 20.0, "spd": 66.0, "dmg": 8.0, "xp": 2},
+	"Goblin": {"hp": 18.0, "spd": 78.0, "dmg": 9.0, "xp": 2},
+	"Ghost": {"hp": 20.0, "spd": 60.0, "dmg": 10.0, "xp": 3, "alpha": 0.75},
+	"Imp": {"hp": 10.0, "spd": 108.0, "dmg": 7.0, "xp": 2},
+	"Crow": {"hp": 8.0, "spd": 112.0, "dmg": 6.0, "xp": 2},
+	"Eyeball": {"hp": 10.0, "spd": 96.0, "dmg": 8.0, "xp": 2},
+	"Flame_Skull": {"hp": 12.0, "spd": 90.0, "dmg": 11.0, "xp": 3},
+	"Jellyfish": {"hp": 11.0, "spd": 86.0, "dmg": 8.0, "xp": 2},
+	"Crab": {"hp": 12.0, "spd": 52.0, "dmg": 8.0, "xp": 2},
+	"Jelly_Cube": {"hp": 16.0, "spd": 40.0, "dmg": 8.0, "xp": 2},
+	"Candle": {"hp": 10.0, "spd": 58.0, "dmg": 7.0, "xp": 2},
+	"Snowman": {"hp": 15.0, "spd": 46.0, "dmg": 9.0, "xp": 2},
+	"Pumpkin": {"hp": 14.0, "spd": 50.0, "dmg": 9.0, "xp": 2},
+	"Snake": {"hp": 20.0, "spd": 74.0, "dmg": 9.0, "xp": 3},
+	"Cultist": {"hp": 26.0, "spd": 62.0, "dmg": 11.0, "xp": 3},
+	"Grimoire": {"hp": 28.0, "spd": 55.0, "dmg": 10.0, "xp": 3},
+	"Toad": {"hp": 40.0, "spd": 48.0, "dmg": 12.0, "xp": 4},
+	"Cactus": {"hp": 44.0, "spd": 36.0, "dmg": 12.0, "xp": 4},
+	"Mimic": {"hp": 35.0, "spd": 70.0, "dmg": 13.0, "xp": 4},
+	"Biter_Plant": {"hp": 48.0, "spd": 34.0, "dmg": 13.0, "xp": 4},
+	"Mummy": {"hp": 70.0, "spd": 40.0, "dmg": 14.0, "xp": 6},
+	"Beetle": {"hp": 84.0, "spd": 44.0, "dmg": 13.0, "xp": 6},
+	"Crystal_Golem": {"hp": 112.0, "spd": 32.0, "dmg": 18.0, "xp": 8},
+	"Magma_Slime": {"hp": 98.0, "spd": 46.0, "dmg": 16.0, "xp": 8},
+}
+
+# ---------------------------------------------------------------------------
+# Bosses — spawn times in BOSS_SCHEDULE. "final": killing it wins the run.
+# ---------------------------------------------------------------------------
+const BOSSES := {
+	"Slime_King": {"hp": 900.0, "spd": 46.0, "dmg": 14.0, "xp": 60, "scale": 1.6, "r": 12.0, "title": "SLIME KING"},
+	"Treant": {"hp": 1700.0, "spd": 40.0, "dmg": 18.0, "xp": 80, "scale": 1.7, "r": 13.0, "title": "ANCIENT TREANT"},
+	"Stone_Golem": {"hp": 2800.0, "spd": 34.0, "dmg": 22.0, "xp": 100, "scale": 1.8, "r": 14.0, "title": "STONE GOLEM"},
+	"Demon_Lord": {"hp": 4400.0, "spd": 52.0, "dmg": 26.0, "xp": 130, "scale": 1.8, "r": 14.0, "title": "DEMON LORD"},
+	"Reaper": {"hp": 3200.0, "spd": 96.0, "dmg": 30.0, "xp": 120, "scale": 1.5, "r": 12.0, "title": "THE REAPER"},
+	"Vampire_Lord": {"hp": 7500.0, "spd": 60.0, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "VAMPIRE LORD", "final": true},
+}
+
+const BOSS_SCHEDULE := [
+	{"t": 300.0, "id": "Slime_King"},
+	{"t": 480.0, "id": "Treant"},
+	{"t": 660.0, "id": "Stone_Golem"},
+	{"t": 780.0, "id": "Demon_Lord"},
+	{"t": 900.0, "id": "Vampire_Lord"},
+]
+
+# One-shot timed events: ring (surround), rush (line from a side), swarm (field).
+const EVENTS := [
+	{"t": 120.0, "type": "ring", "id": "Bat", "count": 16},
+	{"t": 240.0, "type": "rush", "id": "Rat", "count": 30},
+	{"t": 360.0, "type": "ring", "id": "Skeleton", "count": 18},
+	{"t": 420.0, "type": "rush", "id": "Goblin", "count": 30},
+	{"t": 540.0, "type": "swarm", "id": "Bee", "count": 40},
+	{"t": 600.0, "type": "ring", "id": "Wisp", "count": 20},
+	{"t": 690.0, "type": "rush", "id": "Cultist", "count": 24},
+	{"t": 720.0, "type": "boss", "id": "Reaper"},
+	{"t": 840.0, "type": "boss", "id": "Reaper"},
+	{"t": 870.0, "type": "swarm", "id": "Imp", "count": 44},
+]
+
+# ---------------------------------------------------------------------------
+# Spawn timeline. Index = run minute; the last entry repeats forever.
+# interval = seconds between spawn ticks, batch = enemies per tick.
+# ---------------------------------------------------------------------------
+const TIMELINE := [
+	{"interval": 1.6, "batch": 2, "pool": ["Bat", "Rat", "Slime"]},
+	{"interval": 1.4, "batch": 2, "pool": ["Bat", "Rat", "Slime", "Skull"]},
+	{"interval": 1.2, "batch": 3, "pool": ["Bat", "Rat", "Slime", "Skull", "Zombie", "Shroom"]},
+	{"interval": 1.1, "batch": 3, "pool": ["Bat", "Rat", "Slime", "Skeleton", "Spider", "Zombie"]},
+	{"interval": 1.0, "batch": 3, "pool": ["Rat", "Skull", "Zombie", "Goblin", "Wisp", "Bee"]},
+	{"interval": 0.95, "batch": 4, "pool": ["Slime", "Zombie", "Skeleton", "Ghost", "Imp", "Crab"]},
+	{"interval": 0.9, "batch": 4, "pool": ["Skeleton", "Goblin", "Cultist", "Crow", "Snake", "Wisp"]},
+	{"interval": 0.85, "batch": 4, "pool": ["Zombie", "Ghost", "Mummy", "Candle", "Grimoire", "Crow"]},
+	{"interval": 0.8, "batch": 5, "pool": ["Skeleton", "Toad", "Eyeball", "Cactus", "Jellyfish", "Imp"]},
+	{"interval": 0.75, "batch": 5, "pool": ["Ghost", "Flame_Skull", "Mimic", "Biter_Plant", "Pumpkin", "Snake"]},
+	{"interval": 0.7, "batch": 5, "pool": ["Cultist", "Crystal_Golem", "Jelly_Cube", "Snowman", "Beetle", "Toad"]},
+	{"interval": 0.65, "batch": 6, "pool": ["Magma_Slime", "Mummy", "Flame_Skull", "Mimic", "Crystal_Golem", "Eyeball"]},
+	{"interval": 0.6, "batch": 6, "pool": ["Crystal_Golem", "Magma_Slime", "Cultist", "Grimoire", "Toad", "Biter_Plant"]},
+	{"interval": 0.55, "batch": 7, "pool": ["Magma_Slime", "Crystal_Golem", "Mimic", "Flame_Skull", "Cultist", "Toad", "Mummy"]},
+	{"interval": 0.5, "batch": 8, "pool": ["Crystal_Golem", "Magma_Slime", "Mimic", "Flame_Skull", "Cultist", "Biter_Plant", "Beetle", "Ghost"]},
+]
+
+const MAX_ENEMIES := 420
+const GEM_SOFT_CAP := 340
+
+# ---------------------------------------------------------------------------
+# Weapons — 10, levels 1..8. `levels` = per-level bonuses:
+#   count/pierce/duration are ADDED, everything else MULTIPLIES.
+# `evo` = evolution at level 8 when the linked passive is owned (any level).
+# ---------------------------------------------------------------------------
+const WEAPONS := {
+	"knife": {
+		"name": "Knife", "desc": "Quick blades fly at the nearest foe.",
+		"behavior": "nearest", "damage": 8.0, "cooldown": 0.9, "count": 1,
+		"speed": 520.0, "pierce": 1, "lifetime": 1.1, "knockback": 40.0,
+		"levels": {3: {"count": 1}, 5: {"count": 1}, 7: {"count": 2}},
+		"evo": {"passive": "might", "name": "Blade Storm", "desc": "A whirlwind of steel.",
+			"mult": {"damage": 1.35, "count": 2, "pierce": 2}},
+	},
+	"axe": {
+		"name": "Axe", "desc": "Heavy axes arc overhead, piercing foes.",
+		"behavior": "lob", "damage": 24.0, "cooldown": 1.6, "count": 1,
+		"speed": 420.0, "pierce": 3, "lifetime": 2.2, "knockback": 130.0,
+		"levels": {3: {"count": 1}, 6: {"count": 1}, 8: {"area": 1.4}},
+		"evo": {"passive": "luck", "name": "Reaper's Edge", "desc": "Giant crescents of doom.",
+			"mult": {"damage": 1.5, "area": 1.5, "count": 2, "pierce": 4}},
+	},
+	"lightning": {
+		"name": "Lightning", "desc": "Bolts smite random enemies on screen.",
+		"behavior": "strike", "damage": 30.0, "cooldown": 2.2, "count": 1,
+		"area": 1.0, "knockback": 100.0,
+		"levels": {4: {"count": 1}, 6: {"count": 1}, 8: {"count": 2}},
+		"evo": {"passive": "cooldown", "name": "Thunderstorm", "desc": "The sky is always angry.",
+			"mult": {"damage": 1.5, "count": 2, "area": 1.5}},
+	},
+	"whip": {
+		"name": "Whip", "desc": "Lashes the space beside you.",
+		"behavior": "whip", "damage": 13.0, "cooldown": 1.15, "count": 1,
+		"area": 1.0, "knockback": 160.0,
+		"levels": {2: {"count": 1}, 5: {"area": 1.3}, 7: {"area": 1.3}},
+		"evo": {"passive": "armor", "name": "Bloody Tear", "desc": "Drinks the blood of foes.",
+			"mult": {"damage": 1.7, "area": 1.3}, "flags": {"lifesteal": 0.08}},
+	},
+	"holy_water": {
+		"name": "Holy Water", "desc": "Flasks burst into burning ground.",
+		"behavior": "pool", "damage": 7.0, "cooldown": 2.6, "count": 1,
+		"area": 1.0, "duration": 3.5, "interval": 0.4, "lifetime": 0.55, "knockback": 0.0,
+		"levels": {3: {"count": 1}, 5: {"duration": 1.5}, 7: {"area": 1.35}},
+		"evo": {"passive": "max_hp", "name": "Deluge", "desc": "The ground itself burns.",
+			"mult": {"damage": 1.4, "area": 1.6, "duration": 2.0, "count": 2}},
+	},
+	"boomerang": {
+		"name": "Boomerang", "desc": "Flies out and carves its way back.",
+		"behavior": "boomerang", "damage": 15.0, "cooldown": 1.5, "count": 1,
+		"speed": 460.0, "pierce": 99, "lifetime": 3.0, "interval": 0.45, "knockback": 60.0,
+		"levels": {3: {"count": 1}, 5: {"count": 1}, 8: {"count": 2}},
+		"evo": {"passive": "move_speed", "name": "Twin Fangs", "desc": "An endless cyclone of blades.",
+			"mult": {"damage": 1.4, "count": 3}},
+	},
+	"orbit": {
+		"name": "Sacred Orb", "desc": "Orbs circle you, striking foes.",
+		"behavior": "orbit", "damage": 11.0, "cooldown": 0.0, "count": 2,
+		"area": 1.0, "interval": 0.55, "radius": 56.0, "spin": 2.4, "knockback": 70.0,
+		"levels": {2: {"count": 1}, 4: {"count": 1}, 6: {"count": 1}, 8: {"count": 1}},
+		"evo": {"passive": "magnet", "name": "Guardian Angels", "desc": "A holy halo of protectors.",
+			"mult": {"count": 2, "area": 1.4, "spin": 1.4}},
+	},
+	"bolt": {
+		"name": "Magic Bolt", "desc": "Homing bolts seek your enemies.",
+		"behavior": "homing", "damage": 12.0, "cooldown": 1.1, "count": 2,
+		"speed": 330.0, "pierce": 1, "lifetime": 2.2, "knockback": 30.0,
+		"levels": {2: {"count": 1}, 4: {"count": 1}, 6: {"pierce": 1}, 8: {"count": 1}},
+		"evo": {"passive": "growth", "name": "Arcane Torrent", "desc": "Reality itself is weaponized.",
+			"mult": {"damage": 1.4, "count": 2, "pierce": 2}},
+	},
+	"aura": {
+		"name": "Aura", "desc": "A holy field burns nearby foes.",
+		"behavior": "aura", "damage": 6.0, "cooldown": 0.0, "count": 1,
+		"area": 1.0, "interval": 0.55, "radius": 52.0, "knockback": 0.0,
+		"levels": {2: {"area": 1.2}, 4: {"area": 1.2}, 6: {"interval": 0.85}, 8: {"area": 1.2}},
+		"evo": {"passive": "regen", "name": "Sanctuary", "desc": "Hallowed ground that slows the wicked.",
+			"mult": {"area": 1.6, "damage": 1.4}, "flags": {"slow": 0.45}},
+	},
+	"fireball": {
+		"name": "Fireball", "desc": "A roaring bolt of flame that pierces.",
+		"behavior": "linear", "damage": 32.0, "cooldown": 2.0, "count": 1,
+		"speed": 380.0, "pierce": 2, "lifetime": 1.6, "area": 1.0, "knockback": 110.0, "aoe": 0.0,
+		"levels": {3: {"count": 1}, 5: {"pierce": 1}, 7: {"area": 1.3}},
+		"evo": {"passive": "area", "name": "Inferno", "desc": "Every hit is an eruption.",
+			"mult": {"damage": 1.3, "area": 1.3, "pierce": 2}, "flags": {"aoe": 70.0}},
+	},
+}
+
+# Weapon id -> projectile sheet key used for its visuals.
+const WEAPON_SHEET := {
+	"knife": "knife", "axe": "axe", "lightning": "lightning", "whip": "whip",
+	"holy_water": "flask", "boomerang": "boomerang", "orbit": "orbit",
+	"bolt": "bolt", "aura": "aura", "fireball": "fireball",
+}
+
+# ---------------------------------------------------------------------------
+# Passives — max level 5 each
+# ---------------------------------------------------------------------------
+const PASSIVE_MAX := 5
+const PASSIVES := {
+	"might": {"name": "Might", "desc": "+12% damage per rank."},
+	"armor": {"name": "Armor", "desc": "Reduce damage taken by 1 per rank."},
+	"max_hp": {"name": "Max HP", "desc": "+25 max health per rank."},
+	"regen": {"name": "Regen", "desc": "Recover +0.3 HP/s per rank."},
+	"move_speed": {"name": "Move Speed", "desc": "+8% movement speed per rank."},
+	"magnet": {"name": "Magnet", "desc": "+25% pickup range per rank."},
+	"cooldown": {"name": "Cooldown", "desc": "-6% weapon cooldowns per rank."},
+	"area": {"name": "Area", "desc": "+10% attack area per rank."},
+	"luck": {"name": "Luck", "desc": "+3% crit chance and better drops per rank."},
+	"growth": {"name": "Growth", "desc": "+8% experience gained per rank."},
+}
+
+const MAX_WEAPONS := 6
+const MAX_PASSIVES := 6
+
+# ---------------------------------------------------------------------------
+# Pickups / gems
+# ---------------------------------------------------------------------------
+const GEM_TIERS := [
+	{"type": "gem_blue", "value": 1},
+	{"type": "gem_green", "value": 3},
+	{"type": "gem_red", "value": 10},
+	{"type": "gem_purple", "value": 50},
+]
+const HEART_HEAL := 30.0
+const MEAT_HEAL := 60.0
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+static func enemy_sheet_path(id: String) -> String:
+	return SPRITES_DIR + "/Enemies/Enemy_%s.png" % id
+
+
+static func boss_sheet_path(id: String) -> String:
+	return SPRITES_DIR + "/Bosses/Boss_%s.png" % id
+
+
+static func hero_sheet_path(id: String) -> String:
+	return HEROES[id]["file"]
+
+
+static func weapon_icon_index(id: String) -> int:
+	return WEAPON_ICON_ORDER.find(id)
+
+
+static func passive_icon_index(id: String) -> int:
+	return PASSIVE_ICON_ORDER.find(id)
+
+
+## Final stats for a weapon at a given level (pre global-stat multipliers).
+## Level scaling: +18% damage, -5% cooldown, +6% area per level beyond 1.
+static func weapon_stats(id: String, lvl: int, evo: bool) -> Dictionary:
+	var w: Dictionary = WEAPONS[id]
+	var s := {
+		"behavior": w["behavior"],
+		"damage": float(w["damage"]) * (1.0 + 0.18 * float(lvl - 1)),
+		"cooldown": float(w["cooldown"]) * (1.0 - 0.05 * float(lvl - 1)),
+		"count": int(w.get("count", 1)),
+		"area": float(w.get("area", 1.0)) * (1.0 + 0.06 * float(lvl - 1)),
+		"speed": float(w.get("speed", 400.0)),
+		"pierce": int(w.get("pierce", 1)),
+		"knockback": float(w.get("knockback", 60.0)),
+		"lifetime": float(w.get("lifetime", 1.5)),
+		"interval": float(w.get("interval", 0.5)),
+		"radius": float(w.get("radius", 50.0)),
+		"spin": float(w.get("spin", 2.5)),
+		"duration": float(w.get("duration", 3.0)),
+		"aoe": float(w.get("aoe", 0.0)),
+	}
+	for key in w.get("levels", {}):
+		if lvl >= int(key):
+			var bonus: Dictionary = w["levels"][key]
+			for k in bonus:
+				var v = bonus[k]
+				match k:
+					"count", "pierce":
+						s[k] = int(s[k]) + int(v)
+					"duration":
+						s[k] = float(s[k]) + float(v)
+					_:
+						s[k] = float(s[k]) * float(v)
+	if evo:
+		var e: Dictionary = w["evo"]
+		for k in e.get("mult", {}):
+			var v = e["mult"][k]
+			match k:
+				"count", "pierce":
+					s[k] = int(s[k]) + int(v)
+				"duration":
+					s[k] = float(s[k]) + float(v)
+				_:
+					s[k] = float(s[k]) * float(v)
+		for k in e.get("flags", {}):
+			s[k] = e["flags"][k]
+	return s
+
+
+static func evolution_ready(id: String, weapons: Dictionary, evolved: Dictionary, passives: Dictionary) -> bool:
+	if evolved.has(id):
+		return false
+	if int(weapons.get(id, 0)) < 8:
+		return false
+	var e: Dictionary = WEAPONS[id]["evo"]
+	return passives.has(e["passive"])
+
+
+## XP needed to go from `level` to `level + 1`.
+static func xp_for_level(level: int) -> int:
+	return int(4.0 + 7.0 * float(level - 1) + 0.9 * pow(float(level - 1), 1.9))
+
+
+## Best gem tier for a raw xp value.
+static func gem_tier_for(value: int) -> String:
+	var best: String = "gem_blue"
+	for t in GEM_TIERS:
+		if value >= int(t["value"]):
+			best = t["type"]
+	return best
+
+
+static func gem_value_of(type: String) -> int:
+	for t in GEM_TIERS:
+		if t["type"] == type:
+			return int(t["value"])
+	return 1
+
+
+## Split a raw xp amount into gem drops (largest tiers first, max 6 gems).
+static func split_gems(xp: int) -> Array:
+	var out: Array = []
+	var remaining := xp
+	var tiers := [50, 10, 3, 1]
+	for v in tiers:
+		while remaining >= v and out.size() < 6:
+			out.append(gem_tier_for(v))
+			remaining -= v
+	if remaining > 0 and not out.is_empty():
+		out.append(gem_tier_for(mini(remaining, 1)))
+	return out
+
+
+## Global difficulty multipliers at a given run time (seconds).
+static func difficulty(minute: float) -> Dictionary:
+	var hp := 1.0 + 0.55 * minute + maxf(0.0, (minute - 10.0)) * 0.6
+	var dmg := 1.0 + 0.07 * minute
+	var spd := minf(1.35, 1.0 + 0.012 * minute)
+	return {"hp": hp, "dmg": dmg, "spd": spd}
+
+
+static func timeline_for(minute: int) -> Dictionary:
+	var idx := clampi(minute, 0, TIMELINE.size() - 1)
+	return TIMELINE[idx]
+
+
+static func format_time(seconds: float) -> String:
+	var total := int(seconds)
+	return "%d:%02d" % [total / 60, total % 60]

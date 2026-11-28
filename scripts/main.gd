@@ -1,0 +1,598 @@
+class_name Main
+extends Node2D
+## Run orchestrator: builds the world, owns pools + spatial grid, spawns everything,
+## routes level-ups/chests, handles win/lose flow and dev hotkeys.
+
+const VIEW_HALF := Vector2(320, 180)  # world-space half view at zoom 2, 1280x720 window
+
+var world: Node2D
+var projectiles: Node2D
+var fx_layer: Node2D
+var dmg_layer: Node2D
+var ground: Ground
+var player: Player
+var camera: PlayerCamera
+var hud: Hud
+var spawner: EnemySpawner
+var grid := SpatialGrid.new()
+
+var enemies: Array = []
+var gems: Array = []
+var active_boss: Boss = null
+var weapon_nodes: Dictionary = {}   # id -> Weapon
+
+var _enemy_pool: Array = []
+var _proj_pool: Array = []
+var _pickup_pool: Array = []
+
+var game_over := false
+var won := false
+var frozen_until := 0.0
+
+var levelup_menu: LevelUpMenu
+var pause_menu: PauseMenu
+var end_screen: EndScreen
+var _gem_merge_t := 2.0
+var _dev_boss_i := 0
+
+
+func _ready() -> void:
+	randomize()
+	G.new_run(G.hero_id)
+
+	world = Node2D.new()
+	world.name = "World"
+	world.y_sort_enabled = true
+	add_child(world)
+
+	projectiles = Node2D.new()
+	projectiles.name = "Projectiles"
+	projectiles.z_index = 5
+	add_child(projectiles)
+
+	fx_layer = Node2D.new()
+	fx_layer.name = "Fx"
+	fx_layer.z_index = 8
+	add_child(fx_layer)
+
+	dmg_layer = Node2D.new()
+	dmg_layer.name = "DamageNumbers"
+	dmg_layer.z_index = 10
+	add_child(dmg_layer)
+
+	ground = Ground.new()
+	ground.name = "Ground"
+	add_child(ground)
+	move_child(ground, 0)
+
+	player = Player.new()
+	player.name = "Player"
+	player.main = self
+	world.add_child(player)
+	G.player = player
+
+	ground.setup(G.biome, player)
+
+	camera = PlayerCamera.new()
+	camera.name = "Camera"
+	camera.target = player
+	add_child(camera)
+
+	spawner = EnemySpawner.new()
+	spawner.name = "Spawner"
+	add_child(spawner)
+
+	var hud_layer := CanvasLayer.new()
+	hud_layer.name = "HUDLayer"
+	hud_layer.layer = 1
+	add_child(hud_layer)
+	hud = Hud.new()
+	hud.name = "HUD"
+	hud_layer.add_child(hud)
+
+	var menu_layer := CanvasLayer.new()
+	menu_layer.name = "MenuLayer"
+	menu_layer.layer = 2
+	menu_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(menu_layer)
+
+	levelup_menu = LevelUpMenu.new()
+	levelup_menu.main = self
+	menu_layer.add_child(levelup_menu)
+
+	pause_menu = PauseMenu.new()
+	pause_menu.main = self
+	menu_layer.add_child(pause_menu)
+
+	end_screen = EndScreen.new()
+	end_screen.main = self
+	menu_layer.add_child(end_screen)
+
+	# Starting weapon node from G.weapons (seeded by hero choice).
+	for id in G.weapons:
+		_add_weapon_node(id)
+
+	G.leveled_up.connect(_on_leveled_up)
+	player.died.connect(_on_player_died)
+	spawner.setup(self)
+	hud.refresh_loadout()
+	hud.banner("SURVIVE THE NIGHT", UiText.COL_TEXT)
+	Sfx.music("main")
+
+
+func _physics_process(delta: float) -> void:
+	if game_over or won:
+		return
+	# Rebuild the spatial grid from alive enemies.
+	grid.clear()
+	for e in enemies:
+		if is_instance_valid(e) and e.alive and not e.dying:
+			grid.insert(e)
+	# Boss bar.
+	if active_boss != null and is_instance_valid(active_boss):
+		hud.update_boss(active_boss.hp, active_boss.max_hp)
+	# Gem soft cap: merge the oldest low-tier gems together.
+	_gem_merge_t -= delta
+	if _gem_merge_t <= 0.0:
+		_gem_merge_t = 1.0
+		_merge_gems()
+
+
+# ---------------------------------------------------------------------------
+# Spawning
+# ---------------------------------------------------------------------------
+func ring_pos(dist := 0.0) -> Vector2:
+	var d := dist
+	if d <= 0.0:
+		d = randf_range(400.0, 440.0)
+	return player.global_position + Vector2.from_angle(randf() * TAU) * d
+
+
+func spawn_enemy(id: String, pos: Vector2, is_elite := false, warmup := 0.0) -> Enemy:
+	var e: Enemy = _acquire_enemy()
+	world.add_child(e)
+	var data: Dictionary = DB.ENEMIES[id].duplicate()
+	data["_id"] = id
+	var diff: Dictionary = DB.difficulty(float(G.run_time) / 60.0)
+	e.setup(self, data, pos, float(diff["hp"]), float(diff["dmg"]), float(diff["spd"]), is_elite, warmup)
+	enemies.append(e)
+	return e
+
+
+func spawn_event_ring(id: String, count: int) -> void:
+	hud.banner("THE %s CLOSE IN!" % id.replace("_", " ").to_upper(), UiText.COL_RED)
+	for i in count:
+		if enemies.size() >= DB.MAX_ENEMIES:
+			return
+		var a := TAU * float(i) / float(count)
+		var pos := player.global_position + Vector2.from_angle(a) * 300.0
+		spawn_enemy(id, pos, false, 0.6)
+
+
+func spawn_event_rush(id: String, count: int) -> void:
+	hud.banner("A HORDE RUSHES YOU!", UiText.COL_RED)
+	var side := randi() % 4
+	var dir: Vector2 = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN][side]
+	var perp := dir.orthogonal()
+	for i in count:
+		if enemies.size() >= DB.MAX_ENEMIES:
+			return
+		var t := (float(i) - float(count) * 0.5) * 26.0
+		spawn_enemy(id, player.global_position + dir * 430.0 + perp * t, false, 0.0)
+
+
+func spawn_event_swarm(id: String, count: int) -> void:
+	hud.banner("SWARM INCOMING!", UiText.COL_RED)
+	for i in count:
+		if enemies.size() >= DB.MAX_ENEMIES:
+			return
+		spawn_enemy(id, ring_pos(), false, 0.0)
+
+
+func spawn_boss(id: String) -> void:
+	if active_boss != null and is_instance_valid(active_boss):
+		return
+	var b := Boss.new()
+	b.main = self
+	world.add_child(b)
+	b.setup(self, id, ring_pos(480.0))
+	active_boss = b
+	var title := str(DB.BOSSES[id].get("title", id))
+	hud.show_boss(title, b.hp, b.max_hp)
+	hud.banner(title + " APPROACHES!", UiText.COL_RED)
+	Sfx.play("boss_roar", 0.0, 0.02)
+	Sfx.music("boss")
+	camera.add_trauma(0.6)
+
+
+func on_boss_died(b: Boss) -> void:
+	var pos := b.global_position
+	Fx.explosion(fx_layer, pos, 2.0)
+	Fx.sparkle(fx_layer, pos + Vector2(0, -10), 1.5)
+	camera.add_trauma(0.7)
+	# Loot shower.
+	for type in DB.split_gems(int(DB.BOSSES[b.id]["xp"])):
+		spawn_pickup(type, DB.gem_value_of(type), pos + Vector2(randf_range(-14, 14), randf_range(-14, 14)))
+	spawn_pickup("chest", 0, pos + Vector2(10, 0))
+	spawn_pickup("coin_bag", 0, pos + Vector2(-10, 6))
+	if b.is_final:
+		hud.hide_boss()
+		win_run()
+	else:
+		hud.banner("BOSS SLAIN!", UiText.COL_GOLD)
+
+
+func release_boss(b: Boss) -> void:
+	if b == active_boss:
+		active_boss = null
+		hud.hide_boss()
+		if not won and not game_over:
+			Sfx.music("main")
+	b.queue_free()
+
+
+func spawn_drops(e: Enemy) -> void:
+	var pos := e.global_position
+	for type in DB.split_gems(e.xp_value):
+		spawn_pickup(type, DB.gem_value_of(type), pos)
+	var luck := float(G.stats.get("luck", 0.0))
+	if randf() < 0.08 + luck * 0.02:
+		spawn_pickup("coin", 0, pos)
+	if e.elite:
+		spawn_pickup("chest", 0, pos + Vector2(randf_range(-8, 8), randf_range(-8, 8)))
+		return
+	if randf() < 0.012 + luck * 0.004:
+		spawn_pickup("heart", 0, pos)
+	elif randf() < 0.008 + luck * 0.002:
+		spawn_pickup("meat", 0, pos)
+	elif randf() < 0.003:
+		var special: String = ["magnet", "bomb", "clock"][randi() % 3]
+		spawn_pickup(special, 0, pos)
+
+
+func spawn_pickup(type: String, value: int, pos: Vector2) -> void:
+	var p: PickupEnt = _acquire_pickup()
+	world.add_child(p)
+	p.setup(self, type, value, pos)
+	if type.begins_with("gem"):
+		gems.append(p)
+
+
+func pull_all_gems() -> void:
+	for g in gems:
+		if is_instance_valid(g):
+			g.pull_all()
+
+
+func bomb() -> void:
+	Sfx.play("bomb", -2.0)
+	camera.add_trauma(0.65)
+	var found: Array = []
+	grid.query_circle(player.global_position, 420.0, found)
+	var fx_count := 0
+	for e in found:
+		if e == null or not is_instance_valid(e) or not e.alive:
+			continue
+		Combat.hit_fixed(self, e, 250.0, player.global_position, 200.0)
+		if fx_count < 40:
+			Fx.explosion(fx_layer, e.global_position, randf_range(0.8, 1.3))
+			fx_count += 1
+
+
+func freeze_all(dur: float) -> void:
+	frozen_until = G.run_time + dur
+	Sfx.play("freeze", -2.0)
+
+
+func is_frozen() -> bool:
+	return G.run_time < frozen_until
+
+
+func lightning_strike(pos: Vector2, damage: float, radius: float, kb: float) -> void:
+	Fx.play_strip(fx_layer, pos + Vector2(0, -20), DB.PROJ_SHEETS["lightning"], 2.2 * radius / 26.0)
+	camera.add_trauma(0.12)
+	var found: Array = []
+	grid.query_circle(pos, radius, found)
+	for e in found:
+		if e != null and is_instance_valid(e) and e.alive:
+			Combat.hit(self, e, damage, pos, kb)
+
+
+func spawn_pool(pos: Vector2, _weapon_id: String, wstats: Dictionary, _lvl: int, evo: bool) -> void:
+	var pool := GroundPool.new()
+	world.add_child(pool)
+	var area := float(wstats["area"]) * float(G.stats.get("area", 1.0))
+	var slow := float(wstats.get("slow", 0.0)) if evo else 0.0
+	pool.setup(self, pos, 34.0 * area, float(wstats["damage"]), float(wstats["interval"]), float(wstats["duration"]), float(wstats["knockback"]), slow)
+
+
+func enemies_on_screen(max_n: int) -> Array:
+	var rect := Rect2(player.global_position - VIEW_HALF - Vector2(20, 20), (VIEW_HALF + Vector2(20, 20)) * 2.0)
+	var found: Array = []
+	grid.query_rect(rect, found)
+	if found.size() > max_n:
+		found.resize(max_n)
+	return found
+
+
+# ---------------------------------------------------------------------------
+# Pools
+# ---------------------------------------------------------------------------
+func _acquire_enemy() -> Enemy:
+	if not _enemy_pool.is_empty():
+		var e: Enemy = _enemy_pool.pop_back()
+		e.show()
+		return e
+	var e := Enemy.new()
+	return e
+
+
+func release_enemy(e: Enemy) -> void:
+	enemies.erase(e)
+	if e.get_parent() != null:
+		world.remove_child(e)
+	e.hide()
+	_enemy_pool.append(e)
+
+
+func acquire_proj() -> Projectile:
+	if not _proj_pool.is_empty():
+		var p: Projectile = _proj_pool.pop_back()
+		p.show()
+		return p
+	var p := Projectile.new()
+	return p
+
+
+func release_proj(p: Projectile) -> void:
+	if p.get_parent() != null:
+		projectiles.remove_child(p)
+	p.hide()
+	_proj_pool.append(p)
+
+
+func _acquire_pickup() -> PickupEnt:
+	if not _pickup_pool.is_empty():
+		var p: PickupEnt = _pickup_pool.pop_back()
+		p.show()
+		return p
+	var p := PickupEnt.new()
+	return p
+
+
+func release_pickup(p: PickupEnt) -> void:
+	if p.type.begins_with("gem"):
+		gems.erase(p)
+	if p.get_parent() != null:
+		world.remove_child(p)
+	p.hide()
+	_pickup_pool.append(p)
+
+
+func _merge_gems() -> void:
+	while gems.size() > DB.GEM_SOFT_CAP and gems.size() >= 2:
+		var a: PickupEnt = gems[0]
+		var b: PickupEnt = gems[1]
+		if not is_instance_valid(a) or not is_instance_valid(b):
+			gems = gems.filter(func(g: PickupEnt) -> bool: return is_instance_valid(g))
+			continue
+		var total := a.value + b.value
+		var mid := (a.global_position + b.global_position) * 0.5
+		release_pickup(b)
+		a.value = total
+		a.type = DB.gem_tier_for(total)
+		a.setup(self, a.type, total, mid, false)
+		# Re-insert at the end so it is not merged again immediately.
+		gems.erase(a)
+		gems.append(a)
+
+
+# ---------------------------------------------------------------------------
+# Weapons & upgrades
+# ---------------------------------------------------------------------------
+func _add_weapon_node(id: String) -> void:
+	if weapon_nodes.has(id):
+		return
+	var w := Weapon.new()
+	w.main = self
+	player.add_weapon_node(w)
+	w.setup(self, player, id, int(G.weapons[id]), false)
+	weapon_nodes[id] = w
+
+
+func apply_choice(c: Dictionary) -> String:
+	var text := ""
+	match c["kind"]:
+		"new_weapon":
+			var id: String = c["id"]
+			G.weapons[id] = 1
+			_add_weapon_node(id)
+			text = "%s learned!" % DB.WEAPONS[id]["name"]
+		"weapon":
+			var id: String = c["id"]
+			G.weapons[id] = int(G.weapons[id]) + 1
+			if weapon_nodes.has(id):
+				weapon_nodes[id].refresh()
+			text = "%s Lv %d!" % [DB.WEAPONS[id]["name"], G.weapons[id]]
+		"evo":
+			var id: String = c["id"]
+			G.evolved[id] = true
+			if weapon_nodes.has(id):
+				weapon_nodes[id].is_evolved = true
+				weapon_nodes[id].refresh()
+			text = "%s EVOLVED!" % str(DB.WEAPONS[id]["evo"]["name"])
+		"new_passive", "passive":
+			var id: String = c["id"]
+			G.passives[id] = int(G.passives.get(id, 0)) + 1
+			G.recalc_stats()
+			text = "%s rank %d!" % [DB.PASSIVES[id]["name"], G.passives[id]]
+		"bonus":
+			match c["id"]:
+				"feast":
+					player.heal(player.max_hp * 0.4)
+					text = "Feast! Health restored."
+				"treasure":
+					G.add_gold(25)
+					text = "Treasure! +25 gold."
+				"vitality":
+					G.bonus_max_hp += 10
+					G.recalc_stats()
+					text = "Vitality! +10 max HP."
+	Sfx.play("levelup", -4.0)
+	hud.refresh_loadout()
+	return text
+
+
+func open_chest(pos: Vector2) -> void:
+	Fx.sparkle(fx_layer, pos, 1.4)
+	Sfx.play("chest", -2.0)
+	var choices := G.build_choices()
+	var c: Dictionary = choices[0]
+	var text := apply_choice(c)
+	hud.toast("CHEST! " + text)
+
+
+# ---------------------------------------------------------------------------
+# Level-up flow
+# ---------------------------------------------------------------------------
+func _on_leveled_up(_level: int) -> void:
+	if game_over or won:
+		return
+	Fx.spawn(fx_layer, player.global_position, "level_up", 1.2)
+	Sfx.play("levelup", -2.0)
+	_open_levelup()
+
+
+func _open_levelup() -> void:
+	get_tree().paused = true
+	levelup_menu.open(G.build_choices())
+
+
+func _on_choice_made() -> void:
+	G.pending_levels -= 1
+	if G.pending_levels > 0:
+		levelup_menu.open(G.build_choices())
+	else:
+		levelup_menu.close()
+		if not pause_menu.visible:
+			get_tree().paused = false
+
+
+func reroll_choices() -> void:
+	if G.rerolls > 0:
+		G.rerolls -= 1
+		levelup_menu.open(G.build_choices())
+
+
+# ---------------------------------------------------------------------------
+# End of run
+# ---------------------------------------------------------------------------
+func _on_player_died() -> void:
+	if game_over or won:
+		return
+	game_over = true
+	Sfx.stop_music()
+	Sfx.play("lose", -2.0)
+	camera.add_trauma(0.5)
+	await get_tree().create_timer(1.2).timeout
+	G.end_run(false)
+	get_tree().paused = true
+	end_screen.open(false)
+
+
+func win_run() -> void:
+	if won or game_over:
+		return
+	won = true
+	Sfx.stop_music()
+	Sfx.play("win", -2.0)
+	hud.banner("THE VAMPIRE LORD IS SLAIN!", UiText.COL_GOLD)
+	await get_tree().create_timer(1.6).timeout
+	G.end_run(true)
+	get_tree().paused = true
+	end_screen.open(true)
+
+
+func restart_run() -> void:
+	get_tree().paused = false
+	G.player = null
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+func quit_to_title() -> void:
+	get_tree().paused = false
+	G.player = null
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+
+
+# ---------------------------------------------------------------------------
+# Dev hotkeys (also used by the headless smoke test)
+# ---------------------------------------------------------------------------
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match (event as InputEventKey).physical_keycode:
+			KEY_F1:
+				debug_grant_all()
+			KEY_F2:
+				G.add_xp(DB.xp_for_level(G.level) * 3)
+			KEY_F3:
+				var ids := DB.BOSSES.keys()
+				debug_spawn_boss(str(ids[_dev_boss_i % ids.size()]))
+				_dev_boss_i += 1
+			KEY_F4:
+				for e in enemies.duplicate():
+					if is_instance_valid(e) and e.alive:
+						e.take_damage(99999.0, false, player.global_position, 0.0)
+			KEY_F5:
+				bomb()
+			KEY_F6:
+				freeze_all(5.0)
+			KEY_F7:
+				player.invulnerable_god = not player.invulnerable_god
+				hud.toast("GOD MODE %s" % ("ON" if player.invulnerable_god else "OFF"))
+			KEY_F8:
+				G.add_gold(100)
+			_:
+				pass
+	if event.is_action_pressed("pause") and not game_over and not won:
+		if levelup_menu.visible:
+			return
+		if pause_menu.visible:
+			pause_menu.close_menu()
+		else:
+			pause_menu.open_menu()
+		get_viewport().set_input_as_handled()
+
+
+func debug_grant_all() -> void:
+	for id in DB.WEAPONS:
+		if not G.weapons.has(id):
+			G.weapons[id] = 2
+			_add_weapon_node(id)
+		else:
+			G.weapons[id] = 2
+			weapon_nodes[id].refresh()
+	for id in DB.PASSIVES:
+		G.passives[id] = 2
+	G.recalc_stats()
+	hud.refresh_loadout()
+
+
+func debug_spawn_all_enemies() -> void:
+	var i := 0
+	for id in DB.ENEMIES:
+		var a := TAU * float(i) / float(DB.ENEMIES.size())
+		spawn_enemy(id, player.global_position + Vector2.from_angle(a) * 260.0, false, 0.4)
+		i += 1
+
+
+func debug_spawn_pickups() -> void:
+	var types := ["heart", "meat", "magnet", "bomb", "clock", "coin_bag"]
+	for i in types.size():
+		spawn_pickup(types[i], 0, player.global_position + Vector2(-120.0 + i * 40.0, 60.0))
+	for i in 12:
+		spawn_pickup(["gem_blue", "gem_green", "gem_red"][i % 3], DB.gem_value_of(["gem_blue", "gem_green", "gem_red"][i % 3]), player.global_position + Vector2(randf_range(-100, 100), randf_range(-100, 100)))
+
+
+func debug_spawn_boss(id: String) -> void:
+	spawn_boss(id)

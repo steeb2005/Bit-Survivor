@@ -1,0 +1,61 @@
+# --- Godot 4 ---
+# Project-specific settings / editor state
+.godot/
+
+# Imported assets cache (Godot 4 uses .import/ in the project root)
+.import/
+
+# Mono / C# support
+.mono/
+*.sln
+*.csproj
+*.userprefs
+*.user
+bin/
+obj/
+
+# --- Build / export ---
+build/
+export/
+export_*/
+*.pck
+*.zip
+*.exe
+*.app
+*.dmg
+*.xapk
+*.apk
+*.aab
+
+# --- Temporary / generated ---
+*.tmp
+*.temp
+*.log
+debug/
+
+# --- Operating system ---
+.DS_Store
+Thumbs.db
+Thumbs.db:eh
+$RECYCLE.BIN/
+*.lnk
+
+# --- Editor / IDE (user-specific) ---
+.vscode/
+.idea/
+*.code-workspace
+*~.gitignore
+
+# --- Saves / user data (persist outside repo) ---
+user://*
+savegame.cfg
+
+# --- Scratch / temp files ---
+scratch*/
+temp*/
+*.bak
+
+# --- Audio build tool cache ---
+__pycache__/
+*.pyc
+tools/__pycache__/
