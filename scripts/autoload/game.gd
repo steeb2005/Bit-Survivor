@@ -439,8 +439,46 @@ func _run_smoketest() -> void:
 	await _smoke_drain(main)
 	print("[smoke] goblin + secret pickups exercised")
 
-	# Boss: spawn and kill.
+	# Boss: spawn, verify it is a valid target and that the HUD bar follows
+	# its HP, then kill it.
 	main.debug_spawn_boss("Slime_King")
+	# One physics frame is enough for Main to rebuild the spatial grid with
+	# the boss in it (weapons resolve every target through that grid).
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var boss_ok := false
+	if main.active_boss != null:
+		var boss: Boss = main.active_boss
+		# The boss has to live in the spatial grid, otherwise nearest-target
+		# picks, projectiles, AoE and homing all ignore it.
+		var found: Array = []
+		main.grid.query_circle(boss.global_position, 20.0, found)
+		var in_grid := found.has(boss)
+		# The HUD bar has to follow the boss HP.
+		var ratio_full: float = main.hud.boss_ratio()
+		boss.take_damage(boss.max_hp * 0.25, false, main.player.global_position, 0.0)
+		var ratio_hit: float = main.hud.boss_ratio()
+		var bar_ok := ratio_full > 0.99 and absf(ratio_hit - 0.75) < 0.03
+		# The player's nearest-target query has to see the boss: clear the
+		# field first so no regular mob is closer than it.
+		for e in main.enemies:
+			if is_instance_valid(e):
+				e.global_position += Vector2(4000.0, 0.0)
+		boss.global_position = main.player.global_position + Vector2(50.0, 0.0)
+		var target: Node2D = main.grid.nearest(main.player.global_position, 640.0)
+		var target_ok := target == boss
+		# End-to-end: the player's own weapons have to land damage on the boss.
+		var hp_before := boss.hp
+		var start_phys := Engine.get_physics_frames()
+		var wait_guard := 0
+		while Engine.get_physics_frames() - start_phys < 60 and wait_guard < 20000:
+			wait_guard += 1
+			await get_tree().process_frame
+			if pending_levels > 0:
+				await _smoke_drain(main)
+		var dmg_ok := boss.hp < hp_before
+		boss_ok = in_grid and bar_ok and target_ok and dmg_ok
+		print("[smoke] boss in_grid=", in_grid, " bar=", ratio_full, "->", ratio_hit, " targeted=", target_ok, " weapon_dmg=", dmg_ok, " ok=", boss_ok)
 	for f in 90:
 		await get_tree().process_frame
 	if main.active_boss != null:
@@ -510,7 +548,7 @@ func _run_smoketest() -> void:
 		_save()
 	print("[smoke] shop exercised, ok=", shop_ok)
 
-	var ok: bool = (main.game_over or main.won) and shop_ok
+	var ok: bool = (main.game_over or main.won) and shop_ok and boss_ok
 	print("[smoke] SMOKE_OK" if ok else "[smoke] FAIL: game did not end")
 	get_tree().quit(0 if ok else 1)
 
@@ -580,10 +618,17 @@ func _run_uishot() -> void:
 	var main: Node = get_tree().current_scene
 	main.player.invulnerable_god = true
 	main.debug_grant_all()
-	main.debug_spawn_boss("Slime_King")
 	add_xp(60)
 	await _wait_frames(50)
 	await _smoke_drain(main)  # close the queued level-up so the HUD is visible
+	# Boss bar: spawn the boss and hurt it so the shot shows the bar
+	# reacting (it used to stay pinned at full width).
+	main.debug_spawn_boss("Slime_King")
+	await _wait_frames(10)
+	if main.active_boss != null:
+		main.active_boss.take_damage(main.active_boss.max_hp * 0.45, false, main.player.global_position, 0.0)
+	print("[uishot] boss bar ratio=", main.hud.boss_ratio())
+	await _wait_frames(5)
 	await _shot(dir, 2, "hud")
 	main.pause_menu.open_menu()
 	await _wait_frames(10)

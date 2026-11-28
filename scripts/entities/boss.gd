@@ -2,6 +2,10 @@ class_name Boss
 extends Node2D
 ## Boss entity: telegraphed lunge attacks, enrage after 150s, final-boss win hook.
 
+## Emitted whenever the boss HP changes. Main hooks this up to the HUD so the
+## boss bar follows the boss even if the damage came from an unusual source.
+signal hp_changed(hp: float, max_hp: float)
+
 enum State { CHASE, WINDUP, LUNGE, COOLDOWN }
 
 var id := ""
@@ -57,6 +61,7 @@ func setup(p_main: Node, boss_id: String, pos: Vector2) -> void:
 	modulate = Color(1, 1, 1)
 	sprite.play("Move")
 	z_index = 2
+	hp_changed.emit(hp, max_hp)
 
 
 func apply_slow(mult: float, dur: float) -> void:
@@ -67,7 +72,10 @@ func apply_slow(mult: float, dur: float) -> void:
 func take_damage(amount: float, _crit: bool, from_pos: Vector2, kb := 0.0) -> void:
 	if dying or not alive:
 		return
-	hp -= amount
+	hp = maxf(hp - amount, 0.0)
+	# Tell the HUD right away so the boss bar tracks the damage (the HUD is
+	# also synced every physics frame, this keeps it exact and immediate).
+	hp_changed.emit(hp, max_hp)
 	if kb > 0.0 and from_pos.distance_to(global_position) > 0.001:
 		_kb += (global_position - from_pos).normalized() * kb * 0.06
 	if hp <= 0.0:

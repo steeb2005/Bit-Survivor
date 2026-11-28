@@ -208,6 +208,11 @@ func update_boss(hp: float, max_hp: float) -> void:
 	_boss_bar.ratio = clampf(hp / maxf(max_hp, 1.0), 0.0, 1.0)
 
 
+## Current boss bar fill (0 = empty, 1 = full). Exposed for smoke tests.
+func boss_ratio() -> float:
+	return _boss_bar.ratio
+
+
 func hide_boss() -> void:
 	_boss_panel.visible = false
 

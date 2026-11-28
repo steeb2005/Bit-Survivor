@@ -128,6 +128,13 @@ func _physics_process(delta: float) -> void:
 	for e in enemies:
 		if is_instance_valid(e) and e.alive and not e.dying:
 			grid.insert(e)
+	# The boss is a valid target for every weapon system: nearest-target
+	# picks (knives, boomerangs, homing bolts), projectile hit checks,
+	# rect/circle AoE (whip, aura, orbit, holy water) and lightning all
+	# resolve through the grid. Without this the player ignores the boss.
+	if active_boss != null and is_instance_valid(active_boss) \
+			and active_boss.alive and not active_boss.dying:
+		grid.insert(active_boss)
 	# Boss bar.
 	if active_boss != null and is_instance_valid(active_boss):
 		hud.update_boss(active_boss.hp, active_boss.max_hp)
@@ -224,13 +231,17 @@ func spawn_event_elite_wave(count: int) -> void:
 		spawn_enemy(id, player.global_position + Vector2.from_angle(a) * 300.0, true, 0.6)
 
 
-func spawn_boss(id: String) -> void:
+## Spawn a boss. `dist` is the distance from the player: scheduled bosses
+## announce themselves from far away, debug spawns start close enough to
+## fight right away.
+func spawn_boss(id: String, dist := 480.0) -> void:
 	if active_boss != null and is_instance_valid(active_boss):
 		return
 	var b := Boss.new()
 	b.main = self
+	b.hp_changed.connect(_on_boss_hp_changed)
 	world.add_child(b)
-	b.setup(self, id, ring_pos(480.0))
+	b.setup(self, id, ring_pos(dist))
 	active_boss = b
 	var title := str(DB.BOSSES[id].get("title", id))
 	hud.show_boss(title, b.hp, b.max_hp)
@@ -238,6 +249,12 @@ func spawn_boss(id: String) -> void:
 	Sfx.play("boss_roar", 0.0, 0.02)
 	Sfx.music("boss")
 	camera.add_trauma(0.6)
+
+
+## Boss HP changed -> the boss bar follows it immediately.
+func _on_boss_hp_changed(hp: float, max_hp: float) -> void:
+	if hud != null:
+		hud.update_boss(hp, max_hp)
 
 
 func on_boss_died(b: Boss) -> void:
@@ -655,5 +672,7 @@ func debug_spawn_secret_pickups() -> void:
 		spawn_pickup(type, 0, player.global_position)
 
 
+## Debug helper (smoke test / F3): the boss appears close enough for the
+## player to engage it immediately instead of walking in from off-screen.
 func debug_spawn_boss(id: String) -> void:
-	spawn_boss(id)
+	spawn_boss(id, 220.0)
