@@ -64,6 +64,15 @@ func setup_proj(p_main: Node, sheet_key: String, pos: Vector2) -> void:
 func _physics_process(delta: float) -> void:
 	if _dead or main == null:
 		return
+	# Flasks land on their own clock: check against the full airtime BEFORE the
+	# shared countdown subtracts this frame. Comparing against the already
+	# decremented lifetime made the flask burst at the apex (~half its arc) and
+	# dropped the pool mid-air, short of the aimed spot.
+	if behavior == "flask":
+		_flight_t += delta
+		if _flight_t >= lifetime:
+			_land_flask()
+			return
 	lifetime -= delta
 	if lifetime <= 0.0:
 		_expire()
@@ -78,13 +87,9 @@ func _physics_process(delta: float) -> void:
 			position += vel * delta
 			rotation += spin * delta
 		"flask":
-			_flight_t += delta
 			vel.y += gravity * delta
 			position += vel * delta
 			rotation += spin * delta
-			if _flight_t >= lifetime:
-				_land_flask()
-				return
 		"homing":
 			_retarget_t -= delta
 			if _retarget_t <= 0.0:
@@ -117,7 +122,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _check_hits() -> void:
-	if behavior == "strike":
+	# Flasks are pure delivery: the GroundPool they spawn does the damage, so a
+	# mid-flight graze must not consume the flask before it lands (it would
+	# leave no pool behind).
+	if behavior == "strike" or behavior == "flask":
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	var radius := 8.0
