@@ -24,9 +24,9 @@ func _ready() -> void:
 	add_child(v)
 	# Title, with an ornamental crest above and a divider below.
 	v.add_child(UiKit.flourish("flourish_light"))
-	var title := UiText.label(L.t("title.name"), 52, Color(0.9, 0.2, 0.25), 8)
+	var title := UiText.label(L.t("title.name"), 58, Color(0.9, 0.2, 0.25), 8)
 	v.add_child(title)
-	v.add_child(UiText.label(L.t("title.tagline"), 15, UiText.COL_DIM, 0))
+	v.add_child(UiText.label(L.t("title.tagline"), 19, UiText.COL_DIM, 0))
 	v.add_child(UiKit.divider())
 	v.add_child(_spacer(4))
 	# Hero cards.
@@ -51,22 +51,22 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	v.add_child(row)
-	_start_btn = UiKit.button(L.t("title.start"), 22, "blue")
+	_start_btn = UiKit.button(L.t("title.start"), 25, "blue")
 	_start_btn.custom_minimum_size = Vector2(230, 0)
 	_start_btn.pressed.connect(_start_selected)
 	row.add_child(_start_btn)
-	var shop_btn := UiKit.button(L.t("title.upgrades"), 16, "dark")
+	var shop_btn := UiKit.button(L.t("title.upgrades"), 19, "dark")
 	shop_btn.custom_minimum_size = Vector2(170, 0)
 	shop_btn.pressed.connect(_open_shop)
 	row.add_child(shop_btn)
-	var quit := UiKit.button(L.t("title.quit"), 16, "dark")
+	var quit := UiKit.button(L.t("title.quit"), 19, "dark")
 	quit.custom_minimum_size = Vector2(120, 0)
 	quit.pressed.connect(func() -> void: get_tree().quit())
 	row.add_child(quit)
-	_best_label = UiText.label("", 14, UiText.COL_GOLD, 3)
+	_best_label = UiText.label("", 17, UiText.COL_GOLD, 3)
 	v.add_child(_best_label)
-	v.add_child(UiText.label(L.t("title.controls"), 12, UiText.COL_DIM, 0))
-	v.add_child(UiText.label(L.t("title.goal"), 12, UiText.COL_TEXT, 0))
+	v.add_child(UiText.label(L.t("title.controls"), 14, UiText.COL_DIM, 0))
+	v.add_child(UiText.label(L.t("title.goal"), 14, UiText.COL_TEXT, 0))
 	# Meta-progression shop overlay (hidden until opened).
 	_shop = ShopScreen.new()
 	add_child(_shop)
@@ -134,7 +134,7 @@ func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon_wrap.add_child(icon)
-	v.add_child(UiText.label(hero_id, 17, hero["color"], 4))
+	v.add_child(UiText.label(hero_id, 20, hero["color"], 4))
 	var w_id: String = hero["weapon"]
 	var w_row := HBoxContainer.new()
 	w_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -146,10 +146,10 @@ func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	w_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	w_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	w_row.add_child(w_icon)
-	w_row.add_child(UiText.label(str(DB.WEAPONS[w_id]["name"]), 12, UiText.COL_TEXT, 2))
+	w_row.add_child(UiText.label(str(DB.WEAPONS[w_id]["name"]), 14, UiText.COL_TEXT, 2))
 	var bonus := _hero_bonus_text(hero_id)
-	v.add_child(UiText.label(bonus, 11, UiText.COL_DIM, 0))
-	var desc := UiText.label(str(hero["desc"]), 10, UiText.COL_DIM, 0)
+	v.add_child(UiText.label(bonus, 13, UiText.COL_DIM, 0))
+	var desc := UiText.label(str(hero["desc"]), 12, UiText.COL_DIM, 0)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(130, 0)
 	v.add_child(desc)

@@ -239,7 +239,7 @@ class PatchButton extends Button:
 
 
 ## Button factory. kind: "dark" (default), "blue" (primary), "gray".
-static func button(text: String, font_size := 16, kind := "dark", scl := 2.0) -> PatchButton:
+static func button(text: String, font_size := 19, kind := "dark", scl := 2.0) -> PatchButton:
 	var b := PatchButton.new()
 	b.tex_name = "button_" + kind
 	b.margins = MARGINS.get(b.tex_name, Vector4i(3, 3, 3, 3))
@@ -264,7 +264,7 @@ static func overlay_button() -> Button:
 ## Toggle row button (audio switches): kit diamond gem as the check icon —
 ## lit gold when on, dim when off. State boxes use the dark ui_000 nine-patch
 ## drawn 1:1 (same look as the banner note panels), tinted per state.
-static func toggle_button(text: String, font_size := 15) -> Button:
+static func toggle_button(text: String, font_size := 18) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
 	b.text = text
@@ -354,7 +354,7 @@ static func bar(width := 0.0, height := 14.0, under_name := "ui_011", fill_name 
 
 
 ## Small stat chip: dark pill panel with a text label named "Text".
-static func chip(text: String, font_size := 12, color := Color.WHITE) -> PatchPanel:
+static func chip(text: String, font_size := 14, color := Color.WHITE) -> PatchPanel:
 	var p := panel("bar_small_dark", 2.0, 3)
 	var l := UiText.label(text, font_size, color, 2)
 	l.name = "Text"

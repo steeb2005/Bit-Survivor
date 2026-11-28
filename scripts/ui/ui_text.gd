@@ -41,7 +41,7 @@ static func panel() -> PanelContainer:
 	return p
 
 
-static func button(text: String, size := 16) -> Button:
+static func button(text: String, size := 19) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)

@@ -32,14 +32,14 @@ func _ready() -> void:
 	_xp_bar.offset_top = 0
 	_xp_bar.offset_bottom = 14
 	add_child(_xp_bar)
-	_xp_label = UiText.label(L.t("hud.lv_fmt") % 1, 10, Color(1, 1, 1), 3)
+	_xp_label = UiText.label(L.t("hud.lv_fmt") % 1, 12, Color(1, 1, 1), 3)
 	_xp_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_xp_label.offset_top = 0
 	_xp_label.offset_bottom = 14
 	add_child(_xp_label)
 
 	# --- Timer (top center) ---
-	_timer_label = UiText.label("0:00", 24, Color(1, 1, 1), 4)
+	_timer_label = UiText.label("0:00", 28, Color(1, 1, 1), 4)
 	_timer_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_timer_label.offset_top = 22
 	_timer_label.offset_left = -60
@@ -54,12 +54,12 @@ func _ready() -> void:
 	stats_box.offset_right = -10
 	stats_box.add_theme_constant_override("separation", 6)
 	add_child(stats_box)
-	var gold_chip := UiKit.chip("", 12, UiText.COL_GOLD)
+	var gold_chip := UiKit.chip("", 14, UiText.COL_GOLD)
 	gold_chip.size_flags_horizontal = Control.SIZE_SHRINK_END
 	gold_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_box.add_child(gold_chip)
 	_gold_label = gold_chip.get_node("Text") as Label
-	var kills_chip := UiKit.chip("", 12, UiText.COL_TEXT)
+	var kills_chip := UiKit.chip("", 14, UiText.COL_TEXT)
 	kills_chip.size_flags_horizontal = Control.SIZE_SHRINK_END
 	kills_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_box.add_child(kills_chip)
@@ -90,13 +90,13 @@ func _ready() -> void:
 	_boss_panel.visible = false
 	_boss_panel.add_theme_constant_override("separation", 5)
 	add_child(_boss_panel)
-	_boss_name = UiText.label(L.t("hud.boss"), 13, UiText.COL_RED, 3)
+	_boss_name = UiText.label(L.t("hud.boss"), 16, UiText.COL_RED, 3)
 	_boss_panel.add_child(_boss_name)
 	_boss_bar = UiKit.bar(0.0, 14.0, "ui_005", "ui_009")
 	_boss_panel.add_child(_boss_bar)
 
 	# --- Banner (center): dark ornament panel + big label ---
-	_banner_root = _make_note(26)
+	_banner_root = _make_note(32)
 	_banner_root.set_anchors_preset(Control.PRESET_CENTER)
 	_banner_root.offset_left = -400
 	_banner_root.offset_right = 400
@@ -107,7 +107,7 @@ func _ready() -> void:
 	_banner_label = _banner_root.get_meta("label")
 
 	# --- Toast (bottom center) ---
-	_toast_root = _make_note(14)
+	_toast_root = _make_note(17)
 	_toast_root.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_toast_root.offset_left = -400
 	_toast_root.offset_right = 400
@@ -183,7 +183,7 @@ func refresh_loadout() -> void:
 			icon.modulate = Color(1.3, 1.15, 0.6)
 		slot.add_child(icon)
 		var lvl_text := L.t("hud.evo") if G.evolved.has(id) else str(G.weapons[id])
-		var l := UiText.label(lvl_text, 10, UiText.COL_GOLD if G.evolved.has(id) else UiText.COL_DIM, 2)
+		var l := UiText.label(lvl_text, 12, UiText.COL_GOLD if G.evolved.has(id) else UiText.COL_DIM, 2)
 		slot.add_child(l)
 		_weapons_box.add_child(slot)
 	for id in G.passives:
@@ -194,7 +194,7 @@ func refresh_loadout() -> void:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		slot.add_child(icon)
-		slot.add_child(UiText.label(str(G.passives[id]), 9, UiText.COL_DIM, 2))
+		slot.add_child(UiText.label(str(G.passives[id]), 11, UiText.COL_DIM, 2))
 		_passives_box.add_child(slot)
 
 

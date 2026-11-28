@@ -23,8 +23,8 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 6)
 	panel.add_child(v)
 	v.add_child(UiKit.flourish("flourish_light"))
-	v.add_child(UiText.label(L.t("shop.title"), 24, UiText.COL_GOLD, 5))
-	var gold_chip := UiKit.chip("", 12, UiText.COL_GOLD)
+	v.add_child(UiText.label(L.t("shop.title"), 28, UiText.COL_GOLD, 5))
+	var gold_chip := UiKit.chip("", 14, UiText.COL_GOLD)
 	gold_chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(gold_chip)
 	_gold_label = gold_chip.get_node("Text") as Label
@@ -33,7 +33,7 @@ func _ready() -> void:
 	_rows_box.add_theme_constant_override("separation", 4)
 	v.add_child(_rows_box)
 	v.add_child(UiKit.divider())
-	var back := UiKit.button(L.t("shop.back"), 14, "dark")
+	var back := UiKit.button(L.t("shop.back"), 17, "dark")
 	back.pressed.connect(close)
 	v.add_child(back)
 	G.meta_changed.connect(_refresh)
@@ -81,12 +81,12 @@ func _make_row(id: String) -> PanelContainer:
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 10)
 	info.add_child(name_row)
-	name_row.add_child(UiText.label(str(u["name"]), 14, UiText.COL_TEXT, 2))
-	name_row.add_child(UiText.label(L.f("shop.rank_fmt", [rank, int(u["max"])]), 12, UiText.COL_GOLD, 0))
-	var desc := UiText.label(str(u["desc"]), 10, UiText.COL_DIM, 0)
+	name_row.add_child(UiText.label(str(u["name"]), 17, UiText.COL_TEXT, 2))
+	name_row.add_child(UiText.label(L.f("shop.rank_fmt", [rank, int(u["max"])]), 14, UiText.COL_GOLD, 0))
+	var desc := UiText.label(str(u["desc"]), 13, UiText.COL_DIM, 0)
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info.add_child(desc)
-	var btn := UiKit.button(L.t("shop.maxed") if maxed else L.f("shop.buy_fmt", [cost]), 12, "dark")
+	var btn := UiKit.button(L.t("shop.maxed") if maxed else L.f("shop.buy_fmt", [cost]), 15, "dark")
 	btn.pad_v = 4
 	btn._update_margins()
 	btn.disabled = maxed or G.total_gold < cost
