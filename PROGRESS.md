@@ -181,6 +181,12 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
   name "Pixel Slop") and Linux (x86_64). Outputs to `build/`. Web preset
   intentionally deferred (backlog).
 
+**Documentation**
+- Added `GAMEDATA.md`: full data handbook transcribed 1:1 from `db.gd` —
+  heroes, all 34 enemies, spawn timeline + effective rates, events, bosses,
+  10 weapons + evolutions, passives, meta shop costs, pickups/drop rates,
+  XP curve, projectile/FX sheets, controls and key constants.
+
 ### 2026-11-28 — Project kickoff
 - Created `VSSlopCore` Godot 4.7 project.
 - Imported Survivors Starter Kit assets (101 files) with nearest-neighbour pipeline.
