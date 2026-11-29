@@ -8,7 +8,7 @@ upgrades, pickups, drops and all the numbers in between.
 | Game | Pixel Slop (folder: `VSSlopCore`) |
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Source of truth | `scripts/data/db.gd` (this doc transcribes it 1:1) |
-| Last updated | 2026-11-28 — matches balance pass of 2026-11-28 |
+| Last updated | 2026-11-29 — matches the sectioned spawn eras of 2026-11-29 |
 
 > Every value below is read straight from `scripts/data/db.gd` and the systems
 > that consume it (`enemy_spawner.gd`, `main.gd`, `game.gd`, `boss.gd`,
@@ -22,7 +22,7 @@ upgrades, pickups, drops and all the numbers in between.
 2. [Heroes](#2-heroes)
 3. [Global difficulty scaling](#3-global-difficulty-scaling)
 4. [Enemy roster (34)](#4-enemy-roster-34)
-5. [Spawn waves (timeline)](#5-spawn-waves-timeline)
+5. [Spawn eras (sections)](#5-spawn-eras-sections)
 6. [Special events](#6-special-events)
 7. [Bosses](#7-bosses)
 8. [Weapons & evolutions](#8-weapons--evolutions)
@@ -44,7 +44,7 @@ upgrades, pickups, drops and all the numbers in between.
 - **Biomes** (random per run): Grass 40% · Dungeon 25% · Snow 20% · Sand 15%.
 - **Progression:** collect XP gems → level up → pick 1 of 3 upgrades (weapons / passives / bonuses). Max **6 weapons + 6 passives**.
 - **Gold** earned during a run is banked permanently (`total_gold`) and spent in the title-screen **UPGRADES** shop.
-- **Hard caps:** 420 enemies alive at once; 340 loose XP gems (older ones merge).
+- **Hard caps:** 180 enemies alive at once; 220 loose XP gems (older ones merge).
 
 ---
 
@@ -68,22 +68,35 @@ timer advances (`DB.difficulty(minute)`):
 
 - **HP** = `1 + 0.5·m + max(0, m−10)·0.55`
 - **Damage** = `1 + 0.06·m`
-- **Speed** = `min(1.32, 1 + 0.012·m)`
+- **Speed** = `min(1.2, 1 + 0.008·m)`
 
 | Minute | HP × | DMG × | SPD × |
 |---:|---:|---:|---:|
 | 0 | 1.00 | 1.00 | 1.00 |
 | 2 | 2.00 | 1.12 | 1.02 |
-| 4 | 3.00 | 1.24 | 1.05 |
-| 5 | 3.50 | 1.30 | 1.06 |
-| 7 | 4.50 | 1.42 | 1.08 |
-| 10 | 6.00 | 1.60 | 1.12 |
-| 12 | 8.10 | 1.72 | 1.14 |
-| 14 | 10.20 | 1.84 | 1.17 |
-| 15 | 11.25 | 1.90 | 1.18 |
+| 4 | 3.00 | 1.24 | 1.03 |
+| 5 | 3.50 | 1.30 | 1.04 |
+| 7 | 4.50 | 1.42 | 1.06 |
+| 10 | 6.00 | 1.60 | 1.08 |
+| 12 | 8.10 | 1.72 | 1.10 |
+| 14 | 10.20 | 1.84 | 1.11 |
+| 15 | 11.25 | 1.90 | 1.12 |
 
 The HP curve is deliberately gentle before minute 10, then spikes — the late
 game is about clear speed, the mid game about not getting surrounded.
+
+On top of that, every **spawn era** has its own tier multipliers
+(`DB.section_scale()`), which stack on the curve above. That is what makes an
+id that returns in a later era tougher instead of identical:
+
+| Era | hp × | dmg × | spd × | xp × |
+|---|---:|---:|---:|---:|
+| early | 1.00 | 1.00 | 1.00 | 1.0 |
+| mid_a | 1.10 | 1.05 | 1.00 | 1.4 |
+| mid_b | 1.20 | 1.10 | 1.00 | 1.8 |
+| late_a | 1.30 | 1.15 | 1.02 | 2.5 |
+| late_b | 1.40 | 1.20 | 1.03 | 3.5 |
+| endgame | 1.50 | 1.25 | 1.05 | 4.0 |
 
 ---
 
@@ -91,105 +104,110 @@ game is about clear speed, the mid game about not getting surrounded.
 
 Base stats before difficulty scaling. XP is the raw value the drop system
 splits into gems. All sprites: `assets/sprites/Enemies/Enemy_<Name>.png`.
+**Era** = the spawn eras the id belongs to (§5); "—" means it never spawns
+naturally (dev/debug only).
 
-| Enemy | HP | Speed | Damage | XP | Notes |
-|---|---:|---:|---:|---:|---|
-| Rat | 5 | 88 | 4 | 1 | swarm filler, rush event |
-| Bee | 4 | 100 | 4 | 1 | fastest trash tier, swarm event |
-| Wisp | 5 | 95 | 5 | 1 | ring event |
-| Worm | 6 | 80 | 5 | 1 | defined but **not in any timeline pool** (dev-only) |
-| Spider | 6 | 92 | 6 | 1 | |
-| Bat | 8 | 75 | 5 | 1 | ring event at 2:00 |
-| Skull | 8 | 68 | 6 | 1 | sprite reused for the Cursed Skull secret pickup |
-| Slime | 12 | 48 | 6 | 1 | |
-| Shroom | 14 | 42 | 7 | 1 | |
-| Imp | 10 | 108 | 7 | 2 | swarm event at 14:30 |
-| Crow | 8 | 112 | 6 | 2 | fastest enemy in the game |
-| Eyeball | 10 | 96 | 8 | 2 | |
-| Jellyfish | 11 | 86 | 8 | 2 | |
-| Crab | 12 | 52 | 8 | 2 | |
-| Jelly_Cube | 16 | 40 | 8 | 2 | |
-| Candle | 10 | 58 | 7 | 2 | |
-| Snowman | 15 | 46 | 9 | 2 | |
-| Pumpkin | 14 | 50 | 9 | 2 | |
-| Skeleton | 20 | 66 | 8 | 2 | ring event at 6:00 |
-| Zombie | 22 | 58 | 9 | 2 | |
-| Goblin | 18 | 78 | 9 | 2 | rush event at 7:00 |
-| Ghost | 20 | 60 | 10 | 3 | 75% alpha (semi-transparent) |
-| Snake | 20 | 74 | 9 | 3 | |
-| Flame_Skull | 12 | 90 | 11 | 3 | |
-| Cultist | 26 | 62 | 11 | 3 | rush event at 11:30 |
-| Grimoire | 28 | 55 | 10 | 3 | |
-| Mimic | 35 | 70 | 13 | 4 | base for the **Treasure Goblin** variant |
-| Toad | 40 | 48 | 12 | 4 | |
-| Cactus | 44 | 36 | 12 | 4 | |
-| Biter_Plant | 48 | 34 | 13 | 4 | slowest enemy in the game |
-| Mummy | 70 | 40 | 14 | 6 | |
-| Beetle | 84 | 44 | 13 | 6 | |
-| Magma_Slime | 98 | 46 | 16 | 8 | |
-| Crystal_Golem | 112 | 32 | 18 | 8 | tankiest trash |
+| Enemy | HP | Speed | Damage | XP | Era | Notes |
+|---|---:|---:|---:|---:|---|---|
+| Rat | 5 | 62 | 4 | 1 | early | weakest trash |
+| Bee | 4 | 70 | 4 | 1 | — | fastest trash tier |
+| Wisp | 5 | 67 | 5 | 1 | mid_b | |
+| Worm | 6 | 56 | 5 | 1 | — | dev-only |
+| Spider | 6 | 64 | 6 | 1 | — | dev-only |
+| Bat | 8 | 53 | 5 | 1 | early | ring event at 2:00 |
+| Skull | 8 | 48 | 6 | 1 | early (+carry to mid_a) | sprite reused for the Cursed Skull secret pickup |
+| Slime | 12 | 34 | 6 | 1 | early (+carry to mid_a) | |
+| Shroom | 14 | 29 | 7 | 1 | early (+carry to mid_a) | slowest early trash |
+| Imp | 10 | 76 | 7 | 2 | mid_a, mid_b | fast mid trash |
+| Crow | 8 | 78 | 6 | 2 | — | fastest enemy in the game |
+| Eyeball | 10 | 67 | 8 | 2 | — | |
+| Jellyfish | 11 | 60 | 8 | 2 | — | |
+| Crab | 12 | 36 | 8 | 2 | mid_a, mid_b | armoured mid trash |
+| Jelly_Cube | 16 | 28 | 8 | 2 | — | |
+| Candle | 10 | 41 | 7 | 2 | — | |
+| Snowman | 15 | 32 | 9 | 2 | — | |
+| Pumpkin | 14 | 35 | 9 | 2 | — | |
+| Skeleton | 20 | 46 | 8 | 2 | mid_a, mid_b | ring event at 6:00 |
+| Zombie | 22 | 41 | 9 | 2 | mid_a, mid_b | rush event at 4:00 |
+| Goblin | 18 | 55 | 9 | 2 | — | dev-only |
+| Ghost | 20 | 42 | 10 | 3 | mid_b | 75 % alpha (semi-transparent); rush event at 7:00 |
+| Snake | 20 | 52 | 9 | 3 | — | |
+| Flame_Skull | 12 | 63 | 11 | 3 | — | |
+| Cultist | 26 | 43 | 11 | 3 | — | |
+| Grimoire | 28 | 39 | 10 | 3 | — | |
+| Mimic | 35 | 49 | 13 | 4 | late_a, late_b, endgame | base for the **Treasure Goblin** variant |
+| Toad | 40 | 34 | 12 | 4 | late_a, late_b | |
+| Cactus | 44 | 25 | 12 | 4 | late_a, late_b | |
+| Biter_Plant | 48 | 24 | 13 | 4 | late_a, late_b, endgame | slowest enemy in the game |
+| Mummy | 70 | 28 | 14 | 6 | late_a, late_b, endgame | swarm event at 9:00 |
+| Beetle | 84 | 31 | 13 | 6 | late_a, late_b, endgame | |
+| Magma_Slime | 98 | 32 | 16 | 8 | late_b, endgame | swarm event at 14:30 |
+| Crystal_Golem | 112 | 22 | 18 | 8 | late_b, endgame | tankiest trash; rush event at 11:30 |
 
-**Elite variants** — see §5: HP ×12, damage ×1.5, speed ×0.9, +50 XP, scale ×1.45, guaranteed chest drop.
+**Elite variants** — see §5: HP ×4–8 (per era), damage ×1.3–1.5, speed ×0.9,
++50 XP, scale ×1.45, guaranteed chest drop.
 
 ---
 
-## 5. Spawn waves (timeline)
+## 5. Spawn eras (sections)
 
-One wave entry per run minute (`DB.TIMELINE`). `interval` = seconds between
-spawn ticks, `batch` = enemies per tick, `pool` = what can spawn. Spawns appear
-on a ring ~400–440 px off-screen around the player.
+The run is split into **eras** (`DB.SPAWN_SECTIONS`). Each era owns a roster,
+a spawn cadence, tier multipliers and an elite cadence. `interval` = seconds
+between spawn ticks, `batch` = enemies per tick.
 
-**Stacking rule:** a new line activates each minute and the **4 most recent
-lines stay active** (VS-style), so pressure = sum of the last 4 lines'
-`batch/interval`. The final entry repeats forever after minute 14.
+Waves enter from **one side of the screen**: a wave picks a random direction
+and spreads its batch along an arc just outside the visible rectangle
+(~34 px beyond the view edge). The interval also tightens by up to 15 % inside
+an era, so the pressure keeps rising.
 
-| Min | Interval | Batch | Pool | ≈ total rate/s |
-|---:|---:|---:|---|---:|
-| 0 | 1.80 | 2 | Bat, Rat, Slime | 1.1 |
-| 1 | 1.60 | 2 | + Skull | 2.4 |
-| 2 | 1.45 | 3 | + Zombie, Shroom | 4.4 |
-| 3 | 1.30 | 3 | Skeleton, Spider replace Shroom | 6.7 |
-| 4 | 1.20 | 3 | Goblin, Wisp, Bee enter; Bat leaves | 8.1 |
-| 5 | 1.10 | 3 | Ghost, Imp, Crab enter | 9.6 |
-| 6 | 1.05 | 4 | Cultist, Crow, Snake enter | 11.4 |
-| 7 | 1.00 | 4 | Mummy, Candle, Grimoire enter | 13.0 |
-| 8 | 0.95 | 5 | Toad, Eyeball, Cactus, Jellyfish enter | 15.8 |
-| 9 | 0.90 | 5 | Flame_Skull, Mimic, Biter_Plant, Pumpkin enter | 18.6 |
-| 10 | 0.85 | 5 | Crystal_Golem, Jelly_Cube, Snowman, Beetle enter | 20.7 |
-| 11 | 0.80 | 6 | Magma_Slime enters; Toad-type mix | 24.2 |
-| 12 | 0.75 | 6 | Heavy golem/slime/cultist mix | 26.9 |
-| 13 | 0.70 | 7 | Everything heavy at once | 31.4 |
-| 14+ | 0.65 | 8 | Max mix (8 types) | 37.8* |
+| Era | Minutes | Roster | interval × batch | rate/s | hp × | dmg × | spd × | xp × | elite |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| **early** | 0–3 | Bat, Rat, Slime, Skull, Shroom | 1.50 × 2 | 1.33 | 1.00 | 1.00 | 1.00 | 1.0 | every 75 s · hp ×8 · dmg ×1.3 |
+| **mid_a** | 3–5 | Zombie, Skeleton, Imp, Crab (+ Slime, Skull, Shroom carried over for 60 s) | 1.35 × 3 | 2.22 | 1.10 | 1.05 | 1.00 | 1.4 | every 60 s · hp ×7 · dmg ×1.35 |
+| **mid_b** | 5–8 | Zombie, Skeleton, Ghost, Imp, Crab, Wisp | 1.20 × 3 | 2.50 | 1.20 | 1.10 | 1.00 | 1.8 | every 55 s · hp ×6 · dmg ×1.4 |
+| **late_a** | 8–10.5 | Mummy, Toad, Cactus, Mimic, Beetle, Biter_Plant | 1.05 × 3 | 2.86 | 1.30 | 1.15 | 1.02 | 2.5 | every 50 s · hp ×5 · dmg ×1.4 |
+| **late_b** | 10.5–13 | Mummy, Toad, Cactus, Crystal_Golem, Magma_Slime, Mimic, Biter_Plant, Beetle | 0.90 × 3 | 3.33 | 1.40 | 1.20 | 1.03 | 3.5 | every 45 s · hp ×4.5 · dmg ×1.45 |
+| **endgame** | 13+ | Crystal_Golem, Magma_Slime, Mummy, Mimic, Biter_Plant, Beetle | 0.75 × 4 | 5.33 | 1.50 | 1.25 | 1.05 | 4.0 | every 35 s · hp ×4 · dmg ×1.5 |
 
-\* Capped hard by `MAX_ENEMIES = 420` alive.
-
-**Elites:** from minute 2 onward, one **elite** spawns every **45s** — a random
-enemy from the current minute's pool with HP ×12, damage ×1.5, speed ×0.9,
-+50 XP, bigger scale, and a **guaranteed chest** drop. Announcement: "An ELITE
-\<NAME\> appears!"
+- **Weak ids phase out**: Bat and Rat stop at minute 3, Slime/Skull/Shroom at
+  minute 5, and no weak id spawns from minute 8 on.
+- **Returning ids scale up**: the tier multipliers stack on the global
+  difficulty curve, so an id that returns in a later era comes back with more
+  HP, damage and speed. Carry-over ids use the *new* era's multipliers.
+- **XP per kill scales with the era** (×1 → ×4): with ~10× fewer enemies the
+  raw XP income would collapse and the level-up curve would stall, so every
+  later era pays out more per kill.
+- **Elites**: from minute 2 onward, one elite spawns on the era's cadence — a
+  random id from the era's roster with the era's elite multipliers, speed
+  ×0.9, +50 XP, bigger scale and a **guaranteed chest** drop. Announcement:
+  "An ELITE \<NAME\> appears!"
+- **Hard cap:** `MAX_ENEMIES = 180` alive at once.
+- **Endgame pressure:** while the final boss is alive, a batch of 3 strong
+  enemies arrives every 20 s.
 
 ---
 
 ## 6. Special events
 
-One-shot timed events (`DB.EVENTS`, dispatched by `enemy_spawner.gd`):
+One-shot timed events (`DB.EVENTS`, dispatched by `enemy_spawner.gd`). Event
+mobs follow the era they happen in and get that era's tier multipliers:
 
 | Time | Type | What happens |
 |---:|---|---|
-| 2:00 | Ring — 14 **Bats** | Surround the player at 300 px, fade-in spawn |
-| 4:00 | Rush — 26 **Rats** | A line charges in from one random side |
+| 2:00 | Ring — 12 **Bats** | Surround the player at 300 px, fade-in spawn |
+| 4:00 | Rush — 16 **Zombies** | A line charges in from one random side |
 | 5:30 | **Healing Fountain** | One-use fountain appears ~220 px away; heals 60% max HP on touch; dries up after 45s |
-| 6:00 | Ring — 18 **Skeletons** | |
-| 7:00 | Rush — 26 **Goblins** | |
+| 6:00 | Ring — 12 **Skeletons** | |
+| 7:00 | Rush — 14 **Ghosts** | |
 | 7:25 | **Treasure Goblin** | Gold Mimic flees at ~1.9× speed, harmless; kill it (~35% of scaled HP) for 6 coins + 2 coin bags; escapes after 25s |
-| 9:00 | Swarm — 36 **Bees** | Field spawns around the player |
-| 10:00 | Ring — 18 **Wisps** | |
-| 11:30 | Rush — 22 **Cultists** | |
+| 9:00 | Swarm — 10 **Mummies** | Field spawns around the player |
+| 10:00 | Ring — 10 **Mimics** | |
+| 11:30 | Rush — 8 **Crystal Golems** | |
 | 12:00 | **Boss — The Reaper** | First hunter (skipped if another boss is alive) |
-| 12:30 | **Elite Wave** | 4 elites from the current minute's pool close in from all sides |
+| 12:30 | **Elite Wave** | 4 elites from the current era's roster close in from all sides |
 | 13:30 | **Treasure Goblin** | Second chance at the payday |
 | 14:00 | **Boss — The Reaper** | Second hunter |
-| 14:30 | Swarm — 40 **Imps** | |
+| 14:30 | Swarm — 8 **Magma Slimes** | |
 
 ---
 
@@ -341,7 +359,7 @@ All sprites 16×16, 4-frame strips in `assets/sprites/Pickups/`.
 | Purple | 50 | big (×1.5 scale) |
 
 Enemies drop their XP split into at most 6 gems (largest tiers first). Gems
-merge when > 340 are loose. Pulled by magnet radius; the **Magnet pickup**
+merge when > 220 are loose. Pulled by magnet radius; the **Magnet pickup**
 yanks every gem on the field.
 
 ### Consumables
@@ -445,7 +463,8 @@ Dev hotkeys (in-run):
 | F8 | +100 gold |
 
 Headless test modes: `-- --smoketest` (full flow, prints SMOKE_OK),
-`-- --demofight`, `-- --demoend`.
+`-- --weapontest` (prints WEAPON_OK), `-- --enemytest` (spawn eras, prints
+ENEMY_OK), `-- --demofight`, `-- --demoend`.
 
 ---
 
@@ -457,19 +476,21 @@ Headless test modes: `-- --smoketest` (full flow, prints SMOKE_OK),
 | Max passives | 6 | `DB.MAX_PASSIVES` |
 | Passive max rank | 5 | `DB.PASSIVE_MAX` |
 | Weapon max level | 8 (then evolution) | `weapon_stats()` |
-| Max enemies alive | 420 | `DB.MAX_ENEMIES` |
-| XP gem soft cap | 340 | `DB.GEM_SOFT_CAP` |
+| Max enemies alive | 180 | `DB.MAX_ENEMIES` |
+| XP gem soft cap | 220 | `DB.GEM_SOFT_CAP` |
 | Base move speed | 130 | `game.gd recalc_stats()` |
 | Base pickup radius | 60 | `game.gd recalc_stats()` |
 | Player i-frames | 0.45s | `player.gd` |
 | Enemy contact cooldown | 0.55s | `enemy.gd` |
 | Boss lunge | 4.5× speed, ×1.6 contact dmg | `boss.gd` |
-| Elite multiplier | HP ×12, dmg ×1.5, spd ×0.9, +50 XP | `enemy.gd` |
-| Elite timer | 45s from minute 2 | `enemy_spawner.gd` |
+| Elite multiplier | HP ×4–8, dmg ×1.3–1.5, spd ×0.9, +50 XP (per era) | `enemy.gd`, `DB.SPAWN_SECTIONS` |
+| Elite timer | every 75s → 35s (per era), from minute 2 | `enemy_spawner.gd` |
+| Separation refresh | ~8 Hz (staggered), 3 Hz off-screen | `enemy.gd` |
+| Spawn position | just outside the view edge (~34 px) | `enemy_spawner.gd` |
 | Run length | 15:00 (win = kill Vampire Lord) | `BOSS_SCHEDULE` |
 | View | 1280×720, zoom 2, canvas stretch | `project.godot` |
 
 ---
 
-*Generated from the codebase on 2026-11-28. For the development history see
+*Generated from the codebase on 2026-11-29. For the development history see
 [PROGRESS.md](PROGRESS.md); for agent rules see [AGENTS.md](AGENTS.md).*

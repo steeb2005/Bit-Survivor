@@ -54,6 +54,13 @@ func query_rect(rect: Rect2, out: Array) -> void:
 
 ## Nearest entry to `pos` within max_r (null if none).
 func nearest(pos: Vector2, max_r: float, out: Array = []) -> Node2D:
+	return nearest_into(pos, max_r, out)
+
+
+## Nearest entry to `pos` within max_r, using the caller's buffer.
+## Passing a reusable buffer avoids allocating an Array per call (every
+## projectile retarget and every nearest-target weapon did that).
+func nearest_into(pos: Vector2, max_r: float, out: Array) -> Node2D:
 	out.clear()
 	query_circle(pos, max_r, out)
 	var best: Node2D = null

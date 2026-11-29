@@ -213,48 +213,109 @@ const BOSS_SCHEDULE := [
 #   boss        — spawn a boss (Reaper hunts)
 #   goblin      — treasure goblin (flees; big gold if killed, escapes after a while)
 #   fountain    — one-use healing fountain appears nearby for a limited time
-#   elite_wave  — several elites of the current minute's pool close in
+#   elite_wave  — several elites of the current section's roster close in
+# The ids follow the spawn sections: an event never introduces a mob that is
+# not part of the current era, and the counts stay small enough to keep the
+# frame budget intact.
 const EVENTS := [
-	{"t": 120.0, "type": "ring", "id": "Bat", "count": 14},
-	{"t": 240.0, "type": "rush", "id": "Rat", "count": 26},
+	{"t": 120.0, "type": "ring", "id": "Bat", "count": 12},
+	{"t": 240.0, "type": "rush", "id": "Zombie", "count": 16},
 	{"t": 330.0, "type": "fountain"},
-	{"t": 360.0, "type": "ring", "id": "Skeleton", "count": 18},
-	{"t": 420.0, "type": "rush", "id": "Goblin", "count": 26},
+	{"t": 360.0, "type": "ring", "id": "Skeleton", "count": 12},
+	{"t": 420.0, "type": "rush", "id": "Ghost", "count": 14},
 	{"t": 445.0, "type": "goblin"},
-	{"t": 540.0, "type": "swarm", "id": "Bee", "count": 36},
-	{"t": 600.0, "type": "ring", "id": "Wisp", "count": 18},
-	{"t": 690.0, "type": "rush", "id": "Cultist", "count": 22},
+	{"t": 540.0, "type": "swarm", "id": "Mummy", "count": 10},
+	{"t": 600.0, "type": "ring", "id": "Mimic", "count": 10},
+	{"t": 690.0, "type": "rush", "id": "Crystal_Golem", "count": 8},
 	{"t": 720.0, "type": "boss", "id": "Reaper"},
 	{"t": 750.0, "type": "elite_wave", "count": 4},
 	{"t": 810.0, "type": "goblin"},
 	{"t": 840.0, "type": "boss", "id": "Reaper"},
-	{"t": 870.0, "type": "swarm", "id": "Imp", "count": 40},
+	{"t": 870.0, "type": "swarm", "id": "Magma_Slime", "count": 8},
 ]
 
 # ---------------------------------------------------------------------------
-# Spawn timeline. Index = run minute; the last entry repeats forever.
-# interval = seconds between spawn ticks, batch = enemies per tick.
+# Spawn sections (eras). The run moves through eras -- early trash, mid
+# roster, tough late game, endgame -- and each era owns its own roster.
+# Weak trash drops out as the run progresses, so the late game is a handful
+# of tough enemies instead of a wall of bats and rats.
+#
+#   start/end   — run minute the section covers (the last one repeats forever)
+#   pool        — enemy ids that spawn in this section
+#   carry       — ids carried over from the previous section; they keep
+#                 spawning for `carry_time` seconds, scaled up by this
+#                 section's multipliers (a returning id comes back tougher)
+#   carry_time  — seconds the carry-over roster stays active
+#   interval    — seconds between spawn ticks
+#   batch       — enemies per tick
+#   hp/dmg/spd  — tier scaling applied ON TOP of the global difficulty curve
+#   xp          — tier XP multiplier: fewer enemies have to be worth more,
+#                 otherwise the level-up curve stalls
+#   elite_every — seconds between elite spawns (0 disables elites)
+#   elite_hp    — elite HP multiplier for this section
+#   elite_dmg   — elite damage multiplier for this section
 # ---------------------------------------------------------------------------
-const TIMELINE := [
-	{"interval": 1.8, "batch": 2, "pool": ["Bat", "Rat", "Slime"]},
-	{"interval": 1.6, "batch": 2, "pool": ["Bat", "Rat", "Slime", "Skull"]},
-	{"interval": 1.45, "batch": 3, "pool": ["Bat", "Rat", "Slime", "Skull", "Zombie", "Shroom"]},
-	{"interval": 1.3, "batch": 3, "pool": ["Bat", "Rat", "Slime", "Skeleton", "Spider", "Zombie"]},
-	{"interval": 1.2, "batch": 3, "pool": ["Rat", "Skull", "Zombie", "Goblin", "Wisp", "Bee"]},
-	{"interval": 1.1, "batch": 3, "pool": ["Slime", "Zombie", "Skeleton", "Ghost", "Imp", "Crab"]},
-	{"interval": 1.05, "batch": 4, "pool": ["Skeleton", "Goblin", "Cultist", "Crow", "Snake", "Wisp"]},
-	{"interval": 1.0, "batch": 4, "pool": ["Zombie", "Ghost", "Mummy", "Candle", "Grimoire", "Crow"]},
-	{"interval": 0.95, "batch": 5, "pool": ["Skeleton", "Toad", "Eyeball", "Cactus", "Jellyfish", "Imp"]},
-	{"interval": 0.9, "batch": 5, "pool": ["Ghost", "Flame_Skull", "Mimic", "Biter_Plant", "Pumpkin", "Snake"]},
-	{"interval": 0.85, "batch": 5, "pool": ["Cultist", "Crystal_Golem", "Jelly_Cube", "Snowman", "Beetle", "Toad"]},
-	{"interval": 0.8, "batch": 6, "pool": ["Magma_Slime", "Mummy", "Flame_Skull", "Mimic", "Crystal_Golem", "Eyeball"]},
-	{"interval": 0.75, "batch": 6, "pool": ["Crystal_Golem", "Magma_Slime", "Cultist", "Grimoire", "Toad", "Biter_Plant"]},
-	{"interval": 0.7, "batch": 7, "pool": ["Magma_Slime", "Crystal_Golem", "Mimic", "Flame_Skull", "Cultist", "Toad", "Mummy"]},
-	{"interval": 0.65, "batch": 8, "pool": ["Crystal_Golem", "Magma_Slime", "Mimic", "Flame_Skull", "Cultist", "Biter_Plant", "Beetle", "Ghost"]},
+const SPAWN_SECTIONS := [
+	{
+		"id": "early", "start": 0.0, "end": 3.0,
+		"pool": ["Bat", "Rat", "Slime", "Skull", "Shroom"],
+		"carry": [], "carry_time": 0.0,
+		"interval": 1.5, "batch": 2,
+		"hp": 1.0, "dmg": 1.0, "spd": 1.0, "xp": 1.0,
+		"elite_every": 75.0, "elite_hp": 8.0, "elite_dmg": 1.3,
+	},
+	{
+		"id": "mid_a", "start": 3.0, "end": 5.0,
+		"pool": ["Zombie", "Skeleton", "Imp", "Crab"],
+		"carry": ["Slime", "Skull", "Shroom"], "carry_time": 60.0,
+		"interval": 1.35, "batch": 3,
+		"hp": 1.1, "dmg": 1.05, "spd": 1.0, "xp": 1.4,
+		"elite_every": 60.0, "elite_hp": 7.0, "elite_dmg": 1.35,
+	},
+	{
+		"id": "mid_b", "start": 5.0, "end": 8.0,
+		"pool": ["Zombie", "Skeleton", "Ghost", "Imp", "Crab", "Wisp"],
+		"carry": [], "carry_time": 0.0,
+		"interval": 1.2, "batch": 3,
+		"hp": 1.2, "dmg": 1.1, "spd": 1.0, "xp": 1.8,
+		"elite_every": 55.0, "elite_hp": 6.0, "elite_dmg": 1.4,
+	},
+	{
+		"id": "late_a", "start": 8.0, "end": 10.5,
+		"pool": ["Mummy", "Toad", "Cactus", "Mimic", "Beetle", "Biter_Plant"],
+		"carry": [], "carry_time": 0.0,
+		"interval": 1.05, "batch": 3,
+		"hp": 1.3, "dmg": 1.15, "spd": 1.02, "xp": 2.5,
+		"elite_every": 50.0, "elite_hp": 5.0, "elite_dmg": 1.4,
+	},
+	{
+		"id": "late_b", "start": 10.5, "end": 13.0,
+		"pool": ["Mummy", "Toad", "Cactus", "Crystal_Golem", "Magma_Slime",
+			"Mimic", "Biter_Plant", "Beetle"],
+		"carry": [], "carry_time": 0.0,
+		"interval": 0.9, "batch": 3,
+		"hp": 1.4, "dmg": 1.2, "spd": 1.03, "xp": 3.5,
+		"elite_every": 45.0, "elite_hp": 4.5, "elite_dmg": 1.45,
+	},
+	{
+		"id": "endgame", "start": 13.0, "end": 999.0,
+		"pool": ["Crystal_Golem", "Magma_Slime", "Mummy", "Mimic",
+			"Biter_Plant", "Beetle"],
+		"carry": [], "carry_time": 0.0,
+		"interval": 0.75, "batch": 4,
+		"hp": 1.5, "dmg": 1.25, "spd": 1.05, "xp": 4.0,
+		"elite_every": 35.0, "elite_hp": 4.0, "elite_dmg": 1.5,
+	},
 ]
 
-const MAX_ENEMIES := 420
-const GEM_SOFT_CAP := 340
+## The weakest ids in the game: they only ever spawn in the first sections.
+const WEAK_IDS := ["Bat", "Rat", "Slime", "Skull", "Shroom"]
+
+# Hard cap on simultaneous enemies. Kept low on purpose: every enemy runs a
+# spatial-grid query and an animated sprite, so the frame cost grows with
+# the crowd. The late game compensates with tougher enemies, not more of them.
+const MAX_ENEMIES := 180
+const GEM_SOFT_CAP := 220
 
 # ---------------------------------------------------------------------------
 # Weapons — 10, levels 1..8. `levels` = per-level bonuses:
@@ -663,6 +724,9 @@ static func split_gems(xp: int) -> Array:
 ## Global difficulty multipliers at a given run time (seconds).
 ## Tuned so trash stays killable mid-run and the late spike lands after
 ## minute 10: minute 5 ~x3.5 HP, minute 10 ~x6, minute 15 ~x11.25.
+## These multiply the BASE stat of every enemy; the per-section tier
+## multipliers from `section_scale()` stack on top of them, so an id that
+## returns in a later era comes back tougher.
 static func difficulty(minute: float) -> Dictionary:
 	var hp := 1.0 + 0.5 * minute + maxf(0.0, (minute - 10.0)) * 0.55
 	var dmg := 1.0 + 0.06 * minute
@@ -670,9 +734,80 @@ static func difficulty(minute: float) -> Dictionary:
 	return {"hp": hp, "dmg": dmg, "spd": spd}
 
 
-static func timeline_for(minute: int) -> Dictionary:
-	var idx := clampi(minute, 0, TIMELINE.size() - 1)
-	return TIMELINE[idx]
+## Index of the spawn section that covers `minute`.
+static func section_index_for_minute(minute: float) -> int:
+	for i in SPAWN_SECTIONS.size():
+		var s: Dictionary = SPAWN_SECTIONS[i]
+		if minute < float(s["end"]):
+			return i
+	return SPAWN_SECTIONS.size() - 1
+
+
+## The spawn section that covers `minute`.
+static func section_for_minute(minute: float) -> Dictionary:
+	return SPAWN_SECTIONS[section_index_for_minute(minute)]
+
+
+## Seconds since the section started (used for the carry-over roster).
+static func section_elapsed(section: Dictionary, t: float) -> float:
+	return t - float(section.get("start", 0.0)) * 60.0
+
+
+## Roster of a section: its own pool plus the carry-over ids while those are
+## still active. `elapsed` is the number of seconds since the section began.
+static func section_pool(section: Dictionary, elapsed: float) -> Array:
+	var pool: Array = []
+	for id in section.get("pool", []):
+		pool.append(str(id))
+	var carry_time := float(section.get("carry_time", 0.0))
+	if carry_time > 0.0 and elapsed < carry_time:
+		for id in section.get("carry", []):
+			var sid := str(id)
+			if not pool.has(sid):
+				pool.append(sid)
+	return pool
+
+
+## Full roster (pool + carry-over) without the time filter -- used for
+## elite picks, which may always use the previous era's leftovers.
+static func section_roster(section: Dictionary) -> Array:
+	var pool: Array = []
+	for id in section.get("pool", []):
+		pool.append(str(id))
+	for id in section.get("carry", []):
+		var sid := str(id)
+		if not pool.has(sid):
+			pool.append(sid)
+	return pool
+
+
+## Per-tier stat multipliers of a section (hp/dmg/spd/xp).
+static func section_scale(section: Dictionary) -> Dictionary:
+	return {
+		"hp": float(section.get("hp", 1.0)),
+		"dmg": float(section.get("dmg", 1.0)),
+		"spd": float(section.get("spd", 1.0)),
+		"xp": float(section.get("xp", 1.0)),
+	}
+
+
+## Elite multipliers of a section (hp/dmg).
+static func section_elite_scale(section: Dictionary) -> Dictionary:
+	return {
+		"hp": float(section.get("elite_hp", 12.0)),
+		"dmg": float(section.get("elite_dmg", 1.5)),
+	}
+
+
+## Is this one of the weakest enemy ids? They may only spawn in the first
+## sections -- the late game is made of tougher foes.
+static func is_weak_id(id: String) -> bool:
+	return WEAK_IDS.has(id)
+
+
+## Enemies per second a section aims for (batch / interval).
+static func section_rate(section: Dictionary) -> float:
+	return float(section.get("batch", 1)) / maxf(0.05, float(section.get("interval", 1.0)))
 
 
 static func format_time(seconds: float) -> String:

@@ -1,61 +1,64 @@
 class_name EnemySpawner
 extends Node
-## Drives the run: timeline waves, one-shot events, elites, boss schedule,
-## global difficulty scaling. Calls into Main to actually spawn.
+## Drives the run: sectioned spawn waves, one-shot events, elites, boss
+## schedule, global difficulty scaling. Calls into Main to actually spawn.
+##
+## The run is split into eras (DB.SPAWN_SECTIONS): early trash gives way to
+## tougher foes, the weakest ids drop out, and the endgame is made of the
+## strongest enemies plus elites and bosses. Each wave enters from one side
+## of the screen, Vampire Survivors style.
 
 var main: Node = null
 
-var _line_pool: Array = []        # active spawn lines (newest minutes stay active)
-var _line_t: Array = []           # timers per line
-var _last_added_minute := 0
-var _event_idx := 0
-var _elite_t := 45.0
-var _boss_idx := 0
-var _final_phase_t := 0.0
 var _events: Array = []
 var _sorted_bosses: Array = []
+var _event_idx := 0
+var _boss_idx := 0
+var _elite_t := 45.0
+var _wave_t := 0.0
+var _wave_angle := 0.0
+var _section_id := ""
+var _section_start_t := 0.0
+var _final_phase_t := 0.0
 
 
 func setup(p_main: Node) -> void:
 	main = p_main
 	_events = DB.EVENTS.duplicate(true)
 	_sorted_bosses = DB.BOSS_SCHEDULE.duplicate(true)
-	_line_pool.clear()
-	_line_t.clear()
-	_last_added_minute = 0
 	_event_idx = 0
-	_elite_t = 45.0
 	_boss_idx = 0
+	_elite_t = 45.0
+	_wave_t = 0.0
+	_section_id = ""
+	_section_start_t = 0.0
 	_final_phase_t = 0.0
-	_add_line(0)
-
-
-func _add_line(minute: int) -> void:
-	var def: Dictionary = DB.timeline_for(minute)
-	_line_pool.append(def)
-	_line_t.append(randf_range(0.0, float(def["interval"])))
 
 
 func _physics_process(delta: float) -> void:
 	if main == null or main.game_over or main.won:
 		return
 	var t := G.run_time
-	var minute := int(t / 60.0)
-	# New timeline lines (keep the 4 most recent active, VS-style stacking).
-	if minute > _last_added_minute and _last_added_minute < DB.TIMELINE.size() - 1:
-		_last_added_minute = mini(minute, DB.TIMELINE.size() - 1)
-		_add_line(_last_added_minute)
-		if _line_pool.size() > 4:
-			_line_pool.pop_front()
-			_line_t.pop_front()
+	var minute := t / 60.0
+	var section: Dictionary = DB.section_for_minute(minute)
 
-	# Waves.
-	for i in _line_pool.size():
-		_line_t[i] -= delta
-		if _line_t[i] <= 0.0:
-			var def: Dictionary = _line_pool[i]
-			_line_t[i] = float(def["interval"])
-			_spawn_batch(def["pool"], int(def["batch"]), 0.0)
+	# Era change: adopt the new roster, give the player a short breather and
+	# tighten the elite cadence to the new section.
+	if str(section["id"]) != _section_id:
+		_section_id = str(section["id"])
+		_section_start_t = t
+		_wave_t = 0.8
+		_elite_t = minf(_elite_t, maxf(5.0, float(section.get("elite_every", 60.0))))
+
+	# Waves. One line per era -- the old timeline stacked four active lines
+	# on top of each other, which is what produced the late-game walls.
+	var span := maxf(1.0, float(section["end"]) - float(section["start"]))
+	var progress := clampf((minute - float(section["start"])) / span, 0.0, 1.0)
+	var interval := float(section["interval"]) * (1.0 - 0.15 * progress)
+	_wave_t -= delta
+	if _wave_t <= 0.0:
+		_wave_t = interval
+		_spawn_wave(section, t)
 
 	# One-shot events.
 	while _event_idx < _events.size() and t >= float(_events[_event_idx]["t"]):
@@ -67,33 +70,84 @@ func _physics_process(delta: float) -> void:
 		main.spawn_boss(str(_sorted_bosses[_boss_idx]["id"]))
 		_boss_idx += 1
 
-	# Elites every 45s after minute 2.
-	if t > 120.0:
+	# Elites punctuate the run; the cadence comes from the current section.
+	var elite_every := float(section.get("elite_every", 0.0))
+	if elite_every > 0.0 and t > 120.0:
 		_elite_t -= delta
 		if _elite_t <= 0.0:
-			_elite_t = 45.0
-			var pool: Array = DB.timeline_for(minute)["pool"]
-			var id: String = pool[randi() % pool.size()]
-			main.spawn_enemy(id, main.ring_pos(randf_range(380.0, 440.0)), true, 0.0)
-			main.hud.toast(L.f("banner.elite_fmt", [id.replace("_", " ").to_upper()]))
+			_elite_t = elite_every
+			_spawn_elite(section)
 
-	# Endgame pressure after the final boss appears.
+	# Endgame pressure after the final boss appears: a slow trickle of the
+	# strongest mobs, not a wall of weak ones.
 	if t >= 900.0 and main.active_boss != null:
 		_final_phase_t -= delta
 		if _final_phase_t <= 0.0:
-			_final_phase_t = 22.0
-			_spawn_batch(["Bat", "Ghost", "Imp", "Wisp"], 8, 0.5)
+			_final_phase_t = 20.0
+			var pool := DB.section_pool(section, t - _section_start_t)
+			_spawn_batch(pool, 3, 0.0, DB.section_scale(section), true)
 
 
-func _spawn_batch(pool: Array, batch: int, warmup: float) -> void:
+## One wave: every enemy of the batch enters from the same side of the
+## screen, spread along an arc just outside the view.
+func _spawn_wave(section: Dictionary, t: float) -> void:
+	var pool: Array = DB.section_pool(section, t - _section_start_t)
+	if pool.is_empty():
+		return
+	_spawn_batch(pool, int(section.get("batch", 1)), 0.0, DB.section_scale(section), true)
+
+
+func _spawn_batch(pool: Array, batch: int, warmup: float, scale: Dictionary, wave_side := false) -> void:
+	if pool.is_empty() or main.enemies.size() >= DB.MAX_ENEMIES:
+		return
+	var room: int = DB.MAX_ENEMIES - int(main.enemies.size())
+	var count: int = mini(batch, room)
+	if count <= 0:
+		return
+	if wave_side:
+		_wave_angle = randf() * TAU
+	for i in count:
+		var id: String = str(pool[randi() % pool.size()])
+		var pos: Vector2
+		if wave_side:
+			# Spread the batch along a short arc just outside the view.
+			var spread := (float(i) - float(count - 1) * 0.5) * 0.13
+			pos = _edge_pos(_wave_angle + spread)
+		else:
+			pos = main.ring_pos(0.0)
+		main.spawn_enemy(id, pos, false, warmup, scale)
+
+
+## A point just outside the visible rectangle, in the given direction.
+## Spawning at the screen edge (instead of a fixed ring) keeps the walk-in
+## time short and makes the wave read as "enemies coming from that side".
+func _edge_pos(angle: float) -> Vector2:
+	var half: Vector2 = main.VIEW_HALF
+	var dir := Vector2.from_angle(angle)
+	var tx := half.x / maxf(0.001, absf(dir.x))
+	var ty := half.y / maxf(0.001, absf(dir.y))
+	var t := minf(tx, ty) + 34.0
+	return main.player.global_position + dir * t
+
+
+## One elite from the current era's roster, closing in from the edge.
+func _spawn_elite(section: Dictionary) -> void:
 	if main.enemies.size() >= DB.MAX_ENEMIES:
 		return
-	var diff: Dictionary = DB.difficulty(float(G.run_time) / 60.0)
-	for i in batch:
-		if main.enemies.size() >= DB.MAX_ENEMIES:
-			return
-		var id: String = pool[randi() % pool.size()]
-		main.spawn_enemy(id, main.ring_pos(0.0), false, warmup)
+	var roster: Array = DB.section_roster(section)
+	if roster.is_empty():
+		return
+	var id := str(roster[randi() % roster.size()])
+	var scale: Dictionary = DB.section_scale(section)
+	var elite_scale: Dictionary = DB.section_elite_scale(section)
+	main.spawn_enemy(id, _edge_pos(randf() * TAU), true, 0.0, scale, elite_scale)
+	main.hud.toast(L.f("banner.elite_fmt", [id.replace("_", " ").to_upper()]))
+
+
+## Force a wave right now (used by the headless enemy test).
+func debug_spawn_wave() -> void:
+	var section: Dictionary = DB.section_for_minute(float(G.run_time) / 60.0)
+	_spawn_wave(section, G.run_time)
 
 
 func _run_event(ev: Dictionary) -> void:

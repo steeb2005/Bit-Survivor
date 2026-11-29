@@ -21,6 +21,10 @@ var _orb_nova_t := 2.5
 var _aura_sprite: AnimatedSprite2D = null
 var _aura_t := 0.0
 var _aura_pulse_t := 2.0
+# Reusable grid-query buffers (the weapon used to allocate a fresh Array
+# for every query, several times per frame).
+var _buf: Array = []
+var _near_buf: Array = []
 
 
 func setup(p_main: Node, p_player: Player, p_id: String, p_lvl: int, p_evo: bool) -> void:
@@ -97,7 +101,7 @@ func _spawn_proj(sheet_key: String, pos: Vector2) -> Projectile:
 
 
 func _nearest_target(max_r: float) -> Node2D:
-	return main.grid.nearest(player.global_position, max_r)
+	return main.grid.nearest_into(player.global_position, max_r, _near_buf)
 
 
 func _fire_knives() -> void:
@@ -162,7 +166,8 @@ func _fire_lightning() -> void:
 		# Chain Lightning (Lv5): each bolt arcs to one nearby foe it has not
 		# already hit this volley.
 		if stats.has("chain"):
-			var near: Array = []
+			var near: Array = _buf
+			near.clear()
 			main.grid.query_circle(e.global_position, radius * 2.2, near)
 			for o in near:
 				if o == null or not is_instance_valid(o) or not o.alive:
@@ -195,7 +200,8 @@ func _fire_whip() -> void:
 	for side in sides:
 		var flip: bool = side < 0
 		var rect := Rect2(player.global_position + Vector2(side * off - w * 0.5, -h * 0.5), Vector2(w, h))
-		var found: Array = []
+		var found: Array = _buf
+		found.clear()
 		main.grid.query_rect(rect, found)
 		for e in found:
 			if e != null and is_instance_valid(e) and e.alive:
@@ -339,7 +345,8 @@ func _orbit_tick(delta: float) -> void:
 		var orb: AnimatedSprite2D = _orbs[i]
 		orb.position = to_local(pos)
 		orb.rotation += 4.0 * delta
-		var found: Array = []
+		var found: Array = _buf
+		found.clear()
 		main.grid.query_circle(pos, 10.0 * float(G.stats.get("area", 1.0)), found)
 		for e in found:
 			if e == null or not is_instance_valid(e) or not e.alive:
@@ -361,7 +368,8 @@ func _orb_nova_burst() -> void:
 			continue
 		var pos := to_global(orb.position)
 		Fx.sparkle(main.fx_layer, pos, 1.1)
-		var found: Array = []
+		var found: Array = _buf
+		found.clear()
 		main.grid.query_circle(pos, burst_r, found)
 		for e in found:
 			if e == null or not is_instance_valid(e) or not e.alive:
@@ -399,7 +407,8 @@ func _aura_tick(delta: float) -> void:
 			# 0), so the pulse needs its own shove value -- reusing the damage
 			# stat made Holy Pulse push nothing at all.
 			var pulse_kb := 220.0 * float(stats["area"]) * float(G.stats.get("area", 1.0))
-			var push: Array = []
+			var push: Array = _buf
+			push.clear()
 			main.grid.query_circle(player.global_position, r, push)
 			for e in push:
 				if e == null or not is_instance_valid(e) or not e.alive:
@@ -411,7 +420,8 @@ func _aura_tick(delta: float) -> void:
 	if _aura_t > 0.0:
 		return
 	_aura_t = float(stats["interval"])
-	var found: Array = []
+	var found: Array = _buf
+	found.clear()
 	main.grid.query_circle(player.global_position, r, found)
 	for e in found:
 		if e == null or not is_instance_valid(e) or not e.alive:

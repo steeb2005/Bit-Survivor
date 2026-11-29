@@ -25,13 +25,24 @@ var _warmup_max := 0.0
 var _slow_mult := 1.0
 var _slow_until := 0.0
 var _sep_buf: Array = []
+var _sep_vec := Vector2.ZERO
+var _sep_t := 0.0
 var _base_alpha := 1.0
 var _base_scale := 1.0
 var _kb_resist := 1.0
 var _goblin_escape := 0.0
 
+## Separation steering refresh interval. The steering itself is cheap, but
+## the spatial-grid query behind it is the single most expensive thing an
+## enemy does -- it was the hot path with a few hundred mobs on screen.
+## Refreshing at ~8 Hz (staggered per enemy) keeps the crowd from stacking
+## while cutting the query count by ~85 %.
+const SEP_INTERVAL := 0.12
+const SEP_INTERVAL_FAR := 0.3
+const SEP_FAR_DIST := 460.0
 
-func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mult: float, spd_mult: float, is_elite: bool, warmup := 0.0) -> void:
+
+func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mult: float, spd_mult: float, is_elite: bool, warmup := 0.0, elite_scale := {}) -> void:
 	main = p_main
 	id = str(data.get("_id", id))
 	hp = float(data["hp"]) * hp_mult
@@ -41,9 +52,9 @@ func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mul
 	xp_value = int(data["xp"])
 	elite = is_elite
 	if is_elite:
-		hp *= 12.0
+		hp *= float(elite_scale.get("hp", 12.0))
 		max_hp = hp
-		dmg *= 1.5
+		dmg *= float(elite_scale.get("dmg", 1.5))
 		speed *= 0.9
 		xp_value += 50
 	alive = true
@@ -57,6 +68,8 @@ func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mul
 	_contact_cd = randf_range(0.0, 0.3)
 	_slow_mult = 1.0
 	_slow_until = 0.0
+	_sep_vec = Vector2.ZERO
+	_sep_t = randf() * SEP_INTERVAL
 	_base_scale = float(data.get("scale", 1.0)) * (1.45 if is_elite else 1.0)
 	scale = Vector2.ONE * _base_scale
 	_base_alpha = float(data.get("alpha", 1.0))
@@ -142,6 +155,29 @@ func _on_death_done() -> void:
 		main.release_enemy(self)
 
 
+## Refresh the separation steering vector: push away from the neighbours
+## that overlap this enemy, so the crowd spreads out instead of stacking.
+func _update_separation() -> void:
+	if main == null:
+		return
+	_sep_buf.clear()
+	main.grid.query_circle(global_position, radius + 12.0, _sep_buf)
+	var sep := Vector2.ZERO
+	var pushes := 0
+	for e in _sep_buf:
+		if e == self or not is_instance_valid(e) or not e.alive:
+			continue
+		var away: Vector2 = global_position - e.global_position
+		var d := away.length()
+		var min_d: float = radius + e.radius
+		if d < min_d and d > 0.001:
+			sep += away / d * (min_d - d)
+			pushes += 1
+			if pushes >= 5:
+				break
+	_sep_vec = (sep / float(pushes) * 2.6) if pushes > 0 else Vector2.ZERO
+
+
 func _physics_process(delta: float) -> void:
 	if dying or main == null:
 		return
@@ -182,25 +218,14 @@ func _physics_process(delta: float) -> void:
 			if _hit_t <= 0.0 and sprite.animation == "Hit":
 				sprite.play("Move")
 		return
-	# Separation from nearby enemies.
-	_sep_buf.clear()
-	main.grid.query_circle(global_position, radius + 12.0, _sep_buf)
-	var sep := Vector2.ZERO
-	var pushes := 0
-	for e in _sep_buf:
-		if e == self or not is_instance_valid(e) or not e.alive:
-			continue
-		var away: Vector2 = global_position - e.global_position
-		var d := away.length()
-		var min_d: float = radius + e.radius
-		if d < min_d and d > 0.001:
-			sep += away / d * (min_d - d)
-			pushes += 1
-			if pushes >= 5:
-				break
-	if pushes > 0:
-		sep = sep / float(pushes) * 2.6
-	global_position += (dir * speed * _slow_mult + _kb + sep) * delta
+	# Separation from nearby enemies. The grid query is throttled (the
+	# steering vector is reused between refreshes) because it was the hot
+	# path of the whole game.
+	_sep_t -= delta
+	if _sep_t <= 0.0:
+		_sep_t = SEP_INTERVAL if dist < SEP_FAR_DIST else SEP_INTERVAL_FAR
+		_update_separation()
+	global_position += (dir * speed * _slow_mult + _kb + _sep_vec) * delta
 	_kb = _kb.move_toward(Vector2.ZERO, 700.0 * delta)
 	# Contact damage.
 	_contact_cd -= delta

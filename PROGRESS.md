@@ -9,7 +9,7 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Assets | Survivors Starter Kit v1.0 (`assets/sprites/`) |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-11-29 — icon fix (dedicated 16×16 PNGs), whip-crack sheet; smoke-test flake fixed |
+| Last updated | 2026-11-29 — sectioned spawn eras (fewer, tougher enemies), lag fix |
 
 ---
 
@@ -34,7 +34,7 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [x] Player: movement, walk/idle/hit/death animations, i-frames, regen, armor
 - [x] Camera: smooth follow + trauma-based screen shake
 - [x] Infinite scrolling ground — 4 biomes (Grass/Dungeon/Snow/Sand) with decor tiles
-- [x] Custom spatial hash grid — supports 400+ simultaneous enemies without physics-engine cost
+- [x] Custom spatial hash grid — supports 180+ simultaneous enemies without physics-engine cost
 - [x] Object pooling (enemies, projectiles, pickups, damage numbers)
 
 ### 2. Combat & weapons (10 weapons from the pack, all implemented)
@@ -53,6 +53,8 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ### 3. Enemies & bosses
 - [x] All **34 enemy sprites** wired up, data-driven stats (trash/swarm/fast/mid/tank archetypes)
+- [x] **Sectioned spawn eras**: early trash → mid roster → tough late game → endgame
+      (strongest only + elites/bosses); weak ids phase out, returning ids scale up
 - [x] Minute-by-minute spawn timeline with rising HP/damage/speed scaling
 - [x] Special events: encircling rings, side rushes, swarm floods
 - [x] Special events: **treasure goblin** (flees, coin shower if killed, escapes),
@@ -109,6 +111,9 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [x] Weapon-mechanic test (`-- --weapontest`): every weapon's level-specific
       mechanic is checked for stats, level-up card text and live gameplay.
       **Verified: WEAPON_OK (118 checks).**
+- [x] Enemy-spawn test (`-- --enemytest`): spawn-era rosters, weak-id phase-out,
+      tier scaling of returning ids, spawn-rate targets, the enemy cap and a
+      frame-budget guard. **Verified: ENEMY_OK (82 checks).**
 - [x] Dev hotkeys (F1–F8) for testing: grant weapons, level up, spawn boss, nuke, etc.
 - [x] Export presets for **Windows** (x86_64, embedded PCK) and **Linux** (x86_64)
       in `export_presets.cfg`
@@ -127,6 +132,125 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-11-29 — Sectioned spawn eras + lag fix: fewer, tougher enemies
+
+**Problem**
+- The late game spawned a **wall of weak mobs**: the timeline kept the **4 most
+  recent wave lines active at once**, so minute 14 alone produced
+  `8/0.65 + 7/0.70 + 6/0.75 + 5/0.80` ≈ **36 enemies/second**, capped at
+  **420 simultaneous enemies**. Bat/Rat/Slime were still in the pool at minute
+  13 next to Crystal Golems, so the field looked random and the frame rate
+  collapsed.
+- The roster was a per-minute grab bag (34 enemy types, 16 timeline lines),
+  not an *era*: there was no point in the run where the game changed character.
+
+**Profile (before the change, headless, ms per physics tick; 60 Hz budget = 16.7 ms)**
+
+| Load | Before |
+|---|---:|
+| empty field | 0.98 ms |
+| 100 enemies | 2.06 ms |
+| 200 enemies | 4.25 ms |
+| 300 enemies | 7.40 ms |
+| **420 enemies (old cap)** | **10.64 ms (64 % of the frame, script side only)** |
+| 420 enemies, separation disabled | 9.25 ms |
+| 420 enemies + all weapons | 11.01 ms |
+| 340 loose gems | +1.05 ms |
+
+**Hot path**: every enemy ran `grid.query_circle()` *every* tick (≈ 9 cell
+lookups + neighbour scans each) → 420 queries per tick, and the per-enemy cost
+grew with crowd density (0.012 ms/enemy at 100 → 0.025 ms/enemy at 420).
+Separation steering was only ~1.4 ms of that; the rest was the query plus the
+per-enemy movement/sprite work. The weapons added ~0.5–2 ms (one grid query
+per projectile / orb / aura tick), and the 36 spawns/s churned nodes
+(spawn → death → drop → pickup) on top of it. Rendering (420 animated sprites,
+hundreds of pickups) is not even visible in these numbers, so the real game
+lagged harder than the table shows.
+
+**Plan (as implemented)**
+
+1. **Spawn eras instead of a per-minute grab bag** — `DB.SPAWN_SECTIONS`
+   replaces `DB.TIMELINE`. Each era owns a roster, a spawn cadence, a tier
+   multiplier and an elite cadence:
+
+   | Era | Minutes | Roster | interval × batch | rate | hp × | dmg × | spd × | xp × | elite |
+   |---|---|---|---|---:|---:|---:|---:|---:|---|
+   | **early** | 0–3 | Bat, Rat, Slime, Skull, Shroom | 1.5 s × 2 | 1.33/s | 1.00 | 1.00 | 1.00 | 1.0 | every 75 s, hp ×8 |
+   | **mid_a** | 3–5 | Zombie, Skeleton, Imp, Crab (+ carry Slime, Skull, Shroom for 60 s) | 1.35 s × 3 | 2.22/s | 1.10 | 1.05 | 1.00 | 1.4 | every 60 s, hp ×7 |
+   | **mid_b** | 5–8 | Zombie, Skeleton, Ghost, Imp, Crab, Wisp | 1.2 s × 3 | 2.50/s | 1.20 | 1.10 | 1.00 | 1.8 | every 55 s, hp ×6 |
+   | **late_a** | 8–10.5 | Mummy, Toad, Cactus, Mimic, Beetle, Biter_Plant | 1.05 s × 3 | 2.86/s | 1.30 | 1.15 | 1.02 | 2.5 | every 50 s, hp ×5 |
+   | **late_b** | 10.5–13 | + Crystal_Golem, Magma_Slime | 0.9 s × 3 | 3.33/s | 1.40 | 1.20 | 1.03 | 3.5 | every 45 s, hp ×4.5 |
+   | **endgame** | 13+ | Crystal_Golem, Magma_Slime, Mummy, Mimic, Biter_Plant, Beetle | 0.75 s × 4 | 5.33/s | 1.50 | 1.25 | 1.05 | 4.0 | every 35 s, hp ×4 |
+
+   - The **weakest ids phase out**: Bat/Rat stop at minute 3, Slime/Skull/Shroom
+     at minute 5, every weak id is gone by minute 8. The late game is only
+     tough enemies; the endgame only the strongest.
+   - **Returning ids scale up**: the tier multipliers stack on the existing
+     global curve (`DB.difficulty()`), so a Mummy seen in `late_a` and again in
+     `endgame` comes back with more HP/damage/speed. Carry-over ids (the
+     previous era's leftovers during the first 60 s of `mid_a`) are spawned
+     with the **new** era's multipliers.
+   - Spawn rate target: **1.33/s → 5.33/s** (the old stacked timeline reached
+     36/s). The interval also tightens by up to 15 % inside an era so the
+     pressure keeps rising.
+   - **XP per kill scales with the era** (×1 → ×4): with ~10× fewer enemies
+     the raw XP income would collapse and the level-up curve would stall, so
+     every later era pays out more per kill.
+
+2. **Vampire-Survivors-style waves** — one wave line per era (the 4-line
+   stacking is gone); each wave enters from **one side of the screen**, spread
+   along an arc just outside the view edge (so the walk-in stays short).
+   Elites are drawn from the current era's roster (with the era's elite
+   multipliers), and the post-final-boss pressure uses the strongest ids only.
+
+3. **Lag budget**
+   - `MAX_ENEMIES` 420 → **180**, `GEM_SOFT_CAP` 340 → **220**.
+   - Separation steering is refreshed at ~8 Hz (staggered per enemy, 3 Hz for
+     enemies far off-screen) instead of every tick; the steering vector is
+     reused between refreshes, so the crowd still spreads out.
+   - Grid queries reuse buffers instead of allocating an `Array` per query
+     per frame (projectiles, weapons, lightning, bomb, nearest-target lookups).
+
+4. **Events re-tiered** so an event never introduces a mob from another era
+   (ring/rush/swarm ids and counts follow the roster; elite waves use the
+   current era's roster and elite multipliers).
+
+**Profile (after the change)**
+
+| Load | Before | After | Δ |
+|---|---:|---:|---:|
+| 100 enemies | 2.06 ms | 1.16 ms | −44 % |
+| 200 enemies | 4.25 ms | 2.61 ms | −39 % |
+| 300 enemies | 7.40 ms | 3.53 ms | −52 % |
+| 420 enemies | 10.64 ms | 5.78 ms | −46 % |
+| 420 enemies + all weapons | 11.01 ms | 5.39 ms | −51 % |
+| live late-game wave | 3.52 ms | 1.42 ms | −60 % |
+| **new cap (180 enemies) + all weapons** | — | **≈ 2.4 ms/tick** | vs 10.6 ms before |
+
+**Verification**
+- New `scripts/tools/enemy_spawn_test.gd` — `-- --enemytest` → **ENEMY_OK**
+  (82 checks): every era only spawns ids from its own roster, no weak id after
+  minute 8, returning ids scale up, the XP multipliers never drop, the rate
+  stays inside the per-era target, the count never passes the cap, and the
+  physics tick stays under 8 ms with a full field.
+- `-- --smoketest` → **SMOKE_OK**; `-- --weapontest` → **WEAPON_OK** (118 checks).
+- `-- --uishot` still writes all 7 PNGs to `%TEMP%\ui_shots`.
+- **End-to-end pacing run** (temporary harness, god mode + all weapons at
+  level 8, player walking a circle): the field grew smoothly with the eras
+  and the rosters read exactly as designed:
+
+  | Time | Era | Enemies alive | Level | Roster on screen |
+  |---|---|---:|---:|---|
+  | 1:00 | early | 2 | 3 | Bat, Rat, Skull |
+  | 3:00 | early | 5 | 5 | Slime, Shroom, Skull |
+  | 5:00 | mid_b | 5 | 10 | Skeleton, Crab, Imp |
+  | 9:00 | late_a | 34 | 23 | Mummy, Beetle, Toad, Cactus, Biter_Plant, Mimic |
+  | 12:00 | late_b | 69 | 36 | Crystal_Golem, Magma_Slime, Mummy, Cactus, Beetle |
+  | 14:30 | endgame | 117 | 50 | Crystal_Golem, Beetle, Mummy, Magma_Slime |
+
+  No weak id appears after minute 5, the late game is made of tough enemies
+  only, and the count stays well under the 180 cap for a strong player.
 
 ### 2026-11-29 — Enemy movement slowed to Vampire Survivors-style pacing
 

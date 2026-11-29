@@ -23,6 +23,9 @@ var main: Node = null
 var sprite: AnimatedSprite2D
 
 var _hits := {}          # instance_id -> time when re-hit is allowed
+var _hit_buf: Array = [] # reusable grid-query buffer (no per-frame garbage)
+var _boom_buf: Array = []
+var _near_buf: Array = []
 var _pierce_left := 1
 var _flight_t := 0.0
 var _retarget_t := 0.0
@@ -119,7 +122,7 @@ func _physics_process(delta: float) -> void:
 			_retarget_t -= delta
 			if _retarget_t <= 0.0:
 				_retarget_t = 0.2
-				var target: Node2D = main.grid.nearest(global_position, 520.0)
+				var target: Node2D = main.grid.nearest_into(global_position, 520.0, _near_buf)
 				if target != null:
 					var desired := (target.global_position - global_position).normalized() * homing_speed
 					vel = vel.lerp(desired, 0.14).normalized() * homing_speed
@@ -181,7 +184,8 @@ func _check_hits() -> void:
 		"boomerang": radius = 10.0
 		"homing": radius = 7.0
 		_: radius = 6.0
-	var found: Array = []
+	var found: Array = _hit_buf
+	found.clear()
 	# Projectiles scale their hit radius with the owning weapon's area, so
 	# area upgrades (Boomerang Lv6, Axe Lv8, Fireball Lv7) actually widen them.
 	if weapon != null and is_instance_valid(weapon):
@@ -251,9 +255,9 @@ func _explode() -> void:
 	Sfx.play("bomb", -8.0)
 	if main.camera != null:
 		main.camera.add_trauma(0.2)
-	var found: Array = []
-	main.grid.query_circle(global_position, explode_radius, found)
-	for e in found:
+	_boom_buf.clear()
+	main.grid.query_circle(global_position, explode_radius, _boom_buf)
+	for e in _boom_buf:
 		if e != null and is_instance_valid(e) and e.alive:
 			Combat.hit(main, e, damage, global_position, knockback)
 	_release()

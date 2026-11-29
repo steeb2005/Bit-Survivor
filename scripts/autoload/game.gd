@@ -46,6 +46,7 @@ var pending_levels := 0
 # must run on a fresh checkout, where Godot's global class cache has not been
 # rebuilt yet.
 const WeaponMechanicTest = preload("res://scripts/tools/weapon_mechanic_test.gd")
+const EnemySpawnTest = preload("res://scripts/tools/enemy_spawn_test.gd")
 
 
 
@@ -60,6 +61,8 @@ func _ready() -> void:
 		_run_smoketest()
 	elif OS.get_cmdline_user_args().has("--weapontest"):
 		_run_weapon_test()
+	elif OS.get_cmdline_user_args().has("--enemytest"):
+		_run_enemy_test()
 	elif OS.get_cmdline_user_args().has("--demofight"):
 		_run_demofight()
 	elif OS.get_cmdline_user_args().has("--demoend"):
@@ -617,6 +620,37 @@ func _smoke_drain(main: Node) -> void:
 			menu.debug_pick(0)
 		for f in 10:
 			await get_tree().process_frame
+
+
+## Enemy spawn test:  godot --headless --path . -- --enemytest
+## Verifies the sectioned spawn tiers: rosters, weak-id phase-out, tier
+## scaling of returning ids, spawn-rate targets, the enemy cap and the
+## frame budget with a full field.
+func _run_enemy_test() -> void:
+	print("[etest] starting")
+	get_tree().create_timer(120.0).timeout.connect(func() -> void:
+		printerr("[etest] TIMEOUT")
+		get_tree().quit(1)
+	)
+	for i in 10:
+		await get_tree().process_frame
+	var title := get_tree().current_scene
+	if title == null or not title.has_method("debug_start_run"):
+		printerr("[etest] FAIL: title scene missing debug_start_run")
+		get_tree().quit(1)
+		return
+	title.debug_start_run("Knight")
+	for i in 30:
+		await get_tree().process_frame
+	var main := get_tree().current_scene
+	if main == null or not main.has_method("debug_grant_all"):
+		printerr("[etest] FAIL: main scene not ready")
+		get_tree().quit(1)
+		return
+	main.debug_grant_all()
+	var ok := await EnemySpawnTest.new().run(main)
+	print("[etest] ENEMY_OK" if ok else "[etest] FAIL: spawn tiers broken")
+	get_tree().quit(0 if ok else 1)
 
 
 ## Visual stress test: grant all weapons, flood enemies, quit after 12s.

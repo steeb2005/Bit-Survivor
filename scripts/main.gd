@@ -29,6 +29,11 @@ var game_over := false
 var won := false
 var frozen_until := 0.0
 
+# Reusable grid-query buffers. Every weapon used to allocate a fresh Array
+# per query per frame; with hundreds of enemies that is a lot of garbage.
+var _grid_buf: Array = []
+var _bomb_buf: Array = []
+
 var levelup_menu: LevelUpMenu
 var pause_menu: PauseMenu
 var end_screen: EndScreen
@@ -155,25 +160,45 @@ func ring_pos(dist := 0.0) -> Vector2:
 	return player.global_position + Vector2.from_angle(randf() * TAU) * d
 
 
-func spawn_enemy(id: String, pos: Vector2, is_elite := false, warmup := 0.0) -> Enemy:
+## Spawn a normal enemy.
+##   scale      — per-tier multipliers from the spawn section (hp/dmg/spd),
+##                applied on top of the global difficulty curve.
+##   elite_scale — hp/dmg multipliers used when `is_elite` is true.
+func spawn_enemy(id: String, pos: Vector2, is_elite := false, warmup := 0.0, scale := {}, elite_scale := {}) -> Enemy:
 	var e: Enemy = _acquire_enemy()
 	world.add_child(e)
 	var data: Dictionary = DB.ENEMIES[id].duplicate()
 	data["_id"] = id
 	var diff: Dictionary = DB.difficulty(float(G.run_time) / 60.0)
-	e.setup(self, data, pos, float(diff["hp"]), float(diff["dmg"]), float(diff["spd"]), is_elite, warmup)
+	var hp_mult := float(diff["hp"]) * float(scale.get("hp", 1.0))
+	var dmg_mult := float(diff["dmg"]) * float(scale.get("dmg", 1.0))
+	var spd_mult := float(diff["spd"]) * float(scale.get("spd", 1.0))
+	e.setup(self, data, pos, hp_mult, dmg_mult, spd_mult, is_elite, warmup, elite_scale)
+	# Fewer enemies have to be worth more XP, otherwise the level-up curve
+	# stalls (the tier multiplier is per spawn era).
+	var xp_mult := float(scale.get("xp", 1.0))
+	if not is_equal_approx(xp_mult, 1.0):
+		e.xp_value = maxi(1, int(round(float(e.xp_value) * xp_mult)))
 	enemies.append(e)
 	return e
 
 
+## Per-tier multipliers of the current spawn section. Event spawns use them
+## too, so a ring of Mummies in the late game is as tough as the Mummies
+## that walk in from the edge.
+func current_section_scale() -> Dictionary:
+	return DB.section_scale(DB.section_for_minute(float(G.run_time) / 60.0))
+
+
 func spawn_event_ring(id: String, count: int) -> void:
 	hud.banner(L.f("banner.ring_fmt", [id.replace("_", " ").to_upper()]), UiText.COL_RED)
+	var scale := current_section_scale()
 	for i in count:
 		if enemies.size() >= DB.MAX_ENEMIES:
 			return
 		var a := TAU * float(i) / float(count)
 		var pos := player.global_position + Vector2.from_angle(a) * 300.0
-		spawn_enemy(id, pos, false, 0.6)
+		spawn_enemy(id, pos, false, 0.6, scale)
 
 
 func spawn_event_rush(id: String, count: int) -> void:
@@ -181,26 +206,28 @@ func spawn_event_rush(id: String, count: int) -> void:
 	var side := randi() % 4
 	var dir: Vector2 = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN][side]
 	var perp := dir.orthogonal()
+	var scale := current_section_scale()
 	for i in count:
 		if enemies.size() >= DB.MAX_ENEMIES:
 			return
 		var t := (float(i) - float(count) * 0.5) * 26.0
-		spawn_enemy(id, player.global_position + dir * 430.0 + perp * t, false, 0.0)
+		spawn_enemy(id, player.global_position + dir * 430.0 + perp * t, false, 0.0, scale)
 
 
 func spawn_event_swarm(id: String, count: int) -> void:
 	hud.banner(L.t("banner.swarm"), UiText.COL_RED)
+	var scale := current_section_scale()
 	for i in count:
 		if enemies.size() >= DB.MAX_ENEMIES:
 			return
-		spawn_enemy(id, ring_pos(), false, 0.0)
+		spawn_enemy(id, ring_pos(), false, 0.0, scale)
 
 
 ## Treasure goblin: a gold Mimic that flees — kill it fast for a coin shower,
 ## or it escapes (Enemy timer -> Main.on_goblin_escaped).
 func spawn_event_goblin() -> void:
 	hud.banner(L.t("banner.goblin"), UiText.COL_GOLD)
-	var e := spawn_enemy("Mimic", ring_pos(360.0), false, 0.4)
+	var e := spawn_enemy("Mimic", ring_pos(360.0), false, 0.4, current_section_scale())
 	e.make_goblin()
 
 
@@ -218,17 +245,21 @@ func spawn_event_fountain() -> void:
 	spawn_pickup("fountain", 0, ring_pos(220.0)).make_stationary(45.0)
 
 
-## Several elites from the current minute's pool close in from all sides.
+## Several elites from the current spawn section's roster close in from all
+## sides. The elite multipliers come from the section too, so a late-game
+## elite is tougher in every way (not just bigger).
 func spawn_event_elite_wave(count: int) -> void:
 	hud.banner(L.t("banner.elite_wave"), UiText.COL_RED)
-	var minute := int(G.run_time / 60.0)
-	var pool: Array = DB.timeline_for(minute)["pool"]
+	var section: Dictionary = DB.section_for_minute(float(G.run_time) / 60.0)
+	var pool: Array = DB.section_roster(section)
+	var scale: Dictionary = DB.section_scale(section)
+	var elite_scale: Dictionary = DB.section_elite_scale(section)
 	for i in count:
 		if enemies.size() >= DB.MAX_ENEMIES:
 			return
 		var a := TAU * float(i) / float(count)
 		var id := str(pool[randi() % pool.size()])
-		spawn_enemy(id, player.global_position + Vector2.from_angle(a) * 300.0, true, 0.6)
+		spawn_enemy(id, player.global_position + Vector2.from_angle(a) * 300.0, true, 0.6, scale, elite_scale)
 
 
 ## Spawn a boss. `dist` is the distance from the player: scheduled bosses
@@ -333,10 +364,10 @@ func pull_all_gems() -> void:
 func bomb() -> void:
 	Sfx.play("bomb", -2.0)
 	camera.add_trauma(0.65)
-	var found: Array = []
-	grid.query_circle(player.global_position, 420.0, found)
+	_bomb_buf.clear()
+	grid.query_circle(player.global_position, 420.0, _bomb_buf)
 	var fx_count := 0
-	for e in found:
+	for e in _bomb_buf:
 		if e == null or not is_instance_valid(e) or not e.alive:
 			continue
 		Combat.hit_fixed(self, e, 250.0, player.global_position, 200.0)
@@ -364,9 +395,9 @@ func is_frozen() -> bool:
 func lightning_strike(pos: Vector2, damage: float, radius: float, kb: float) -> void:
 	Fx.play_strip(fx_layer, pos + Vector2(0, -20), DB.PROJ_SHEETS["lightning"], 2.2 * radius / 26.0)
 	camera.add_trauma(0.12)
-	var found: Array = []
-	grid.query_circle(pos, radius, found)
-	for e in found:
+	_grid_buf.clear()
+	grid.query_circle(pos, radius, _grid_buf)
+	for e in _grid_buf:
 		if e != null and is_instance_valid(e) and e.alive:
 			Combat.hit(self, e, damage, pos, kb)
 
