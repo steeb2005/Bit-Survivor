@@ -68,7 +68,8 @@ func _make_row(id: String) -> PanelContainer:
 	h.add_theme_constant_override("separation", 14)
 	row.add_child(h)
 	var icon := TextureRect.new()
-	icon.texture = SpriteLib.icon(DB.passive_icon_index(str(u["icon"])))
+	icon.texture = SpriteLib.passive_icon(str(u["icon"]))
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.custom_minimum_size = Vector2(30, 30)
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

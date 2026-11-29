@@ -88,13 +88,14 @@ func _make_card(c: Dictionary, index: int) -> PanelContainer:
 	var icon_wrap := CenterContainer.new()
 	v.add_child(icon_wrap)
 	var icon := TextureRect.new()
-	var icon_index := -1
+	var icon_tex: Texture2D
 	if c["kind"] in ["weapon", "new_weapon", "evo"]:
-		icon_index = DB.weapon_icon_index(c["id"])
+		icon_tex = SpriteLib.weapon_icon(c["id"])
 	else:
-		icon_index = DB.passive_icon_index(c["id"])
-	if icon_index >= 0:
-		icon.texture = SpriteLib.icon(icon_index)
+		icon_tex = SpriteLib.passive_icon(c["id"])
+	if icon_tex != null:
+		icon.texture = icon_tex
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.custom_minimum_size = Vector2(64, 64)
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

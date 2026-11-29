@@ -29,8 +29,6 @@ window/stretch/mode="canvas_items"
 
 [gui]
 
-; BoldPixels by YukiPixels (CC BY-SA 4.0) — default font for every Control
-; (labels, buttons, menus). See assets/fonts/BoldPixels-license.txt.
 theme/custom_font="res://assets/fonts/BoldPixels.otf"
 
 [rendering]

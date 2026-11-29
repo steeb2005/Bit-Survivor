@@ -78,9 +78,39 @@ const PICKUP_SHEETS := {
 }
 
 # Icons_All_16px.png grid: 10 columns, row 0 weapons, row 1 passives.
+# The UI renders the dedicated 16x16 PNGs in Icons/ (see *_ICON_FILES below);
+# the sheet is kept for SpriteLib.icon(index) and as the packed fallback.
 const ICON_SHEET := SPRITES_DIR + "/Weapons/Icons_All_16px.png"
+const ICON_DIR := SPRITES_DIR + "/Weapons/Icons"
 const WEAPON_ICON_ORDER := ["knife", "axe", "lightning", "whip", "holy_water", "boomerang", "orbit", "bolt", "aura", "fireball"]
 const PASSIVE_ICON_ORDER := ["might", "armor", "max_hp", "regen", "move_speed", "magnet", "cooldown", "area", "luck", "growth"]
+
+# Explicit id -> dedicated icon file. Each file was verified pixel-identical to
+# the atlas cell at the same flat index (row 0 for weapons, row 1 for passives).
+const WEAPON_ICON_FILES := {
+	"knife": ICON_DIR + "/Icon_Knife.png",
+	"axe": ICON_DIR + "/Icon_Axe.png",
+	"lightning": ICON_DIR + "/Icon_Lightning.png",
+	"whip": ICON_DIR + "/Icon_Whip.png",
+	"holy_water": ICON_DIR + "/Icon_Holy_Water.png",
+	"boomerang": ICON_DIR + "/Icon_Boomerang.png",
+	"orbit": ICON_DIR + "/Icon_Orbit_Orb.png",
+	"bolt": ICON_DIR + "/Icon_Magic_Bolt.png",
+	"aura": ICON_DIR + "/Icon_Aura.png",
+	"fireball": ICON_DIR + "/Icon_Fireball.png",
+}
+const PASSIVE_ICON_FILES := {
+	"might": ICON_DIR + "/Icon_Might.png",
+	"armor": ICON_DIR + "/Icon_Armor.png",
+	"max_hp": ICON_DIR + "/Icon_Max_HP.png",
+	"regen": ICON_DIR + "/Icon_Regen.png",
+	"move_speed": ICON_DIR + "/Icon_Move_Speed.png",
+	"magnet": ICON_DIR + "/Icon_Magnet.png",
+	"cooldown": ICON_DIR + "/Icon_Cooldown.png",
+	"area": ICON_DIR + "/Icon_Area.png",
+	"luck": ICON_DIR + "/Icon_Luck.png",
+	"growth": ICON_DIR + "/Icon_Growth.png",
+}
 
 # ---------------------------------------------------------------------------
 # Heroes — start weapon + small stat bonus each
@@ -386,8 +416,22 @@ static func weapon_icon_index(id: String) -> int:
 	return WEAPON_ICON_ORDER.find(id)
 
 
+## Flat index into ICON_SHEET. Passives live on row 1, so they are offset by the
+## weapon row length — returning 0..9 here used to make every passive draw the
+## weapon icon at the same column.
 static func passive_icon_index(id: String) -> int:
-	return PASSIVE_ICON_ORDER.find(id)
+	var i := PASSIVE_ICON_ORDER.find(id)
+	return -1 if i < 0 else WEAPON_ICON_ORDER.size() + i
+
+
+## Dedicated 16x16 PNG for a weapon id ("" when unknown).
+static func weapon_icon_path(id: String) -> String:
+	return str(WEAPON_ICON_FILES.get(id, ""))
+
+
+## Dedicated 16x16 PNG for a passive id ("" when unknown).
+static func passive_icon_path(id: String) -> String:
+	return str(PASSIVE_ICON_FILES.get(id, ""))
 
 
 ## Final stats for a weapon at a given level (pre global-stat multipliers).

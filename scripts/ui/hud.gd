@@ -175,7 +175,8 @@ func refresh_loadout() -> void:
 	for id in G.weapons:
 		var slot := VBoxContainer.new()
 		var icon := TextureRect.new()
-		icon.texture = SpriteLib.icon(DB.weapon_icon_index(id))
+		icon.texture = SpriteLib.weapon_icon(id)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon.custom_minimum_size = Vector2(28, 28)
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -189,7 +190,8 @@ func refresh_loadout() -> void:
 	for id in G.passives:
 		var slot := VBoxContainer.new()
 		var icon := TextureRect.new()
-		icon.texture = SpriteLib.icon(DB.passive_icon_index(id))
+		icon.texture = SpriteLib.passive_icon(id)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon.custom_minimum_size = Vector2(22, 22)
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

@@ -141,7 +141,8 @@ func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	w_row.add_theme_constant_override("separation", 5)
 	v.add_child(w_row)
 	var w_icon := TextureRect.new()
-	w_icon.texture = SpriteLib.icon(DB.weapon_icon_index(w_id))
+	w_icon.texture = SpriteLib.weapon_icon(w_id)
+	w_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	w_icon.custom_minimum_size = Vector2(20, 20)
 	w_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	w_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

@@ -4,6 +4,7 @@ class_name SpriteLib
 
 static var _frames_cache: Dictionary = {}
 static var _icon_cache: Dictionary = {}
+static var _tex_cache: Dictionary = {}
 
 
 ## Character sheet: one animation per row (rows in the given order).
@@ -61,6 +62,7 @@ static func strip_first_frame(path: String, cw: int, ch: int) -> AtlasTexture:
 
 
 ## Icon from Icons_All_16px.png by flat index (0..9 row 0, 10..19 row 1).
+## Kept for callers that only have an index; the UI uses icon_texture(id) below.
 static func icon(index: int) -> AtlasTexture:
 	if _icon_cache.has(index):
 		return _icon_cache[index]
@@ -72,6 +74,29 @@ static func icon(index: int) -> AtlasTexture:
 	at.region = Rect2(col * 16, row * 16, 16, 16)
 	_icon_cache[index] = at
 	return at
+
+
+## Single 16x16 icon PNG (nearest-filtered by the project's canvas default).
+## Cached by path; returns null for an unknown/empty path.
+static func icon_texture(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if _tex_cache.has(path):
+		return _tex_cache[path]
+	var tex: Texture2D = load(path)
+	if tex != null:
+		_tex_cache[path] = tex
+	return tex
+
+
+## Dedicated icon for a weapon id.
+static func weapon_icon(id: String) -> Texture2D:
+	return icon_texture(DB.weapon_icon_path(id))
+
+
+## Dedicated icon for a passive id.
+static func passive_icon(id: String) -> Texture2D:
+	return icon_texture(DB.passive_icon_path(id))
 
 
 static func hero_frames(id: String) -> SpriteFrames:
