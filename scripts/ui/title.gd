@@ -187,15 +187,19 @@ func _start_selected() -> void:
 	start_run(HERO_ORDER[_selected])
 
 
-## Entry point for the Start button and the headless smoke test.
+## Entry point for the Start button: the hero is picked, the map comes next.
 func start_run(hero_id: String) -> void:
 	G.hero_id = hero_id
 	Sfx.play("click", -6.0)
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	get_tree().change_scene_to_file("res://scenes/map_select.tscn")
 
 
+## Entry point for the headless smoke test: skips the map screen and goes
+## straight into a run (the biome falls back to the old random roll).
 func debug_start_run(hero_id: String) -> void:
-	start_run(hero_id)
+	G.hero_id = hero_id
+	Sfx.play("click", -6.0)
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _process(_delta: float) -> void:

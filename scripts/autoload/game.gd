@@ -26,6 +26,7 @@ var passives := {}         # id -> rank
 var evolved := {}          # weapon id -> true
 var rerolls := 1
 var biome := "Grass"
+var map_id := ""             # map picked on the map-select screen ("" = none)
 var stats := {}            # computed final stats
 var bonus_max_hp := 0      # from Vitality level-up bonuses
 var player: Node2D = null  # set by Main
@@ -130,21 +131,41 @@ func new_run(p_hero: String) -> void:
 	pending_levels = 0
 	bonus_max_hp = 0
 	runs_played += 1
-	var roll := randi() % 100
-	if roll < 40:
-		biome = "Grass"
-	elif roll < 65:
-		biome = "Dungeon"
-	elif roll < 85:
-		biome = "Snow"
+	if map_id != "" and DB.MAPS.has(map_id):
+		# A map was picked on the map-select screen: honour it.
+		biome = map_id
 	else:
-		biome = "Sand"
+		# No pick (direct launch / headless tests): keep the old random roll.
+		var roll := randi() % 100
+		if roll < 40:
+			biome = "Grass"
+		elif roll < 65:
+			biome = "Dungeon"
+		elif roll < 85:
+			biome = "Snow"
+		else:
+			biome = "Sand"
 	weapons[DB.HEROES[hero_id]["weapon"]] = 1 + meta_rank("mastery")  # Mastery shop upgrade
 	_recalc_rerolls()
 	recalc_stats()
 	gold_changed.emit()
 	kills_changed.emit()
 	xp_changed.emit(xp, xp_needed)
+
+
+## The map the current run uses: the explicit pick when there is one, else the
+## biome that was rolled for the run (direct launches / headless tests).
+func current_map_id() -> String:
+	if map_id != "" and DB.MAPS.has(map_id):
+		return map_id
+	return biome
+
+
+## Picks the map for the next run. Unknown ids are ignored.
+func select_map(id: String) -> void:
+	if DB.MAPS.has(id):
+		map_id = id
+		biome = id
 
 
 func _recalc_rerolls() -> void:

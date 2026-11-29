@@ -147,6 +147,48 @@ const HEROES := {
 }
 
 # ---------------------------------------------------------------------------
+# Maps — the arenas a run can take place in. `tiles` is the floor tilesheet
+# and `preview` the thumbnail shown on the map-select screen. Map ids double
+# as biome ids for the legacy ground tiles (Grass/Dungeon/Snow/Sand).
+# ---------------------------------------------------------------------------
+const MAPS := {
+	"Grass": {
+		"name": "Grasslands",
+		"desc": "Rolling green meadows. Open ground and gentle tides of foes.",
+		"tiles": SPRITES_DIR + "/Tiles/Tiles_Grass_16px.png",
+		"preview": SPRITES_DIR + "/Maps/preview_Grass.png",
+	},
+	"Dungeon": {
+		"name": "Sunken Dungeon",
+		"desc": "Cold flagstones under torchlight. Tight, grim and echoing.",
+		"tiles": SPRITES_DIR + "/Tiles/Tiles_Dungeon_16px.png",
+		"preview": SPRITES_DIR + "/Maps/preview_Dungeon.png",
+	},
+	"Snow": {
+		"name": "Frozen Wastes",
+		"desc": "A white silence that hides everything but the cold.",
+		"tiles": SPRITES_DIR + "/Tiles/Tiles_Snow_16px.png",
+		"preview": SPRITES_DIR + "/Maps/preview_Snow.png",
+	},
+	"Sand": {
+		"name": "Scorched Sands",
+		"desc": "Dunes under a burning sun. No shade, no rest.",
+		"tiles": SPRITES_DIR + "/Tiles/Tiles_Sand_16px.png",
+		"preview": SPRITES_DIR + "/Maps/preview_Sand.png",
+	},
+	"CrystalCaves": {
+		"name": "Crystal Caves",
+		"desc": "Glowing crystal clusters light a deep, violet cavern.",
+		"tiles": SPRITES_DIR + "/Tiles/caverns_starter_16x16.png",
+		"preview": SPRITES_DIR + "/Maps/preview_CrystalCaves.png",
+	},
+}
+
+## Display order of the map-select screen.
+const MAP_ORDER := ["Grass", "Dungeon", "Snow", "Sand", "CrystalCaves"]
+
+
+# ---------------------------------------------------------------------------
 # Enemies — 34 types, absolute stats. hp/dmg scale with run time in the spawner.
 # ---------------------------------------------------------------------------
 const ENEMIES := {
@@ -513,6 +555,11 @@ static func boss_sheet_path(id: String) -> String:
 
 static func hero_sheet_path(id: String) -> String:
 	return HEROES[id]["file"]
+
+
+## Index of a map id in MAP_ORDER (-1 when the id is unknown).
+static func map_index(map_id: String) -> int:
+	return MAP_ORDER.find(map_id)
 
 
 static func weapon_icon_index(id: String) -> int:

@@ -26,6 +26,13 @@ const STRINGS := {
 	"hero.bonus.Ranger": "+10% Move Speed",
 	"hero.bonus.Cleric": "+0.3 HP/s Regen",
 
+	# --- Map select ---
+	"map.title": "CHOOSE YOUR GROUND",
+	"map.subtitle": "— where will tonight's blood be spilled? —",
+	"map.start": "START RUN",
+	"map.back": "BACK",
+	"map.hero_fmt": "Hero: %s",
+
 	# --- HUD ---
 	"hud.lv_fmt": "LV %d",
 	"hud.gold_fmt": "GOLD %d",

@@ -76,7 +76,7 @@ func _ready() -> void:
 	world.add_child(player)
 	G.player = player
 
-	ground.setup(G.biome, player)
+	ground.setup(G.current_map_id(), player)
 
 	camera = PlayerCamera.new()
 	camera.name = "Camera"
