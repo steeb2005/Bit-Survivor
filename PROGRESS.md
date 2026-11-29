@@ -128,6 +128,21 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ## Changelog
 
+### 2026-11-29 — Enemy movement slowed to Vampire Survivors-style pacing
+
+**Root cause**: base enemy speeds in `DB.ENEMIES` (34–112 px/s) plus a
+difficulty speed multiplier growing to 1.32× made enemies close the gap too
+quickly, leaving the player little breathing room.
+
+**Changes**
+- Scaled every enemy/boss base `spd` down by ~30% (×0.7): bats now ~52 px/s,
+  crows ~78 px/s, golems ~22–32 px/s.
+- Flattened the difficulty speed curve: `minf(1.2, 1.0 + 0.008 * minute)`
+  instead of `minf(1.32, 1.0 + 0.012 * minute)`, so late-game speed pressure
+  builds more gradually and caps lower.
+
+**Verification**: smoke test still prints `SMOKE_OK`, exit 0.
+
 ### 2026-11-29 — Weapon level mechanics actually fire (bug fix)
 
 **Root causes**

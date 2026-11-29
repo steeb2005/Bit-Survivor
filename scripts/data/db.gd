@@ -150,52 +150,52 @@ const HEROES := {
 # Enemies — 34 types, absolute stats. hp/dmg scale with run time in the spawner.
 # ---------------------------------------------------------------------------
 const ENEMIES := {
-	"Bat": {"hp": 8.0, "spd": 75.0, "dmg": 5.0, "xp": 1},
-	"Rat": {"hp": 5.0, "spd": 88.0, "dmg": 4.0, "xp": 1},
-	"Slime": {"hp": 12.0, "spd": 48.0, "dmg": 6.0, "xp": 1},
-	"Skull": {"hp": 8.0, "spd": 68.0, "dmg": 6.0, "xp": 1},
-	"Shroom": {"hp": 14.0, "spd": 42.0, "dmg": 7.0, "xp": 1},
-	"Bee": {"hp": 4.0, "spd": 100.0, "dmg": 4.0, "xp": 1},
-	"Wisp": {"hp": 5.0, "spd": 95.0, "dmg": 5.0, "xp": 1},
-	"Worm": {"hp": 6.0, "spd": 80.0, "dmg": 5.0, "xp": 1},
-	"Spider": {"hp": 6.0, "spd": 92.0, "dmg": 6.0, "xp": 1},
-	"Zombie": {"hp": 22.0, "spd": 58.0, "dmg": 9.0, "xp": 2},
-	"Skeleton": {"hp": 20.0, "spd": 66.0, "dmg": 8.0, "xp": 2},
-	"Goblin": {"hp": 18.0, "spd": 78.0, "dmg": 9.0, "xp": 2},
-	"Ghost": {"hp": 20.0, "spd": 60.0, "dmg": 10.0, "xp": 3, "alpha": 0.75},
-	"Imp": {"hp": 10.0, "spd": 108.0, "dmg": 7.0, "xp": 2},
-	"Crow": {"hp": 8.0, "spd": 112.0, "dmg": 6.0, "xp": 2},
-	"Eyeball": {"hp": 10.0, "spd": 96.0, "dmg": 8.0, "xp": 2},
-	"Flame_Skull": {"hp": 12.0, "spd": 90.0, "dmg": 11.0, "xp": 3},
-	"Jellyfish": {"hp": 11.0, "spd": 86.0, "dmg": 8.0, "xp": 2},
-	"Crab": {"hp": 12.0, "spd": 52.0, "dmg": 8.0, "xp": 2},
-	"Jelly_Cube": {"hp": 16.0, "spd": 40.0, "dmg": 8.0, "xp": 2},
-	"Candle": {"hp": 10.0, "spd": 58.0, "dmg": 7.0, "xp": 2},
-	"Snowman": {"hp": 15.0, "spd": 46.0, "dmg": 9.0, "xp": 2},
-	"Pumpkin": {"hp": 14.0, "spd": 50.0, "dmg": 9.0, "xp": 2},
-	"Snake": {"hp": 20.0, "spd": 74.0, "dmg": 9.0, "xp": 3},
-	"Cultist": {"hp": 26.0, "spd": 62.0, "dmg": 11.0, "xp": 3},
-	"Grimoire": {"hp": 28.0, "spd": 55.0, "dmg": 10.0, "xp": 3},
-	"Toad": {"hp": 40.0, "spd": 48.0, "dmg": 12.0, "xp": 4},
-	"Cactus": {"hp": 44.0, "spd": 36.0, "dmg": 12.0, "xp": 4},
-	"Mimic": {"hp": 35.0, "spd": 70.0, "dmg": 13.0, "xp": 4},
-	"Biter_Plant": {"hp": 48.0, "spd": 34.0, "dmg": 13.0, "xp": 4},
-	"Mummy": {"hp": 70.0, "spd": 40.0, "dmg": 14.0, "xp": 6},
-	"Beetle": {"hp": 84.0, "spd": 44.0, "dmg": 13.0, "xp": 6},
-	"Crystal_Golem": {"hp": 112.0, "spd": 32.0, "dmg": 18.0, "xp": 8},
-	"Magma_Slime": {"hp": 98.0, "spd": 46.0, "dmg": 16.0, "xp": 8},
+	"Bat": {"hp": 8.0, "spd": 52.5, "dmg": 5.0, "xp": 1},
+	"Rat": {"hp": 5.0, "spd": 61.6, "dmg": 4.0, "xp": 1},
+	"Slime": {"hp": 12.0, "spd": 33.6, "dmg": 6.0, "xp": 1},
+	"Skull": {"hp": 8.0, "spd": 47.6, "dmg": 6.0, "xp": 1},
+	"Shroom": {"hp": 14.0, "spd": 29.4, "dmg": 7.0, "xp": 1},
+	"Bee": {"hp": 4.0, "spd": 70.0, "dmg": 4.0, "xp": 1},
+	"Wisp": {"hp": 5.0, "spd": 66.5, "dmg": 5.0, "xp": 1},
+	"Worm": {"hp": 6.0, "spd": 56.0, "dmg": 5.0, "xp": 1},
+	"Spider": {"hp": 6.0, "spd": 64.4, "dmg": 6.0, "xp": 1},
+	"Zombie": {"hp": 22.0, "spd": 40.6, "dmg": 9.0, "xp": 2},
+	"Skeleton": {"hp": 20.0, "spd": 46.2, "dmg": 8.0, "xp": 2},
+	"Goblin": {"hp": 18.0, "spd": 54.6, "dmg": 9.0, "xp": 2},
+	"Ghost": {"hp": 20.0, "spd": 42.0, "dmg": 10.0, "xp": 3, "alpha": 0.75},
+	"Imp": {"hp": 10.0, "spd": 75.6, "dmg": 7.0, "xp": 2},
+	"Crow": {"hp": 8.0, "spd": 78.4, "dmg": 6.0, "xp": 2},
+	"Eyeball": {"hp": 10.0, "spd": 67.2, "dmg": 8.0, "xp": 2},
+	"Flame_Skull": {"hp": 12.0, "spd": 63.0, "dmg": 11.0, "xp": 3},
+	"Jellyfish": {"hp": 11.0, "spd": 60.2, "dmg": 8.0, "xp": 2},
+	"Crab": {"hp": 12.0, "spd": 36.4, "dmg": 8.0, "xp": 2},
+	"Jelly_Cube": {"hp": 16.0, "spd": 28.0, "dmg": 8.0, "xp": 2},
+	"Candle": {"hp": 10.0, "spd": 40.6, "dmg": 7.0, "xp": 2},
+	"Snowman": {"hp": 15.0, "spd": 32.2, "dmg": 9.0, "xp": 2},
+	"Pumpkin": {"hp": 14.0, "spd": 35.0, "dmg": 9.0, "xp": 2},
+	"Snake": {"hp": 20.0, "spd": 51.8, "dmg": 9.0, "xp": 3},
+	"Cultist": {"hp": 26.0, "spd": 43.4, "dmg": 11.0, "xp": 3},
+	"Grimoire": {"hp": 28.0, "spd": 38.5, "dmg": 10.0, "xp": 3},
+	"Toad": {"hp": 40.0, "spd": 33.6, "dmg": 12.0, "xp": 4},
+	"Cactus": {"hp": 44.0, "spd": 25.2, "dmg": 12.0, "xp": 4},
+	"Mimic": {"hp": 35.0, "spd": 49.0, "dmg": 13.0, "xp": 4},
+	"Biter_Plant": {"hp": 48.0, "spd": 23.8, "dmg": 13.0, "xp": 4},
+	"Mummy": {"hp": 70.0, "spd": 28.0, "dmg": 14.0, "xp": 6},
+	"Beetle": {"hp": 84.0, "spd": 30.8, "dmg": 13.0, "xp": 6},
+	"Crystal_Golem": {"hp": 112.0, "spd": 22.4, "dmg": 18.0, "xp": 8},
+	"Magma_Slime": {"hp": 98.0, "spd": 32.2, "dmg": 16.0, "xp": 8},
 }
 
 # ---------------------------------------------------------------------------
 # Bosses — spawn times in BOSS_SCHEDULE. "final": killing it wins the run.
 # ---------------------------------------------------------------------------
 const BOSSES := {
-	"Slime_King": {"hp": 900.0, "spd": 46.0, "dmg": 14.0, "xp": 60, "scale": 1.6, "r": 12.0, "title": "SLIME KING", "enrage": 120.0},
-	"Treant": {"hp": 1700.0, "spd": 40.0, "dmg": 18.0, "xp": 80, "scale": 1.7, "r": 13.0, "title": "ANCIENT TREANT", "enrage": 115.0},
-	"Stone_Golem": {"hp": 2800.0, "spd": 34.0, "dmg": 22.0, "xp": 100, "scale": 1.8, "r": 14.0, "title": "STONE GOLEM", "enrage": 110.0},
-	"Demon_Lord": {"hp": 4800.0, "spd": 52.0, "dmg": 26.0, "xp": 130, "scale": 1.8, "r": 14.0, "title": "DEMON LORD", "enrage": 100.0},
-	"Reaper": {"hp": 3200.0, "spd": 96.0, "dmg": 30.0, "xp": 120, "scale": 1.5, "r": 12.0, "title": "THE REAPER", "enrage": 75.0},
-	"Vampire_Lord": {"hp": 9000.0, "spd": 60.0, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "VAMPIRE LORD", "final": true, "enrage": 95.0},
+	"Slime_King": {"hp": 900.0, "spd": 32.2, "dmg": 14.0, "xp": 60, "scale": 1.6, "r": 12.0, "title": "SLIME KING", "enrage": 120.0},
+	"Treant": {"hp": 1700.0, "spd": 28.0, "dmg": 18.0, "xp": 80, "scale": 1.7, "r": 13.0, "title": "ANCIENT TREANT", "enrage": 115.0},
+	"Stone_Golem": {"hp": 2800.0, "spd": 23.8, "dmg": 22.0, "xp": 100, "scale": 1.8, "r": 14.0, "title": "STONE GOLEM", "enrage": 110.0},
+	"Demon_Lord": {"hp": 4800.0, "spd": 36.4, "dmg": 26.0, "xp": 130, "scale": 1.8, "r": 14.0, "title": "DEMON LORD", "enrage": 100.0},
+	"Reaper": {"hp": 3200.0, "spd": 67.2, "dmg": 30.0, "xp": 120, "scale": 1.5, "r": 12.0, "title": "THE REAPER", "enrage": 75.0},
+	"Vampire_Lord": {"hp": 9000.0, "spd": 42.0, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "VAMPIRE LORD", "final": true, "enrage": 95.0},
 }
 
 const BOSS_SCHEDULE := [
@@ -666,7 +666,7 @@ static func split_gems(xp: int) -> Array:
 static func difficulty(minute: float) -> Dictionary:
 	var hp := 1.0 + 0.5 * minute + maxf(0.0, (minute - 10.0)) * 0.55
 	var dmg := 1.0 + 0.06 * minute
-	var spd := minf(1.32, 1.0 + 0.012 * minute)
+	var spd := minf(1.2, 1.0 + 0.008 * minute)
 	return {"hp": hp, "dmg": dmg, "spd": spd}
 
 
