@@ -468,10 +468,16 @@ func _run_smoketest() -> void:
 		var target: Node2D = main.grid.nearest(main.player.global_position, 640.0)
 		var target_ok := target == boss
 		# End-to-end: the player's own weapons have to land damage on the boss.
+		# The clock pickup collected above starts a 5s freeze, and weapons
+		# don't fire while the world is frozen — clear it so this check
+		# measures weapon damage, not the freeze timer.
+		main.clear_freeze()
 		var hp_before := boss.hp
 		var start_phys := Engine.get_physics_frames()
 		var wait_guard := 0
-		while Engine.get_physics_frames() - start_phys < 60 and wait_guard < 20000:
+		# Wait until the boss actually takes damage (condition-based: weapon
+		# cooldowns are frame-rate dependent, so a fixed frame count is flaky).
+		while boss.hp >= hp_before and Engine.get_physics_frames() - start_phys < 600 and wait_guard < 20000:
 			wait_guard += 1
 			await get_tree().process_frame
 			if pending_levels > 0:

@@ -9,7 +9,7 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Assets | Survivors Starter Kit v1.0 (`assets/sprites/`) |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-11-28 — renamed to Pixel Slop; balance pass; export presets; meta shop; new events & secret pickups; localization-ready strings |
+| Last updated | 2026-11-29 — icon fix (dedicated 16×16 PNGs), whip-crack sheet; smoke-test flake fixed |
 
 ---
 
@@ -124,6 +124,43 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-11-29 — Dedicated item icons, whip-crack sheet, smoke-test flake fixed
+
+**Item icons (bug fix)**
+- `DB.passive_icon_index()` returned 0–9 (row 0 = weapon art) instead of 10–19
+  (row 1 = passive art), so every passive drew the weapon icon from the same
+  column. It now offsets by the weapon row length.
+- Added explicit id → file maps (`DB.WEAPON_ICON_FILES` / `DB.PASSIVE_ICON_FILES`)
+  pointing at dedicated 16×16 PNGs in `assets/sprites/Weapons/Icons/`, plus
+  `SpriteLib.icon_texture()` / `weapon_icon()` / `passive_icon()` helpers.
+- HUD, level-up menu, shop and title screen now render the dedicated PNGs with
+  `TEXTURE_FILTER_NEAREST`. All 20 icons verified pixel-identical to their
+  `Icons_All_16px.png` atlas cell.
+
+**Whip visual**
+- Replaced the whip projectile art with a whip-crack sheet (768×40, 8×96×40);
+  `PROJ_SHEETS["whip"]` now runs at 30 fps (267 ms total).
+- `Fx.play_strip()` gained a `pivot_offset` parameter so the whip can be
+  anchored at the player: handle sits on the body and the arc sweeps outward
+  symmetrically (offset ±43, −2).
+
+**Smoke-test flake (real bug, unrelated to the art work)**
+- The boss-damage check in `--smoketest` was flaky (~50% failure). Root cause:
+  the `clock` pickup collected in the pickups phase calls `freeze_all(5.0)`, and
+  `Weapon._physics_process` returns early while frozen — so no weapon fired and
+  the check reported `weapon_dmg=false` → `[smoke] FAIL` → **exit 1**.
+- Fix: `Main.clear_freeze()` added; the smoke test clears the freeze before
+  measuring weapon damage, and the wait is now condition-based (waits for the
+  boss HP to actually drop) instead of a fixed 60-physics-frame count, which
+  was also frame-rate dependent.
+- **Verified: 8/8 consecutive `--smoketest` runs print `SMOKE_OK` and exit 0.**
+  `--uishot` still writes all 7 PNGs to `%TEMP%\ui_shots` and exits 0.
+
+> Note: Godot still prints `ObjectDB instances were leaked` / `resources still
+> in use` warnings at exit in headless runs. These are pre-existing (present
+> before this session), do not affect the exit code, and are not caused by the
+> icon or whip changes.
 
 ### 2026-11-28 — Rename, balance pass, meta shop, events, localization
 

@@ -350,6 +350,13 @@ func freeze_all(dur: float) -> void:
 	Sfx.play("freeze", -2.0)
 
 
+## End the time stop early. Used by the smoke test: the clock pickup's
+## 5s freeze suppresses weapon fire, which would otherwise make the
+## "weapons damage the boss" check depend on how long ago it was picked up.
+func clear_freeze() -> void:
+	frozen_until = 0.0
+
+
 func is_frozen() -> bool:
 	return G.run_time < frozen_until
 
