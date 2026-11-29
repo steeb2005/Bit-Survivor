@@ -485,6 +485,10 @@ func apply_choice(c: Dictionary) -> String:
 			var id: String = c["id"]
 			G.weapons[id] = int(G.weapons[id]) + 1
 			if weapon_nodes.has(id):
+				# Keep the node's level in sync with the run state before
+				# refreshing, so the new stats (and any level-only mechanic
+				# flag) are computed for the level we just reached.
+				weapon_nodes[id].lvl = int(G.weapons[id])
 				weapon_nodes[id].refresh()
 			text = L.f("toast.weapon_lv_fmt", [DB.WEAPONS[id]["name"], G.weapons[id]])
 		"evo":

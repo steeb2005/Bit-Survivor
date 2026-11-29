@@ -224,7 +224,9 @@ boss music crossfade.
 **Per-level scaling (every weapon):** damage **+18%/lvl**, cooldown **−5%/lvl**,
 area **+6%/lvl**. At level 8: ×2.26 damage, ×0.65 cooldown, ×1.42 area.
 On top of that, each weapon has fixed level milestones (count/pierce are
-**added**, duration **added**, everything else **multiplies**).
+**added**, duration **added**, everything else **multiplies**). A milestone can
+also unlock a **behaviour flag** (a new mechanic rather than a number) — those
+are bolded below and are spelled out on the level-up card.
 
 **Evolutions:** at weapon level 8 **+ owning the linked passive** (any rank),
 the next level-up can offer the evolution (high weight). Evolving applies the
@@ -232,16 +234,16 @@ the next level-up can offer the evolution (high weight). Evolving applies the
 
 | # | Weapon | Behavior | Dmg | CD | Base extras | Level milestones |
 |---:|---|---|---:|---:|---|---|
-| 1 | **Knife** | Fires at nearest foe | 8 | 0.85 | speed 520, pierce 1, life 1.1s, kb 40 | L3 +1 count · L5 +1 count · L7 +2 count |
-| 2 | **Axe** | Lobbed arc | 24 | 1.60 | speed 420, pierce 3, life 2.2s, kb 130 | L3 +1 count · L6 +1 count · L8 area ×1.4 |
-| 3 | **Lightning** | Random strikes on-screen | 34 | 2.00 | area 1.0, kb 100 | L4 +1 count · L6 +1 count · L8 +2 count |
-| 4 | **Whip** | Melee slash beside you | 13 | 1.15 | area 1.0, kb 160 | L2 +1 count (both sides) · L5 area ×1.3 · L7 area ×1.3 |
-| 5 | **Holy Water** | Lobbed flask → burning pool | 8 / tick | 2.60 | area 1.0, pool 3.5s, tick 0.4s, kb 0 | L3 +1 count · L5 +1.5s duration · L7 area ×1.35 |
-| 6 | **Boomerang** | Out and back, re-hits | 13 | 1.50 | speed 460, pierce 99, life 3.0s, re-hit 0.45s | L3 +1 count · L5 +1 count · L8 +2 count |
-| 7 | **Sacred Orb** | Permanent orbiting orbs | 11 / contact | — | 2 orbs, orbit r 56, spin 2.4, re-hit 0.55s | L2/L4/L6/L8 each +1 orb (→ 6 total) |
-| 8 | **Magic Bolt** | Homing bolts | 12 | 1.10 | 2 bolts, speed 330, pierce 1, life 2.2s | L2 +1 count · L4 +1 count · L6 +1 pierce · L8 +1 count |
-| 9 | **Aura** | Damaging field around you | 6.5 / tick | — | radius 52, tick 0.55s | L2/L4/L8 area ×1.2 · L6 tick ×0.85 |
-| 10 | **Fireball** | Piercing flame bolt | 32 | 2.00 | speed 380, pierce 2, life 1.6s, kb 110 | L3 +1 count · L5 +1 pierce · L7 area ×1.3 |
+| 1 | **Knife** | Fires at nearest foe | 8 | 0.85 | speed 520, pierce 1, life 1.1s, kb 40 | L3 +1 count · L5 **ricochets off the arena edges** · L7 +2 count |
+| 2 | **Axe** | Lobbed arc | 24 | 1.60 | speed 420, pierce 3, life 2.2s, kb 130 | L3 +1 count · L5 **flies back to you after the apex** · L6 **explodes on impact (60px)** · L8 area ×1.4, +2 pierce |
+| 3 | **Lightning** | Random strikes on-screen | 34 | 2.00 | area 1.0, kb 100 | L4 **each bolt strikes twice** · L5 **chains to a 2nd nearby foe** · L6 +1 count · L8 +1 count |
+| 4 | **Whip** | Melee slash beside you | 13 | 1.15 | area 1.0, kb 160 | L2 area ×1.2 · L4 **strikes both sides at once** · L5 area ×1.3 · L6 **8% lifesteal** · L7 area ×1.3 |
+| 5 | **Holy Water** | Lobbed flask → burning pool | 8 / tick | 2.60 | area 1.0, pool 3.5s, tick 0.4s, kb 0 | L3 +1 count · L5 +1.5s duration · L6 **bursts on impact before the pool forms** · L7 area ×1.35 |
+| 6 | **Boomerang** | Out and back, re-hits | 13 | 1.50 | speed 460, pierce 99, life 3.0s, re-hit 0.45s | L3 +1 count · L5 +1 count · L6 **area ×1.3 + re-hit interval ×0.75** · L8 +1 count |
+| 7 | **Sacred Orb** | Permanent orbiting orbs | 11 / contact | — | 2 orbs, orbit r 56, spin 2.4, re-hit 0.55s | L2/L4/L6/L8 each +1 orb (→ 6 total) · L5 radius ×1.2 · L7 **orbs emit periodic nova pulses** |
+| 8 | **Magic Bolt** | Homing bolts | 12 | 1.10 | 2 bolts, speed 330, pierce 1, life 2.2s | L2 +1 count · L4 +1 count · L5 **splits into shards on the first hit** · L6 +1 pierce · L8 +1 count |
+| 9 | **Aura** | Damaging field around you | 6.5 / tick | — | radius 52, tick 0.55s | L2/L4/L8 area ×1.2 · L3 **pulses knock foes back** · L5 **slows foes inside to 70%** · L6 tick ×0.85 |
+| 10 | **Fireball** | Piercing flame bolt | 32 | 2.00 | speed 380, pierce 2, life 1.6s, kb 110 | L3 +1 count · L4 **leaves a burning trail behind it** · L5 +1 pierce · L6 **explodes on impact (60px)** · L7 area ×1.3 |
 
 ### Evolutions (level 8 + linked passive)
 
@@ -298,6 +300,11 @@ show bigger damage numbers.
 - If every slot is maxed, you get bonus picks instead: **Feast** (heal 40% max HP),
   **Treasure** (+25 gold), **Vitality** (+10 max HP, permanent for the run).
 - **Chests** (elites/bosses) instantly apply the first choice of a fresh roll.
+- **Upgrade cards name the mechanic.** A weapon upgrade card lists the
+  automatic per-level growth (damage / cooldown / area) plus the milestone at
+  the level being reached — e.g. picking a Whip at Lv3 reads *"Damage +18%,
+  cooldown -5%, area +6%, Strikes both sides at once"*. Behaviour milestones are
+  spelled out in words, never as a raw flag name.
 
 ---
 

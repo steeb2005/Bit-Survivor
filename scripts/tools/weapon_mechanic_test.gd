@@ -1,0 +1,522 @@
+extends RefCounted
+## Automated verification of every weapon's level-specific mechanic.
+##
+## Two layers are checked:
+##   1. Data      -- the level flag reaches `DB.weapon_stats()` at the stated
+##                    level (and not one level earlier), the live weapon node
+##                    reports the same level, and the level-up card names the
+##                    mechanic in words.
+##   2. Gameplay  -- the mechanic actually fires in a live run (the whip really
+##                    slashes both sides, lightning really chains, the axe
+##                    really explodes, ...).
+##
+## Run standalone with:  godot --headless --path . -- --weapontest
+## The headless smoke test runs this too, so a regression fails the smoke test.
+
+## weapon id -> list of {lvl, flag, value, phrase}
+## `flag` is empty for level bonuses that are plain stat milestones instead of
+## behaviour flags (Boomerang Lv6 area/interval).
+const MECHANICS := {
+	"whip": [
+		{"lvl": 4, "flag": "both_sides", "value": 1.0, "phrase": "Strikes both sides at once"},
+		{"lvl": 6, "flag": "lifesteal", "value": 0.08, "phrase": "Heals you for a share of damage dealt"},
+	],
+	"lightning": [
+		{"lvl": 4, "flag": "double_strike", "value": 1.0, "phrase": "Each bolt strikes twice"},
+		{"lvl": 5, "flag": "chain", "value": 1.0, "phrase": "Chains to a 2nd nearby foe"},
+	],
+	"aura": [
+		{"lvl": 3, "flag": "pulse_kb", "value": 1.0, "phrase": "Pulses knock foes back"},
+		{"lvl": 5, "flag": "slow", "value": 0.7, "phrase": "Slows foes inside"},
+	],
+	"orbit": [
+		{"lvl": 7, "flag": "nova", "value": 1.0, "phrase": "Orbs emit periodic nova pulses"},
+	],
+	"knife": [
+		{"lvl": 5, "flag": "ricochet", "value": 1.0, "phrase": "Ricochets off the arena edges"},
+	],
+	"axe": [
+		{"lvl": 5, "flag": "lob_return", "value": 1.0, "phrase": "Flies back to you after the apex"},
+		{"lvl": 6, "flag": "aoe", "value": 60.0, "phrase": "Explodes on impact"},
+	],
+	"holy_water": [
+		{"lvl": 6, "flag": "splash_ignite", "value": 1.0, "phrase": "Bursts on impact before the pool forms"},
+	],
+	"boomerang": [
+		{"lvl": 6, "flag": "", "value": 0.0, "phrase": "Re-hit interval"},
+	],
+	"bolt": [
+		{"lvl": 5, "flag": "split", "value": 1.0, "phrase": "Splits into shards on the first hit"},
+	],
+	"fireball": [
+		{"lvl": 4, "flag": "trail", "value": 1.0, "phrase": "Leaves a burning trail behind it"},
+		{"lvl": 6, "flag": "aoe", "value": 60.0, "phrase": "Explodes on impact"},
+	],
+}
+
+var main: Node = null
+var failures: PackedStringArray = PackedStringArray()
+var checks := 0
+
+
+## Run every check. Returns true when nothing failed.
+func run(p_main: Node) -> bool:
+	main = p_main
+	failures.clear()
+	checks = 0
+	var saved_levels: Dictionary = G.weapons.duplicate()
+	var god := bool(main.player.invulnerable_god)
+	main.player.invulnerable_god = true
+	main.clear_freeze()
+
+	_check_data_layer()
+	await _check_real_levelup_path()
+	await _check_gameplay_layer()
+
+	# Restore the run state so the caller keeps whatever it had.
+	for id in saved_levels:
+		G.weapons[id] = saved_levels[id]
+		if main.weapon_nodes.has(id):
+			main.weapon_nodes[id].refresh()
+	main.player.invulnerable_god = god
+	await _clear_field()
+
+	if failures.is_empty():
+		print("[wtest] WEAPON_OK (%d checks)" % checks)
+		return true
+	printerr("[wtest] FAILURES (%d/%d checks failed):" % [failures.size(), checks])
+	for f in failures:
+		printerr("[wtest]   - ", f)
+	return false
+
+
+# ---------------------------------------------------------------------------
+# Layer 1: data (stats + level-up card)
+# ---------------------------------------------------------------------------
+func _check_data_layer() -> void:
+	for id in MECHANICS:
+		for m in MECHANICS[id]:
+			var lvl := int(m["lvl"])
+			var flag := str(m["flag"])
+			var value := float(m["value"])
+			var phrase := str(m["phrase"])
+
+			# The flag has to be live at the stated level ...
+			var at: Dictionary = DB.weapon_stats(id, lvl, false)
+			if flag != "":
+				var got := float(at.get(flag, 0.0))
+				_check(got > 0.0, "%s Lv%d: stats must expose the '%s' flag (got %s)" % [id, lvl, flag, str(got)])
+				if value > 0.0:
+					_check(is_equal_approx(got, value),
+							"%s Lv%d: '%s' must be %s (got %s)" % [id, lvl, flag, str(value), str(got)])
+				# ... and not one level earlier.
+				var before: Dictionary = DB.weapon_stats(id, lvl - 1, false)
+				_check(float(before.get(flag, 0.0)) <= 0.0,
+						"%s Lv%d: '%s' must not be live at Lv%d" % [id, lvl, flag, lvl - 1])
+
+			# The level-up card has to name the mechanic.
+			var card := DB.weapon_upgrade_desc(id, lvl - 1)
+			print("[wtest] card %s Lv%d: %s" % [id, lvl, card])
+			_check(card.contains(phrase),
+					"%s Lv%d: card must name the mechanic '%s' (got '%s')" % [id, lvl, phrase, card])
+
+			# The live weapon node has to report the same level and stats.
+			var w := _set_level(id, lvl)
+			if w != null:
+				_check(w.lvl == lvl, "%s: live node level must be %d (got %d)" % [id, lvl, w.lvl])
+				if flag != "":
+					_check(float(w.stats.get(flag, 0.0)) > 0.0,
+							"%s Lv%d: live node stats must expose '%s'" % [id, lvl, flag])
+
+	# Boomerang Lv6 is a stat milestone (wider arc + faster re-hit), not a flag.
+	var b6: Dictionary = DB.weapon_stats("boomerang", 6, false)
+	var b5: Dictionary = DB.weapon_stats("boomerang", 5, false)
+	_check(float(b6["area"]) > float(b5["area"]), "boomerang Lv6 must widen its arc")
+	_check(float(b6["interval"]) < float(b5["interval"]), "boomerang Lv6 must re-hit faster")
+
+
+# ---------------------------------------------------------------------------
+# Layer 1b: the production level-up path
+# ---------------------------------------------------------------------------
+## The level-up menu hands Main a "weapon" choice; Main has to push the new
+## level into the live weapon node and the card has to name the mechanic.
+func _check_real_levelup_path() -> void:
+	G.weapons["whip"] = 3
+	var w := _set_level("whip", 3)
+	if w == null:
+		_check(false, "whip: weapon node missing")
+		return
+	# The card that is on screen for this upgrade.
+	var card := G.choice_desc({"kind": "weapon", "id": "whip"})
+	print("[wtest] card whip Lv4: ", card)
+	_check(card.contains("Strikes both sides at once"),
+			"the level-up card must name the Lv4 whip mechanic (got '%s')" % card)
+	# Picking the card must really level the weapon up.
+	main.apply_choice({"kind": "weapon", "id": "whip"})
+	_check(w.lvl == 4, "picking the Lv4 card must set the weapon to Lv4 (got %d)" % w.lvl)
+	_check(w.stats.has("both_sides"), "picking the Lv4 card must grant the both_sides flag")
+
+
+# ---------------------------------------------------------------------------
+# Layer 2: gameplay (the mechanic really fires)
+# ---------------------------------------------------------------------------
+func _check_gameplay_layer() -> void:
+	await _test_whip_both_sides()
+	await _test_whip_lifesteal()
+	await _test_lightning_double_strike()
+	await _test_lightning_chain()
+	await _test_aura_pulse()
+	await _test_aura_slow()
+	await _test_orb_nova()
+	await _test_knife_ricochet()
+	await _test_axe_lob_return()
+	await _test_axe_aoe()
+	await _test_holy_water_splash()
+	await _test_boomerang_arc()
+	await _test_bolt_split()
+	await _test_fireball_trail()
+	await _test_fireball_aoe()
+
+
+## Whip Lv4 "Two-Way Lash": one shot must slash the aimed side AND the
+## opposite side.
+func _test_whip_both_sides() -> void:
+	await _clear_field()
+	var w := _set_level("whip", 4)
+	if w == null:
+		return
+	var p: Player = main.player
+	p.aim_dir = Vector2.RIGHT
+	# Diagnostic: show the stats the whip runs on and the sides it lashes.
+	var sides: Array = w.whip_sides()
+	print("[wtest] whip Lv4 stats=", w.stats, " sides=", sides)
+	_check(sides.size() == 2, "whip Lv4: must lash both sides (sides=%s)" % str(sides))
+	var w3 := _set_level("whip", 3)
+	if w3 != null:
+		_check(w3.whip_sides().size() == 1, "whip Lv3: must lash one side only")
+	_set_level("whip", 4)
+	var left := await _spawn_at("Slime", p.global_position + Vector2(-60.0, 0.0))
+	var right := await _spawn_at("Slime", p.global_position + Vector2(60.0, 0.0))
+	var hp_l := left.hp
+	var hp_r := right.hp
+	w._fire_whip()
+	_check(left.hp < hp_l, "whip Lv4: must slash the side opposite the aim")
+	_check(right.hp < hp_r, "whip Lv4: must slash the aimed side")
+
+
+## Whip Lv6 "Life Leech": the share of damage dealt is healed back.
+func _test_whip_lifesteal() -> void:
+	await _clear_field()
+	var w := _set_level("whip", 6)
+	if w == null:
+		return
+	var p: Player = main.player
+	p.aim_dir = Vector2.RIGHT
+	p.hp = maxf(1.0, p.max_hp - 30.0)
+	var hp_before := p.hp
+	var e := await _spawn_at("Toad", p.global_position + Vector2(60.0, 0.0))
+	w._fire_whip()
+	_check(p.hp > hp_before, "whip Lv6: must heal a share of the damage dealt")
+	if e != null:
+		_check(e.hp < e.max_hp, "whip Lv6: must still deal damage")
+
+
+## Lightning Lv4: every bolt strikes twice.
+func _test_lightning_double_strike() -> void:
+	await _clear_field()
+	var w := _set_level("lightning", 4)
+	if w == null:
+		return
+	var e := await _spawn_at("Toad", main.player.global_position + Vector2(30.0, 0.0))
+	var hp_before := e.hp
+	w._fire_lightning()
+	var dealt := hp_before - e.hp
+	var one := float(w.stats["damage"])
+	_check(dealt > one * 1.5, "lightning Lv4: must strike twice (dealt %s, one strike %s)" % [str(dealt), str(one)])
+
+
+## Lightning Lv5: each bolt arcs to a second nearby foe.
+func _test_lightning_chain() -> void:
+	await _clear_field()
+	var w := _set_level("lightning", 5)
+	if w == null:
+		return
+	var p: Vector2 = main.player.global_position
+	var a := await _spawn_at("Toad", p + Vector2(-25.0, 0.0))
+	var b := await _spawn_at("Toad", p + Vector2(25.0, 0.0))
+	var hp_a := a.hp
+	var hp_b := b.hp
+	w._fire_lightning()
+	_check(a.hp < hp_a or b.hp < hp_b, "lightning Lv5: must chain to a second foe")
+
+
+## Aura Lv3 "Holy Pulse": the pulse shoves nearby foes away.
+func _test_aura_pulse() -> void:
+	await _clear_field()
+	var w := _set_level("aura", 3)
+	if w == null:
+		return
+	var e := await _spawn_at("Slime", main.player.global_position + Vector2(40.0, 0.0))
+	w._aura_pulse_t = 0.0
+	w._aura_tick(0.1)
+	var kb = e.get("_kb")
+	_check(kb is Vector2 and (kb as Vector2).length() > 0.0,
+			"aura Lv3: Holy Pulse must knock foes back")
+
+
+## Aura Lv5 "Holy Ground": foes inside the field are slowed.
+func _test_aura_slow() -> void:
+	await _clear_field()
+	var w := _set_level("aura", 5)
+	if w == null:
+		return
+	var e := await _spawn_at("Slime", main.player.global_position + Vector2(30.0, 0.0))
+	# Force the field's damage tick to run now -- that is the tick that also
+	# applies the slow.
+	w._aura_t = 0.0
+	w._aura_tick(0.1)
+	var slow := float(e.get("_slow_mult"))
+	_check(slow < 1.0, "aura Lv5: must slow foes inside the field (speed %s)" % str(slow))
+
+
+## Sacred Orb Lv7: the orbs emit a nova pulse.
+func _test_orb_nova() -> void:
+	await _clear_field()
+	var w := _set_level("orbit", 7)
+	if w == null:
+		return
+	await _physics(2)
+	if w._orbs.is_empty():
+		_check(false, "sacred orb Lv7: no orbs were built")
+		return
+	var orb_pos: Vector2 = w.to_global(w._orbs[0].position)
+	var e := await _spawn_at("Toad", orb_pos)
+	w._orb_rehit.clear()
+	var hp_before := e.hp
+	w._orb_nova_burst()
+	_check(e.hp < hp_before, "sacred orb Lv7: the nova pulse must damage nearby foes")
+
+
+## Knife Lv5: blades bounce off the arena edges instead of expiring.
+func _test_knife_ricochet() -> void:
+	await _clear_field()
+	var w := _set_level("knife", 5)
+	if w == null:
+		return
+	w._fire_knives()
+	var p := _newest_projectile()
+	if p == null:
+		_check(false, "knife Lv5: no projectile was fired")
+		return
+	_check(p.ricochet, "knife Lv5: projectiles must carry the ricochet flag")
+	p.position = Vector2(-main.VIEW_HALF.x - 8.0, 0.0)
+	p.vel = Vector2(-200.0, 0.0)
+	p._bounce_edges()
+	_check(p.vel.x > 0.0, "knife Lv5: a blade hitting the edge must bounce back inside")
+
+
+## Axe Lv5 "Boomerang Return": the axe steers back to the player.
+func _test_axe_lob_return() -> void:
+	await _clear_field()
+	var w := _set_level("axe", 5)
+	if w == null:
+		return
+	w._fire_axes()
+	var p := _newest_projectile()
+	if p == null:
+		_check(false, "axe Lv5: no projectile was fired")
+		return
+	_check(p.lob_return, "axe Lv5: projectiles must carry the lob_return flag")
+	p.global_position = main.player.global_position + Vector2(120.0, 0.0)
+	p.vel = Vector2(0.0, 100.0)
+	p._physics_process(0.1)
+	_check(p.vel.x < 0.0, "axe Lv5: the axe must steer back towards the player")
+
+
+## Axe Lv6 "Explosive Impact": the axe bursts for 60px of AoE.
+func _test_axe_aoe() -> void:
+	await _clear_field()
+	var w := _set_level("axe", 6)
+	if w == null:
+		return
+	var hit := await _spawn_at("Toad", main.player.global_position)
+	var splash := await _spawn_at("Toad", main.player.global_position + Vector2(35.0, 0.0))
+	w._fire_axes()
+	var p := _newest_projectile()
+	if p == null:
+		_check(false, "axe Lv6: no projectile was fired")
+		return
+	_check(is_equal_approx(float(p.explode_radius), 60.0),
+			"axe Lv6: explosion radius must be 60px (got %s)" % str(p.explode_radius))
+	p.global_position = hit.global_position
+	var hp_hit := hit.hp
+	var hp_splash := splash.hp
+	p._check_hits()
+	_check(hit.hp < hp_hit, "axe Lv6: must damage the foe it hits")
+	_check(splash.hp < hp_splash, "axe Lv6: must damage nearby foes with the explosion")
+
+
+## Holy Water Lv6 "Splash Ignition": the flask scorches the landing spot
+## before the pool forms.
+func _test_holy_water_splash() -> void:
+	await _clear_field()
+	var w := _set_level("holy_water", 6)
+	if w == null:
+		return
+	var e := await _spawn_at("Toad", main.player.global_position + Vector2(40.0, 0.0))
+	var p: Projectile = main.acquire_proj()
+	main.projectiles.add_child(p)
+	p.setup_proj(main, "flask", e.global_position)
+	p.behavior = "flask"
+	p.weapon = w
+	var hp_before := e.hp
+	p._land_flask()
+	_check(e.hp < hp_before, "holy water Lv6: the flask must splash-ignite on landing")
+
+
+## Boomerang Lv6: wider arc, faster re-hit.
+func _test_boomerang_arc() -> void:
+	await _clear_field()
+	var w := _set_level("boomerang", 6)
+	if w == null:
+		return
+	w._fire_boomerangs()
+	var p := _newest_projectile()
+	if p == null:
+		_check(false, "boomerang Lv6: no projectile was fired")
+		return
+	_check(is_equal_approx(float(p.rehit), float(w.stats["interval"])),
+			"boomerang Lv6: the projectile must use the level's re-hit interval")
+	_check(float(w.stats["area"]) > 1.0, "boomerang Lv6: the arc must be wider")
+
+
+## Magic Bolt Lv5: the bolt breaks into two seeking shards on the first hit.
+func _test_bolt_split() -> void:
+	await _clear_field()
+	var w := _set_level("bolt", 5)
+	if w == null:
+		return
+	var e := await _spawn_at("Toad", main.player.global_position + Vector2(30.0, 0.0))
+	w._fire_bolts()
+	var p := _newest_projectile()
+	if p == null:
+		_check(false, "magic bolt Lv5: no projectile was fired")
+		return
+	p.global_position = e.global_position
+	p._check_hits()
+	var shards := 0
+	for c in main.projectiles.get_children():
+		var sp := c as Projectile
+		if sp != null and sp.behavior == "homing" and sp.scale.x < 0.9:
+			shards += 1
+	_check(shards >= 2, "magic bolt Lv5: must split into two shards (got %d)" % shards)
+
+
+## Fireball Lv4 "Burning Trail": the bolt leaves burning ground behind it.
+func _test_fireball_trail() -> void:
+	await _clear_field()
+	var w := _set_level("fireball", 4)
+	if w == null:
+		return
+	var pools_before := _count_pools()
+	w._fire_fireball()
+	var p := _newest_projectile()
+	if p == null:
+		_check(false, "fireball Lv4: no projectile was fired")
+		return
+	_check(p.trail, "fireball Lv4: projectiles must carry the trail flag")
+	p.vel = Vector2(300.0, 0.0)
+	for i in 6:
+		p._physics_process(0.05)
+	_check(_count_pools() > pools_before, "fireball Lv4: must leave a burning trail behind it")
+
+
+## Fireball Lv6 "Explosive Impact": the bolt bursts for 60px of AoE.
+func _test_fireball_aoe() -> void:
+	await _clear_field()
+	var w := _set_level("fireball", 6)
+	if w == null:
+		return
+	var hit := await _spawn_at("Toad", main.player.global_position)
+	var splash := await _spawn_at("Toad", main.player.global_position + Vector2(35.0, 0.0))
+	w._fire_fireball()
+	var p := _newest_projectile()
+	if p == null:
+		_check(false, "fireball Lv6: no projectile was fired")
+		return
+	_check(is_equal_approx(float(p.explode_radius), 60.0),
+			"fireball Lv6: explosion radius must be 60px (got %s)" % str(p.explode_radius))
+	p.global_position = hit.global_position
+	var hp_hit := hit.hp
+	var hp_splash := splash.hp
+	p._check_hits()
+	_check(hit.hp < hp_hit, "fireball Lv6: must damage the foe it hits")
+	_check(splash.hp < hp_splash, "fireball Lv6: must damage nearby foes with the explosion")
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+func _check(cond: bool, msg: String) -> bool:
+	checks += 1
+	if not cond:
+		failures.append(msg)
+	return cond
+
+
+## Point the run state at `lvl`, refresh the live weapon node and return it.
+func _set_level(id: String, lvl: int) -> Weapon:
+	G.weapons[id] = lvl
+	if not main.weapon_nodes.has(id):
+		main._add_weapon_node(id)
+	var w = main.weapon_nodes.get(id, null) as Weapon
+	if w == null:
+		return null
+	w.lvl = lvl
+	w.refresh()
+	return w
+
+
+## Spawn an enemy that cannot die during the test (so no XP drops and no
+## level-up menu pauses the tree mid-check), then let the spatial grid catch up.
+func _spawn_at(id: String, pos: Vector2) -> Enemy:
+	var e: Enemy = main.spawn_enemy(id, pos, false, 0.0)
+	e.global_position = pos
+	e.hp = 99999.0
+	e.max_hp = 99999.0
+	await _physics(2)
+	e.global_position = pos
+	await _physics(2)
+	return e
+
+
+## Remove every enemy and projectile so each gameplay check starts clean.
+func _clear_field() -> void:
+	for e in main.enemies.duplicate():
+		if is_instance_valid(e):
+			main.release_enemy(e)
+	main.enemies.clear()
+	for c in main.projectiles.get_children():
+		main.release_proj(c as Projectile)
+	await _physics(1)
+
+
+func _physics(frames: int) -> void:
+	for i in frames:
+		await main.get_tree().physics_frame
+
+
+## The projectile added to the pool most recently.
+func _newest_projectile() -> Projectile:
+	var kids: Array = main.projectiles.get_children()
+	if kids.is_empty():
+		return null
+	return kids[kids.size() - 1] as Projectile
+
+
+func _count_pools() -> int:
+	var n := 0
+	for c in main.world.get_children():
+		if c is GroundPool:
+			n += 1
+	return n

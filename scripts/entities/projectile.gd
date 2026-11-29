@@ -54,6 +54,14 @@ func setup_proj(p_main: Node, sheet_key: String, pos: Vector2) -> void:
 	scale = Vector2.ONE
 	modulate = Color(1, 1, 1)
 	z_index = 5
+	# Projectiles are pooled and reused across weapons, so every per-weapon
+	# mechanic flag has to be cleared here. Without this a recycled projectile
+	# kept the previous weapon's behaviour (a knife's ricochet on a fireball,
+	# a stale `weapon` reading another weapon's stats, ...).
+	ricochet = false
+	lob_return = false
+	trail = false
+	weapon = null
 	if sprite == null:
 		sprite = AnimatedSprite2D.new()
 		add_child(sprite)

@@ -42,6 +42,11 @@ var meta := {}               # meta upgrade id -> owned rank (persistent)
 var smoketest := false
 var pending_levels := 0
 
+# Explicit preload instead of a global class_name: the weapon mechanic test
+# must run on a fresh checkout, where Godot's global class cache has not been
+# rebuilt yet.
+const WeaponMechanicTest = preload("res://scripts/tools/weapon_mechanic_test.gd")
+
 
 
 func _enter_tree() -> void:
@@ -53,6 +58,8 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--smoketest"):
 		smoketest = true
 		_run_smoketest()
+	elif OS.get_cmdline_user_args().has("--weapontest"):
+		_run_weapon_test()
 	elif OS.get_cmdline_user_args().has("--demofight"):
 		_run_demofight()
 	elif OS.get_cmdline_user_args().has("--demoend"):
@@ -372,6 +379,39 @@ func _load_save() -> void:
 
 
 # ---------------------------------------------------------------------------
+# Weapon mechanic test:  godot --headless --path . -- --weapontest
+# Verifies that every weapon's level-specific mechanic reaches the stats, is
+# named on the level-up card and actually fires in gameplay.
+# ---------------------------------------------------------------------------
+func _run_weapon_test() -> void:
+	print("[wtest] starting")
+	get_tree().create_timer(120.0).timeout.connect(func() -> void:
+		printerr("[wtest] TIMEOUT")
+		get_tree().quit(1)
+	)
+	for i in 10:
+		await get_tree().process_frame
+	var title := get_tree().current_scene
+	if title == null or not title.has_method("debug_start_run"):
+		printerr("[wtest] FAIL: title scene missing debug_start_run")
+		get_tree().quit(1)
+		return
+	title.debug_start_run("Knight")
+	for i in 30:
+		await get_tree().process_frame
+	var main := get_tree().current_scene
+	if main == null or not main.has_method("debug_grant_all"):
+		printerr("[wtest] FAIL: main scene not ready")
+		get_tree().quit(1)
+		return
+	main.debug_grant_all()
+	main.player.invulnerable_god = true
+	var ok := await WeaponMechanicTest.new().run(main)
+	print("[wtest] WEAPON_OK" if ok else "[wtest] FAIL: weapon mechanics broken")
+	get_tree().quit(0 if ok else 1)
+
+
+# ---------------------------------------------------------------------------
 # Headless smoke test: run with  godot --headless --path . -- --smoketest
 # Exercises the full flow and prints SMOKE_OK on success.
 # ---------------------------------------------------------------------------
@@ -403,6 +443,10 @@ func _run_smoketest() -> void:
 	main.player.invulnerable_god = true
 
 	main.debug_grant_all()
+	# Every weapon's level-specific mechanic must reach the stats, be named on
+	# the level-up card and actually fire in gameplay.
+	var weapon_ok := await WeaponMechanicTest.new().run(main)
+	print("[smoke] weapon mechanics ok=", weapon_ok)
 	for i in 240:
 		await get_tree().process_frame
 	print("[smoke] weapons exercised, enemies=", main.enemies.size(), " projectiles=", main.projectiles.get_child_count())
@@ -557,7 +601,7 @@ func _run_smoketest() -> void:
 		_save()
 	print("[smoke] shop exercised, ok=", shop_ok)
 
-	var ok: bool = (main.game_over or main.won) and shop_ok and boss_ok
+	var ok: bool = (main.game_over or main.won) and shop_ok and boss_ok and weapon_ok
 	print("[smoke] SMOKE_OK" if ok else "[smoke] FAIL: game did not end")
 	get_tree().quit(0 if ok else 1)
 

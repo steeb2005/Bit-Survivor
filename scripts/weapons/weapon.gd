@@ -33,6 +33,13 @@ func setup(p_main: Node, p_player: Player, p_id: String, p_lvl: int, p_evo: bool
 
 
 func refresh() -> void:
+	# The authoritative level lives in the run state (G.weapons). The node can be
+	# created before the player levels the weapon up, so `lvl` has to be
+	# re-read here instead of relying on the value passed to setup(). Keeping a
+	# stale level meant every level-specific mechanic (both_sides, chain,
+	# ricochet, ...) never reached `stats` and never fired in gameplay.
+	if G != null and G.weapons.has(id):
+		lvl = int(G.weapons[id])
 	stats = DB.weapon_stats(id, lvl, is_evolved)
 	_t = 0.25  # fire soon after equip/upgrade
 	match str(stats["behavior"]):
@@ -168,6 +175,15 @@ func _fire_lightning() -> void:
 	Sfx.play("lightning", -6.0)
 
 
+## Which sides the whip lashes this shot: the side the player is aiming at,
+## plus the opposite one once the Lv4 "Two-Way Lash" flag is live.
+func whip_sides() -> Array:
+	var aim_side: int = 1 if player.aim_dir.x >= 0 else -1
+	if stats.has("both_sides"):
+		return [aim_side, -aim_side]
+	return [aim_side]
+
+
 func _fire_whip() -> void:
 	var area := float(stats["area"]) * float(G.stats.get("area", 1.0))
 	var w := 84.0 * area
@@ -175,10 +191,7 @@ func _fire_whip() -> void:
 	var off := 52.0 * area
 	# Attack where the player is facing (aim direction). Right by default when
 	# aiming straight up/down. Level 4 "Two-Way Lash" adds the opposite side.
-	var aim_side: int = 1 if player.aim_dir.x >= 0 else -1
-	var sides: Array = [aim_side]
-	if stats.has("both_sides"):
-		sides = [aim_side, -aim_side]
+	var sides: Array = whip_sides()
 	for side in sides:
 		var flip: bool = side < 0
 		var rect := Rect2(player.global_position + Vector2(side * off - w * 0.5, -h * 0.5), Vector2(w, h))
@@ -186,9 +199,14 @@ func _fire_whip() -> void:
 		main.grid.query_rect(rect, found)
 		for e in found:
 			if e != null and is_instance_valid(e) and e.alive:
-				Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]))
-				if stats.has("lifesteal") and randf() < float(stats["lifesteal"]):
-					player.heal(2.0, false)
+				var dealt := Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]))
+				# Life Leech (Lv6): heal a share of the damage actually dealt.
+				# The share is the flag value (8% at Lv6), so the healing scales
+				# with the weapon's damage instead of being a flat 2 HP.
+				if stats.has("lifesteal"):
+					var ls := float(stats["lifesteal"])
+					if ls > 0.0 and dealt > 0.0:
+						player.heal(dealt * ls, false)
 		# Whip-crack sheet: 96x40 cells with the handle at (5,22), so the sprite
 		# is offset to put the handle on the player and let the arc sweep out.
 		# flip_h mirrors the UVs inside the same rect, hence the sign on offset.x.
@@ -377,13 +395,17 @@ func _aura_tick(delta: float) -> void:
 		_aura_pulse_t -= delta
 		if _aura_pulse_t <= 0.0:
 			_aura_pulse_t = 2.0
+			# The aura deals no knockback of its own (its `knockback` stat is
+			# 0), so the pulse needs its own shove value -- reusing the damage
+			# stat made Holy Pulse push nothing at all.
+			var pulse_kb := 220.0 * float(stats["area"]) * float(G.stats.get("area", 1.0))
 			var push: Array = []
 			main.grid.query_circle(player.global_position, r, push)
 			for e in push:
 				if e == null or not is_instance_valid(e) or not e.alive:
 					continue
 				if e.has_method("apply_knockback"):
-					e.apply_knockback(player.global_position, float(stats["knockback"]) * 2.5)
+					e.apply_knockback(player.global_position, pulse_kb)
 			Fx.sparkle(main.fx_layer, player.global_position, r / 30.0)
 			Sfx.play("hit", -18.0, 0.3)
 	if _aura_t > 0.0:
@@ -395,7 +417,7 @@ func _aura_tick(delta: float) -> void:
 		if e == null or not is_instance_valid(e) or not e.alive:
 			continue
 		Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]))
-		if stats.has("slow"):
+		if stats.has("slow") and e.has_method("apply_slow"):
 			# Holy Ground (Lv5): foes inside the field trudge along.
 			e.apply_slow(float(stats["slow"]), 0.7)
 	# Gentle pulse so the field reads as active.

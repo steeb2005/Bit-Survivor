@@ -378,6 +378,18 @@ const FLAG_DESC := {
 	"aoe": "Explodes on impact",
 }
 
+# Human-readable names for the non-flag level bonuses (the ones that are a
+# plain multiplier rather than a behaviour flag), so the level-up card can name
+# the mechanic instead of showing a raw dictionary key.
+const LEVEL_BONUS_DESC := {
+	"area": "Area",
+	"radius": "Orb radius",
+	"speed": "Projectile speed",
+	"interval": "Interval",
+	"knockback": "Knockback",
+	"lifetime": "Flight time",
+}
+
 # ---------------------------------------------------------------------------
 # Passives — max level 5 each
 # ---------------------------------------------------------------------------
@@ -526,29 +538,20 @@ static func weapon_upgrade_desc(id: String, from_lvl: int) -> String:
 	var parts := PackedStringArray()
 	if to_lvl >= 2:
 		parts.append("Damage +18%, cooldown -5%, area +6%")
-	if w.has("levels") and w["levels"].has(str(to_lvl)):
-		var bonus: Dictionary = w["levels"][str(to_lvl)]
-		for k in bonus:
-			var v = bonus[k]
-			match k:
-				"count": parts.append("Count +%d" % v)
-				"pierce": parts.append("Pierce +%d" % v)
-				"duration": parts.append("Duration +%ds" % v)
-				"area": parts.append("Area ×%.2f" % v)
-				"damage": parts.append("Damage ×%.2f" % v)
-				"cooldown": parts.append("Cooldown ×%.2f" % v)
-				"flags":
-					for fk in v:
-						if FLAG_DESC.has(fk):
-							if fk == "slow":
-								parts.append("%s %d%%" % [FLAG_DESC[fk], int((1.0 - float(v[fk])) * 100.0)])
-							elif fk == "aoe":
-								parts.append("%s (%dpx)" % [FLAG_DESC[fk], int(v[fk])])
-							else:
-								parts.append(FLAG_DESC[fk])
-						else:
-							parts.append(str(fk))
-				_: parts.append("%s ×%.2f" % [k, v])
+	var bonus := _level_bonus(w, to_lvl)
+	for k in bonus:
+		var v = bonus[k]
+		match k:
+			"count": parts.append("Count +%d" % v)
+			"pierce": parts.append("Pierce +%d" % v)
+			"duration": parts.append("Duration +%ss" % _fmt_secs(v))
+			"area": parts.append("Attack area ×%s" % _fmt_mult(v))
+			"damage": parts.append("Damage ×%s" % _fmt_mult(v))
+			"cooldown": parts.append("Cooldown ×%s" % _fmt_mult(v))
+			"flags":
+				for fk in v:
+					parts.append(_flag_desc(str(fk), v[fk]))
+			_: parts.append("%s ×%s" % [_level_bonus_label(w, str(k)), _fmt_mult(v)])
 	if parts.is_empty():
 		return str(w["desc"])
 	var out := ""
@@ -557,6 +560,60 @@ static func weapon_upgrade_desc(id: String, from_lvl: int) -> String:
 			out += ", "
 		out += parts[i]
 	return out
+
+
+## The explicit `levels` bonus granted when reaching `lvl`, or an empty
+## dictionary. GDScript keeps the literal key type of a dictionary, so the
+## tables use integer keys while some lookups arrive as strings -- accept
+## both, otherwise the level-up card silently drops every milestone.
+static func _level_bonus(w: Dictionary, lvl: int) -> Dictionary:
+	if not w.has("levels"):
+		return {}
+	var levels: Dictionary = w["levels"]
+	if levels.has(lvl):
+		return levels[lvl]
+	if levels.has(str(lvl)):
+		return levels[str(lvl)]
+	return {}
+
+
+## Readable one-liner for a behaviour flag, with the value spelled out where
+## it matters (slow %, lifesteal %, explosion radius).
+static func _flag_desc(fk: String, value) -> String:
+	var base: String = str(FLAG_DESC.get(fk, fk))
+	match fk:
+		"slow":
+			return "%s %d%%" % [base, int(round((1.0 - float(value)) * 100.0))]
+		"lifesteal":
+			return "%s (%d%%)" % [base, int(round(float(value) * 100.0))]
+		"aoe":
+			return "%s (%dpx)" % [base, int(value)]
+	return base
+
+
+## Human-readable name for a non-flag level bonus (area, interval, radius...).
+static func _level_bonus_label(w: Dictionary, key: String) -> String:
+	match key:
+		"interval":
+			match str(w.get("behavior", "")):
+				"boomerang": return "Re-hit interval"
+				"aura": return "Tick interval"
+			return "Interval"
+		"radius": return "Orb radius"
+	return str(LEVEL_BONUS_DESC.get(key, key.capitalize()))
+
+
+## "1.30" -> "1.3", "1.00" -> "1" (trim the noise from multiplier labels).
+static func _fmt_mult(v) -> String:
+	return ("%.2f" % float(v)).trim_suffix("0").trim_suffix(".")
+
+
+## Duration label: whole seconds without the ".0".
+static func _fmt_secs(v) -> String:
+	var f := float(v)
+	if is_equal_approx(f, round(f)):
+		return "%d" % int(f)
+	return "%.1f" % f
 
 
 static func evolution_ready(id: String, weapons: Dictionary, evolved: Dictionary, passives: Dictionary) -> bool:

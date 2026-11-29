@@ -106,6 +106,9 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [x] Headless smoke test (`-- --smoketest`): full run flow — waves, level-ups, all
       enemy spawns, pickups, secret pickups, treasure goblin, boss kill, win path,
       death path. **Verified: SMOKE_OK, exit 0.**
+- [x] Weapon-mechanic test (`-- --weapontest`): every weapon's level-specific
+      mechanic is checked for stats, level-up card text and live gameplay.
+      **Verified: WEAPON_OK (118 checks).**
 - [x] Dev hotkeys (F1–F8) for testing: grant weapons, level up, spawn boss, nuke, etc.
 - [x] Export presets for **Windows** (x86_64, embedded PCK) and **Linux** (x86_64)
       in `export_presets.cfg`
@@ -124,6 +127,51 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-11-29 — Weapon level mechanics actually fire (bug fix)
+
+**Root causes**
+- `Weapon.lvl` was only ever assigned in `setup()`. `Main.apply_choice()` bumped
+  `G.weapons[id]` and then called `refresh()`, which rebuilt the stats from the
+  **stale** `lvl` — so a weapon never actually changed level in gameplay and
+  **no** level-specific mechanic (both_sides, chain, ricochet, split, trail,
+  nova, pulse_kb, slow, lob_return, splash_ignite, lifesteal, aoe) could ever
+  reach `weapon.stats`. `refresh()` now re-reads the level from `G.weapons`
+  (the run state is the single source of truth) and `apply_choice()` also
+  pushes the new level into the node.
+- `DB.weapon_upgrade_desc()` looked the milestone up with
+  `w["levels"].has(str(to_lvl))`, but the `levels` tables use **integer** keys
+  (`4: {...}`), so the lookup never matched and every level-up card fell back
+  to the generic stat text. The lookup now accepts either key type.
+- The Aura's Holy Pulse pushed foes with `stats["knockback"] * 2.5`, but the
+  aura's knockback stat is **0** (it deals no knockback damage), so the pulse
+  shoved nothing. It now uses its own shove value.
+- Whip lifesteal healed a flat 2 HP on an 8% roll instead of a share of the
+  damage dealt. It now heals `damage_dealt × lifesteal` on every hit.
+- `Projectile.setup_proj()` did not reset `ricochet` / `lob_return` / `trail` /
+  `weapon`. Since projectiles are pooled and reused across weapons, a recycled
+  projectile kept the previous weapon's mechanic (a knife's ricochet on a
+  fireball, a stale `weapon` reading another weapon's stats).
+
+**Cards**
+- Level-up cards now spell out the mechanic in words (e.g. *"Damage +18%,
+  cooldown -5%, area +6%, Strikes both sides at once"*), including the
+  percentage for slow/lifesteal and the pixel radius for explosions.
+- Non-flag milestones get readable labels too: *"Attack area ×1.3, Re-hit
+  interval ×0.75"* for the Boomerang's Lv6, *"Tick interval ×0.85"* for the
+  Aura's Lv6, *"Orb radius ×1.2"* for the Sacred Orb's Lv5.
+- Whip `whip_sides()` was extracted so the two-way lash is directly testable.
+
+**Verification**
+- New `scripts/tools/weapon_mechanic_test.gd` — a live-run harness that checks
+  all 10 weapons on three layers: the flag reaches `DB.weapon_stats()` at the
+  stated level (and not one level earlier), the live weapon node reports the
+  same level, the card names the mechanic, and the mechanic **actually fires**
+  in gameplay (whip slashes both sides, lightning chains, the axe explodes,
+  the bolt splits, the fireball leaves a trail, ...).
+- Run it with `godot --headless --path . -- --weapontest` → `WEAPON_OK`.
+  The smoke test runs it too, so a regression fails the smoke test.
+  **Verified: 118 checks pass, smoke test still prints SMOKE_OK, exit 0.**
 
 ### 2026-11-29 — Dedicated item icons, whip-crack sheet, smoke-test flake fixed
 
