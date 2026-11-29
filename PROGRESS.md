@@ -144,6 +144,11 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - `Fx.play_strip()` gained a `pivot_offset` parameter so the whip can be
   anchored at the player: handle sits on the body and the arc sweeps outward
   symmetrically (offset ±43, −2).
+- **Whip now attacks where the player is facing**: `_fire_whip()` derives its
+  slash side from `player.aim_dir.x` instead of the auto-alternating
+  `_whip_side`. The whip rect and the sheet's `flip_h` pivot both follow the
+  aim direction (right by default when aiming straight up/down). The
+  `_whip_side` member was removed.
 
 **Smoke-test flake (real bug, unrelated to the art work)**
 - The boss-damage check in `--smoketest` was flaky (~50% failure). Root cause:

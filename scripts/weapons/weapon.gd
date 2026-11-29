@@ -13,7 +13,6 @@ var player: Player = null
 var main: Node = null
 
 var _t := 0.6
-var _whip_side := 1
 var _orbs: Array = []
 var _orb_angle := 0.0
 var _orb_rehit := {}
@@ -148,28 +147,24 @@ func _fire_whip() -> void:
 	var w := 84.0 * area
 	var h := 42.0 * area
 	var off := 52.0 * area
-	var sides: Array = []
-	if int(stats["count"]) >= 2:
-		sides = [1, -1]
-	else:
-		sides = [_whip_side]
-		_whip_side *= -1
-	for s in sides:
-		var rect := Rect2(player.global_position + Vector2(s * off - w * 0.5, -h * 0.5), Vector2(w, h))
-		var found: Array = []
-		main.grid.query_rect(rect, found)
-		for e in found:
-			if e != null and is_instance_valid(e) and e.alive:
-				Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]))
-				if stats.has("lifesteal") and randf() < float(stats["lifesteal"]):
-					player.heal(2.0, false)
-		var flip: bool = s < 0
-		# Whip-crack sheet: 96x40 cells with the handle at (5,22), so the sprite
-		# is offset to put the handle on the player and let the arc sweep out.
-		# flip_h mirrors the UVs inside the same rect, hence the sign on offset.x.
-		var pivot := Vector2(43.0 * float(s), -2.0)
-		Fx.play_strip(main.fx_layer, player.global_position + Vector2(0, -2.0),
-				DB.PROJ_SHEETS["whip"], w / 84.0, flip, 0.0, 1.0, pivot)
+	# Attack where the player is facing (aim direction). Right by default when
+	# aiming straight up/down.
+	var side: int = 1 if player.aim_dir.x >= 0 else -1
+	var flip: bool = side < 0
+	var rect := Rect2(player.global_position + Vector2(side * off - w * 0.5, -h * 0.5), Vector2(w, h))
+	var found: Array = []
+	main.grid.query_rect(rect, found)
+	for e in found:
+		if e != null and is_instance_valid(e) and e.alive:
+			Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]))
+			if stats.has("lifesteal") and randf() < float(stats["lifesteal"]):
+				player.heal(2.0, false)
+	# Whip-crack sheet: 96x40 cells with the handle at (5,22), so the sprite
+	# is offset to put the handle on the player and let the arc sweep out.
+	# flip_h mirrors the UVs inside the same rect, hence the sign on offset.x.
+	var pivot := Vector2(43.0 * float(side), -2.0)
+	Fx.play_strip(main.fx_layer, player.global_position + Vector2(0, -2.0),
+			DB.PROJ_SHEETS["whip"], w / 84.0, flip, 0.0, 1.0, pivot)
 	Sfx.play("whip", -8.0)
 
 
