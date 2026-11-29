@@ -218,20 +218,20 @@ const BOSS_SCHEDULE := [
 # not part of the current era, and the counts stay small enough to keep the
 # frame budget intact.
 const EVENTS := [
-	{"t": 120.0, "type": "ring", "id": "Bat", "count": 12},
-	{"t": 240.0, "type": "rush", "id": "Zombie", "count": 16},
+	{"t": 120.0, "type": "ring", "id": "Bat", "count": 18},
+	{"t": 240.0, "type": "rush", "id": "Zombie", "count": 22},
 	{"t": 330.0, "type": "fountain"},
-	{"t": 360.0, "type": "ring", "id": "Skeleton", "count": 12},
-	{"t": 420.0, "type": "rush", "id": "Ghost", "count": 14},
+	{"t": 360.0, "type": "ring", "id": "Skeleton", "count": 16},
+	{"t": 420.0, "type": "rush", "id": "Ghost", "count": 20},
 	{"t": 445.0, "type": "goblin"},
-	{"t": 540.0, "type": "swarm", "id": "Mummy", "count": 10},
-	{"t": 600.0, "type": "ring", "id": "Mimic", "count": 10},
-	{"t": 690.0, "type": "rush", "id": "Crystal_Golem", "count": 8},
+	{"t": 540.0, "type": "swarm", "id": "Mummy", "count": 14},
+	{"t": 600.0, "type": "ring", "id": "Mimic", "count": 14},
+	{"t": 690.0, "type": "rush", "id": "Crystal_Golem", "count": 12},
 	{"t": 720.0, "type": "boss", "id": "Reaper"},
 	{"t": 750.0, "type": "elite_wave", "count": 4},
 	{"t": 810.0, "type": "goblin"},
 	{"t": 840.0, "type": "boss", "id": "Reaper"},
-	{"t": 870.0, "type": "swarm", "id": "Magma_Slime", "count": 8},
+	{"t": 870.0, "type": "swarm", "id": "Magma_Slime", "count": 12},
 ]
 
 # ---------------------------------------------------------------------------
@@ -260,7 +260,7 @@ const SPAWN_SECTIONS := [
 		"id": "early", "start": 0.0, "end": 3.0,
 		"pool": ["Bat", "Rat", "Slime", "Skull", "Shroom"],
 		"carry": [], "carry_time": 0.0,
-		"interval": 1.5, "batch": 2,
+		"interval": 1.1, "batch": 3,
 		"hp": 1.0, "dmg": 1.0, "spd": 1.0, "xp": 1.0,
 		"elite_every": 75.0, "elite_hp": 8.0, "elite_dmg": 1.3,
 	},
@@ -268,24 +268,24 @@ const SPAWN_SECTIONS := [
 		"id": "mid_a", "start": 3.0, "end": 5.0,
 		"pool": ["Zombie", "Skeleton", "Imp", "Crab"],
 		"carry": ["Slime", "Skull", "Shroom"], "carry_time": 60.0,
-		"interval": 1.35, "batch": 3,
-		"hp": 1.1, "dmg": 1.05, "spd": 1.0, "xp": 1.4,
+		"interval": 1.0, "batch": 3,
+		"hp": 1.1, "dmg": 1.05, "spd": 1.0, "xp": 1.2,
 		"elite_every": 60.0, "elite_hp": 7.0, "elite_dmg": 1.35,
 	},
 	{
 		"id": "mid_b", "start": 5.0, "end": 8.0,
 		"pool": ["Zombie", "Skeleton", "Ghost", "Imp", "Crab", "Wisp"],
 		"carry": [], "carry_time": 0.0,
-		"interval": 1.2, "batch": 3,
-		"hp": 1.2, "dmg": 1.1, "spd": 1.0, "xp": 1.8,
+		"interval": 0.9, "batch": 3,
+		"hp": 1.2, "dmg": 1.1, "spd": 1.0, "xp": 1.4,
 		"elite_every": 55.0, "elite_hp": 6.0, "elite_dmg": 1.4,
 	},
 	{
 		"id": "late_a", "start": 8.0, "end": 10.5,
 		"pool": ["Mummy", "Toad", "Cactus", "Mimic", "Beetle", "Biter_Plant"],
 		"carry": [], "carry_time": 0.0,
-		"interval": 1.05, "batch": 3,
-		"hp": 1.3, "dmg": 1.15, "spd": 1.02, "xp": 2.5,
+		"interval": 0.8, "batch": 4,
+		"hp": 1.3, "dmg": 1.15, "spd": 1.02, "xp": 1.8,
 		"elite_every": 50.0, "elite_hp": 5.0, "elite_dmg": 1.4,
 	},
 	{
@@ -293,8 +293,8 @@ const SPAWN_SECTIONS := [
 		"pool": ["Mummy", "Toad", "Cactus", "Crystal_Golem", "Magma_Slime",
 			"Mimic", "Biter_Plant", "Beetle"],
 		"carry": [], "carry_time": 0.0,
-		"interval": 0.9, "batch": 3,
-		"hp": 1.4, "dmg": 1.2, "spd": 1.03, "xp": 3.5,
+		"interval": 0.7, "batch": 4,
+		"hp": 1.4, "dmg": 1.2, "spd": 1.03, "xp": 2.2,
 		"elite_every": 45.0, "elite_hp": 4.5, "elite_dmg": 1.45,
 	},
 	{
@@ -302,8 +302,8 @@ const SPAWN_SECTIONS := [
 		"pool": ["Crystal_Golem", "Magma_Slime", "Mummy", "Mimic",
 			"Biter_Plant", "Beetle"],
 		"carry": [], "carry_time": 0.0,
-		"interval": 0.75, "batch": 4,
-		"hp": 1.5, "dmg": 1.25, "spd": 1.05, "xp": 4.0,
+		"interval": 0.55, "batch": 5,
+		"hp": 1.5, "dmg": 1.25, "spd": 1.05, "xp": 2.5,
 		"elite_every": 35.0, "elite_hp": 4.0, "elite_dmg": 1.5,
 	},
 ]
@@ -311,10 +311,13 @@ const SPAWN_SECTIONS := [
 ## The weakest ids in the game: they only ever spawn in the first sections.
 const WEAK_IDS := ["Bat", "Rat", "Slime", "Skull", "Shroom"]
 
-# Hard cap on simultaneous enemies. Kept low on purpose: every enemy runs a
-# spatial-grid query and an animated sprite, so the frame cost grows with
-# the crowd. The late game compensates with tougher enemies, not more of them.
-const MAX_ENEMIES := 180
+# Hard cap on simultaneous enemies. Chosen from the measured cost curve:
+# with the throttled separation steering the script side of a tick costs
+# ~2.6 ms at 180 enemies and ~5-6.6 ms at 300 (a maxed late-game build),
+# i.e. 16 % -> 40 % of a 16.7 ms frame. 300 keeps enough headroom for
+# rendering, damage numbers and pickups while letting the late game fill
+# the screen.
+const MAX_ENEMIES := 300
 const GEM_SOFT_CAP := 220
 
 # ---------------------------------------------------------------------------

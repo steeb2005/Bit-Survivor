@@ -78,14 +78,14 @@ func _physics_process(delta: float) -> void:
 			_elite_t = elite_every
 			_spawn_elite(section)
 
-	# Endgame pressure after the final boss appears: a slow trickle of the
+	# Endgame pressure after the final boss appears: a steady stream of the
 	# strongest mobs, not a wall of weak ones.
 	if t >= 900.0 and main.active_boss != null:
 		_final_phase_t -= delta
 		if _final_phase_t <= 0.0:
-			_final_phase_t = 20.0
+			_final_phase_t = 15.0
 			var pool := DB.section_pool(section, t - _section_start_t)
-			_spawn_batch(pool, 3, 0.0, DB.section_scale(section), true)
+			_spawn_batch(pool, 5, 0.0, DB.section_scale(section), true)
 
 
 ## One wave: every enemy of the batch enters from the same side of the

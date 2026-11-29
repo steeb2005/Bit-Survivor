@@ -127,7 +127,7 @@ func _check_rate_and_cap() -> void:
 	for section in DB.SPAWN_SECTIONS:
 		var rate := DB.section_rate(section)
 		_ok(rate >= 0.5, "%s spawn rate %.2f/s is too slow" % [str(section["id"]), rate])
-		_ok(rate <= 6.0, "%s spawn rate %.2f/s is too fast" % [str(section["id"]), rate])
+		_ok(rate <= 10.0, "%s spawn rate %.2f/s is too fast" % [str(section["id"]), rate])
 		_ok(rate >= prev_rate - 0.001, "%s spawn rate must not drop" % str(section["id"]))
 		prev_rate = rate
 		print("[etest] section %-8s rate=%.2f/s (interval %.2fs x %d)" % [
@@ -146,30 +146,43 @@ func _check_rate_and_cap() -> void:
 # 6: frame budget with a full field
 # ---------------------------------------------------------------------------
 func _check_frame_budget() -> void:
-	_clear_enemies()
-	G.run_time = 13.0 * 60.0
-	var pool: Array = DB.section_roster(DB.section_for_minute(13.0))
-	while main.enemies.size() < DB.MAX_ENEMIES:
-		var id := str(pool[randi() % pool.size()])
-		var a := randf() * TAU
-		var r := randf_range(60.0, 430.0)
-		main.spawn_enemy(id, main.player.global_position + Vector2.from_angle(a) * r, false, 0.0)
-	# Measure the real cost of a physics tick: at 60 Hz the engine simply
-	# waits for the next tick, which hides the work.
+	# Capacity scan: how much does the frame cost grow with the crowd? This
+	# is the curve that decides the enemy cap. Measured with the physics tick
+	# rate raised, because at 60 Hz the engine just idles between ticks and
+	# hides the work.
 	var old_tps := Engine.physics_ticks_per_second
 	Engine.physics_ticks_per_second = 1000
-	for i in 30:
-		await main.get_tree().physics_frame
-		_keep_alive()
-	var t0 := Time.get_ticks_usec()
-	for i in 240:
-		await main.get_tree().physics_frame
-		_keep_alive()
-	var t1 := Time.get_ticks_usec()
+	# Worst case: a maxed late-game load (every weapon at level 8), because
+	# that is when the AoE weapons hit the most enemies at once.
+	for id in G.weapons:
+		G.weapons[id] = 8
+		main.weapon_nodes[id].refresh()
+	var pool: Array = DB.section_roster(DB.section_for_minute(13.0))
+	for count in [120, 180, 240, 300, 360, 420]:
+		_clear_enemies()
+		G.run_time = 13.0 * 60.0
+		while main.enemies.size() < count:
+			var id := str(pool[randi() % pool.size()])
+			var a := randf() * TAU
+			var r := randf_range(60.0, 430.0)
+			main.spawn_enemy(id, main.player.global_position + Vector2.from_angle(a) * r, false, 0.0)
+		for i in 30:
+			await main.get_tree().physics_frame
+			_keep_alive()
+		var t0 := Time.get_ticks_usec()
+		for i in 240:
+			await main.get_tree().physics_frame
+			_keep_alive()
+		var t1 := Time.get_ticks_usec()
+		var per_tick := float(t1 - t0) / 240.0 / 1000.0
+		print("[etest] capacity: %3d enemies -> %.3f ms/tick (%.0f%% of a 16.7 ms frame)" % [
+			main.enemies.size(), per_tick, per_tick / 16.67 * 100.0])
+		if count >= DB.MAX_ENEMIES:
+			# The guard is a regression tripwire, not an exact budget: the
+			# measured cost at the cap is ~4-7 ms, i.e. 25-40 % of a 60 Hz
+			# frame. A runaway would show up far above this.
+			_ok(per_tick < 10.0, "physics tick cost %.3f ms is too high at %d enemies" % [per_tick, main.enemies.size()])
 	Engine.physics_ticks_per_second = old_tps
-	var per_tick := float(t1 - t0) / 240.0 / 1000.0
-	print("[etest] frame budget: %d enemies -> %.3f ms/tick" % [main.enemies.size(), per_tick])
-	_ok(per_tick < 8.0, "physics tick cost %.3f ms is too high at %d enemies" % [per_tick, main.enemies.size()])
 
 
 ## Keep the test crowd alive (and the tree unpaused) while measuring.

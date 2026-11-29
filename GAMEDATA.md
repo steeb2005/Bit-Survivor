@@ -44,7 +44,7 @@ upgrades, pickups, drops and all the numbers in between.
 - **Biomes** (random per run): Grass 40% · Dungeon 25% · Snow 20% · Sand 15%.
 - **Progression:** collect XP gems → level up → pick 1 of 3 upgrades (weapons / passives / bonuses). Max **6 weapons + 6 passives**.
 - **Gold** earned during a run is banked permanently (`total_gold`) and spent in the title-screen **UPGRADES** shop.
-- **Hard caps:** 180 enemies alive at once; 220 loose XP gems (older ones merge).
+- **Hard caps:** 300 enemies alive at once; 220 loose XP gems (older ones merge).
 
 ---
 
@@ -92,11 +92,11 @@ id that returns in a later era tougher instead of identical:
 | Era | hp × | dmg × | spd × | xp × |
 |---|---:|---:|---:|---:|
 | early | 1.00 | 1.00 | 1.00 | 1.0 |
-| mid_a | 1.10 | 1.05 | 1.00 | 1.4 |
-| mid_b | 1.20 | 1.10 | 1.00 | 1.8 |
-| late_a | 1.30 | 1.15 | 1.02 | 2.5 |
-| late_b | 1.40 | 1.20 | 1.03 | 3.5 |
-| endgame | 1.50 | 1.25 | 1.05 | 4.0 |
+| mid_a | 1.10 | 1.05 | 1.00 | 1.2 |
+| mid_b | 1.20 | 1.10 | 1.00 | 1.4 |
+| late_a | 1.30 | 1.15 | 1.02 | 1.8 |
+| late_b | 1.40 | 1.20 | 1.03 | 2.2 |
+| endgame | 1.50 | 1.25 | 1.05 | 2.5 |
 
 ---
 
@@ -162,28 +162,33 @@ an era, so the pressure keeps rising.
 
 | Era | Minutes | Roster | interval × batch | rate/s | hp × | dmg × | spd × | xp × | elite |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| **early** | 0–3 | Bat, Rat, Slime, Skull, Shroom | 1.50 × 2 | 1.33 | 1.00 | 1.00 | 1.00 | 1.0 | every 75 s · hp ×8 · dmg ×1.3 |
-| **mid_a** | 3–5 | Zombie, Skeleton, Imp, Crab (+ Slime, Skull, Shroom carried over for 60 s) | 1.35 × 3 | 2.22 | 1.10 | 1.05 | 1.00 | 1.4 | every 60 s · hp ×7 · dmg ×1.35 |
-| **mid_b** | 5–8 | Zombie, Skeleton, Ghost, Imp, Crab, Wisp | 1.20 × 3 | 2.50 | 1.20 | 1.10 | 1.00 | 1.8 | every 55 s · hp ×6 · dmg ×1.4 |
-| **late_a** | 8–10.5 | Mummy, Toad, Cactus, Mimic, Beetle, Biter_Plant | 1.05 × 3 | 2.86 | 1.30 | 1.15 | 1.02 | 2.5 | every 50 s · hp ×5 · dmg ×1.4 |
-| **late_b** | 10.5–13 | Mummy, Toad, Cactus, Crystal_Golem, Magma_Slime, Mimic, Biter_Plant, Beetle | 0.90 × 3 | 3.33 | 1.40 | 1.20 | 1.03 | 3.5 | every 45 s · hp ×4.5 · dmg ×1.45 |
-| **endgame** | 13+ | Crystal_Golem, Magma_Slime, Mummy, Mimic, Biter_Plant, Beetle | 0.75 × 4 | 5.33 | 1.50 | 1.25 | 1.05 | 4.0 | every 35 s · hp ×4 · dmg ×1.5 |
+| **early** | 0–3 | Bat, Rat, Slime, Skull, Shroom | 1.10 × 3 | 2.73 | 1.00 | 1.00 | 1.00 | 1.0 | every 75 s · hp ×8 · dmg ×1.3 |
+| **mid_a** | 3–5 | Zombie, Skeleton, Imp, Crab (+ Slime, Skull, Shroom carried over for 60 s) | 1.00 × 3 | 3.00 | 1.10 | 1.05 | 1.00 | 1.2 | every 60 s · hp ×7 · dmg ×1.35 |
+| **mid_b** | 5–8 | Zombie, Skeleton, Ghost, Imp, Crab, Wisp | 0.90 × 3 | 3.33 | 1.20 | 1.10 | 1.00 | 1.4 | every 55 s · hp ×6 · dmg ×1.4 |
+| **late_a** | 8–10.5 | Mummy, Toad, Cactus, Mimic, Beetle, Biter_Plant | 0.80 × 4 | 5.00 | 1.30 | 1.15 | 1.02 | 1.8 | every 50 s · hp ×5 · dmg ×1.4 |
+| **late_b** | 10.5–13 | Mummy, Toad, Cactus, Crystal_Golem, Magma_Slime, Mimic, Biter_Plant, Beetle | 0.70 × 4 | 5.71 | 1.40 | 1.20 | 1.03 | 2.2 | every 45 s · hp ×4.5 · dmg ×1.45 |
+| **endgame** | 13+ | Crystal_Golem, Magma_Slime, Mummy, Mimic, Biter_Plant, Beetle | 0.55 × 5 | 9.09 | 1.50 | 1.25 | 1.05 | 2.5 | every 35 s · hp ×4 · dmg ×1.5 |
 
 - **Weak ids phase out**: Bat and Rat stop at minute 3, Slime/Skull/Shroom at
   minute 5, and no weak id spawns from minute 8 on.
 - **Returning ids scale up**: the tier multipliers stack on the global
   difficulty curve, so an id that returns in a later era comes back with more
   HP, damage and speed. Carry-over ids use the *new* era's multipliers.
-- **XP per kill scales with the era** (×1 → ×4): with ~10× fewer enemies the
-  raw XP income would collapse and the level-up curve would stall, so every
-  later era pays out more per kill.
+- **XP per kill scales with the era** (×1 → ×2.5): with fewer enemies than
+  the old timeline the raw XP income would collapse and the level-up curve
+  would stall, so every later era pays out more per kill.
 - **Elites**: from minute 2 onward, one elite spawns on the era's cadence — a
   random id from the era's roster with the era's elite multipliers, speed
   ×0.9, +50 XP, bigger scale and a **guaranteed chest** drop. Announcement:
   "An ELITE \<NAME\> appears!"
-- **Hard cap:** `MAX_ENEMIES = 180` alive at once.
-- **Endgame pressure:** while the final boss is alive, a batch of 3 strong
-  enemies arrives every 20 s.
+- **Hard cap:** `MAX_ENEMIES = 300` alive at once.
+- **Endgame pressure:** while the final boss is alive, a batch of 5 strong
+  enemies arrives every 15 s.
+- **Measured density** (full run, normal progression): ~40–90 alive in the
+  early game, ~50–110 in the mid game, ~90–180 in the late game and the
+  endgame, peaking at ~176. That peak costs ≈ 4 ms per physics tick (24 % of
+  a 60 Hz frame); the hard cap of 300 costs 4–6.6 ms and only matters for a
+  player who is already losing.
 
 ---
 
@@ -194,20 +199,20 @@ mobs follow the era they happen in and get that era's tier multipliers:
 
 | Time | Type | What happens |
 |---:|---|---|
-| 2:00 | Ring — 12 **Bats** | Surround the player at 300 px, fade-in spawn |
-| 4:00 | Rush — 16 **Zombies** | A line charges in from one random side |
+| 2:00 | Ring — 18 **Bats** | Surround the player at 300 px, fade-in spawn |
+| 4:00 | Rush — 22 **Zombies** | A line charges in from one random side |
 | 5:30 | **Healing Fountain** | One-use fountain appears ~220 px away; heals 60% max HP on touch; dries up after 45s |
-| 6:00 | Ring — 12 **Skeletons** | |
-| 7:00 | Rush — 14 **Ghosts** | |
+| 6:00 | Ring — 16 **Skeletons** | |
+| 7:00 | Rush — 20 **Ghosts** | |
 | 7:25 | **Treasure Goblin** | Gold Mimic flees at ~1.9× speed, harmless; kill it (~35% of scaled HP) for 6 coins + 2 coin bags; escapes after 25s |
-| 9:00 | Swarm — 10 **Mummies** | Field spawns around the player |
-| 10:00 | Ring — 10 **Mimics** | |
-| 11:30 | Rush — 8 **Crystal Golems** | |
+| 9:00 | Swarm — 14 **Mummies** | Field spawns around the player |
+| 10:00 | Ring — 14 **Mimics** | |
+| 11:30 | Rush — 12 **Crystal Golems** | |
 | 12:00 | **Boss — The Reaper** | First hunter (skipped if another boss is alive) |
 | 12:30 | **Elite Wave** | 4 elites from the current era's roster close in from all sides |
 | 13:30 | **Treasure Goblin** | Second chance at the payday |
 | 14:00 | **Boss — The Reaper** | Second hunter |
-| 14:30 | Swarm — 8 **Magma Slimes** | |
+| 14:30 | Swarm — 12 **Magma Slimes** | |
 
 ---
 
@@ -476,7 +481,7 @@ ENEMY_OK), `-- --demofight`, `-- --demoend`.
 | Max passives | 6 | `DB.MAX_PASSIVES` |
 | Passive max rank | 5 | `DB.PASSIVE_MAX` |
 | Weapon max level | 8 (then evolution) | `weapon_stats()` |
-| Max enemies alive | 180 | `DB.MAX_ENEMIES` |
+| Max enemies alive | 300 | `DB.MAX_ENEMIES` |
 | XP gem soft cap | 220 | `DB.GEM_SOFT_CAP` |
 | Base move speed | 130 | `game.gd recalc_stats()` |
 | Base pickup radius | 60 | `game.gd recalc_stats()` |
@@ -487,6 +492,8 @@ ENEMY_OK), `-- --demofight`, `-- --demoend`.
 | Elite timer | every 75s → 35s (per era), from minute 2 | `enemy_spawner.gd` |
 | Separation refresh | ~8 Hz (staggered), 3 Hz off-screen | `enemy.gd` |
 | Spawn position | just outside the view edge (~34 px) | `enemy_spawner.gd` |
+| Spawn rate | 2.73/s → 9.09/s (per era, one wave line) | `DB.SPAWN_SECTIONS` |
+| Peak crowd (measured) | ~176 alive ≈ 4 ms/tick (24 % of a 60 Hz frame) | `enemy_spawn_test.gd` |
 | Run length | 15:00 (win = kill Vampire Lord) | `BOSS_SCHEDULE` |
 | View | 1280×720, zoom 2, canvas stretch | `project.godot` |
 

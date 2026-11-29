@@ -9,7 +9,7 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Assets | Survivors Starter Kit v1.0 (`assets/sprites/`) |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-11-29 — sectioned spawn eras (fewer, tougher enemies), lag fix |
+| Last updated | 2026-11-29 — spawn density rebalance (~2× enemies, cap 300) |
 
 ---
 
@@ -34,7 +34,7 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [x] Player: movement, walk/idle/hit/death animations, i-frames, regen, armor
 - [x] Camera: smooth follow + trauma-based screen shake
 - [x] Infinite scrolling ground — 4 biomes (Grass/Dungeon/Snow/Sand) with decor tiles
-- [x] Custom spatial hash grid — supports 180+ simultaneous enemies without physics-engine cost
+- [x] Custom spatial hash grid — supports 300+ simultaneous enemies without physics-engine cost
 - [x] Object pooling (enemies, projectiles, pickups, damage numbers)
 
 ### 2. Combat & weapons (10 weapons from the pack, all implemented)
@@ -112,8 +112,9 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
       mechanic is checked for stats, level-up card text and live gameplay.
       **Verified: WEAPON_OK (118 checks).**
 - [x] Enemy-spawn test (`-- --enemytest`): spawn-era rosters, weak-id phase-out,
-      tier scaling of returning ids, spawn-rate targets, the enemy cap and a
-      frame-budget guard. **Verified: ENEMY_OK (82 checks).**
+      tier scaling of returning ids, spawn-rate targets, the enemy cap, the
+      capacity curve and a frame-budget guard.
+      **Verified: ENEMY_OK (84 checks).**
 - [x] Dev hotkeys (F1–F8) for testing: grant weapons, level up, spawn boss, nuke, etc.
 - [x] Export presets for **Windows** (x86_64, embedded PCK) and **Linux** (x86_64)
       in `export_presets.cfg`
@@ -132,6 +133,66 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-11-29 — Spawn density rebalance: ~2× the enemies, cap 180 → 300
+
+**Problem**: the first pass of the sectioned-spawn rework was too thin — the
+late game felt empty and the run was too easy. Measured with a full
+end-to-end run it showed only 34 enemies alive at minute 9 and 117 at
+minute 14:30.
+
+**What changed**
+- **Spawn rates roughly doubled** per era (`interval × batch`):
+  early 1.1 s × 3 (2.73/s), mid_a 1.0 × 3 (3.00/s), mid_b 0.9 × 3 (3.33/s),
+  late_a 0.8 × 4 (5.00/s), late_b 0.7 × 4 (5.71/s), endgame 0.55 × 5
+  (9.09/s) — previously 1.5 × 2 … 0.8 × 3 (1.33/s … 5.33/s).
+- **`MAX_ENEMIES` 180 → 300** and `GEM_SOFT_CAP` stays 220. The cap was
+  chosen from the measured cost curve (below), not by feel.
+- Event counts scaled up (ring 12 → 18 bats, rush 16 → 22 zombies, …) and
+  the post-final-boss pressure went from 3 enemies / 20 s to 5 / 15 s.
+- **Per-era XP multipliers lowered** (×1 → ×4 became ×1 → ×2.5): with the
+  higher enemy count the raw XP income no longer needs the old boost, and
+  the player now levels into the later eras on schedule.
+
+**How the cap was picked** (maxed late-game build, physics tick cost with the
+tick rate at 1000 Hz so the engine cannot hide the work):
+
+| Enemies | ms/tick | % of a 16.7 ms frame |
+|---:|---:|---:|
+| 180 | 2.4–2.9 | 14–17 % |
+| 240 | 3.4–4.3 | 20–26 % |
+| **300 (the new cap)** | **3.5–6.6** | **21–40 %** |
+| 360 | 4.4–5.3 | 27–32 % |
+| 420 (the old cap) | 5.8–6.2 | 35–37 % |
+
+The per-enemy cost was roughly halved by the lag work, so the same 420
+enemies that used to eat 64 % of the frame now cost ~37 %. 300 keeps a
+comfortable margin for rendering, damage numbers and pickups.
+
+**Measured result** (full run, god mode, starting weapon only, every level-up
+taken as it comes):
+
+| Time | Era | Enemies alive | Player level |
+|---|---|---:|---:|
+| 0:30 | early | 40 | 3 |
+| 1:30 | early | 93 | 6 |
+| 3:00 | mid_a | 47 | 10 |
+| 4:30 | mid_a | 83 | 12 |
+| 6:00 | mid_b | 108 | 15 |
+| 9:00 | late_a | 142 | 23 |
+| 10:00 | late_a | 115 | 29 |
+| 12:00 | late_b | 142 | 37 |
+| 13:30 | endgame | 167 | 44 |
+| 14:00 | endgame | 176 | 47 |
+
+The crowd ramps up through the run, peaks at ~176 (≈ 4 ms/tick, 24 % of the
+frame) and never reaches the cap — the cap only bites for a player who is
+already losing. A frozen-build stress run (every weapon maxed) fills the
+field to the cap and still holds ~5–6.6 ms/tick.
+
+**Verification**: `-- --enemytest` → **ENEMY_OK** (84 checks, prints the
+capacity curve), `-- --smoketest` → **SMOKE_OK**, `-- --weapontest` →
+**WEAPON_OK** (118 checks), `-- --uishot` → all 7 PNGs.
 
 ### 2026-11-29 — Sectioned spawn eras + lag fix: fewer, tougher enemies
 
@@ -193,10 +254,13 @@ lagged harder than the table shows.
      with the **new** era's multipliers.
    - Spawn rate target: **1.33/s → 5.33/s** (the old stacked timeline reached
      36/s). The interval also tightens by up to 15 % inside an era so the
-     pressure keeps rising.
+     pressure keeps rising. *(These rates were doubled again in the
+     "Spawn density rebalance" entry above — 1.33/s turned out to be too
+     thin.)*
    - **XP per kill scales with the era** (×1 → ×4): with ~10× fewer enemies
      the raw XP income would collapse and the level-up curve would stall, so
-     every later era pays out more per kill.
+     every later era pays out more per kill. *(Later lowered to ×2.5 once the
+     enemy count went back up.)*
 
 2. **Vampire-Survivors-style waves** — one wave line per era (the 4-line
    stacking is gone); each wave enters from **one side of the screen**, spread
@@ -226,31 +290,43 @@ lagged harder than the table shows.
 | 420 enemies | 10.64 ms | 5.78 ms | −46 % |
 | 420 enemies + all weapons | 11.01 ms | 5.39 ms | −51 % |
 | live late-game wave | 3.52 ms | 1.42 ms | −60 % |
-| **new cap (180 enemies) + all weapons** | — | **≈ 2.4 ms/tick** | vs 10.6 ms before |
+| **cap at the time (180 enemies) + all weapons** | — | **≈ 2.4 ms/tick** | vs 10.6 ms before |
+
+*(The cap was raised from 180 to 300 afterwards — see the "Spawn density
+rebalance" entry above.)* The crowd that a real run actually reaches
+peaks at ~176 enemies (≈ 4 ms/tick, 24 % of the frame), so the cap only
+matters for a player who is already losing.
 
 **Verification**
 - New `scripts/tools/enemy_spawn_test.gd` — `-- --enemytest` → **ENEMY_OK**
-  (82 checks): every era only spawns ids from its own roster, no weak id after
+  (84 checks): every era only spawns ids from its own roster, no weak id after
   minute 8, returning ids scale up, the XP multipliers never drop, the rate
   stays inside the per-era target, the count never passes the cap, and the
-  physics tick stays under 8 ms with a full field.
+  physics tick stays under 10 ms with a full field. The test also prints the
+  **capacity curve** (120/180/240/300/360/420 enemies) so a regression in the
+  per-enemy cost shows up as a number, not as a vague "it feels laggy".
 - `-- --smoketest` → **SMOKE_OK**; `-- --weapontest` → **WEAPON_OK** (118 checks).
 - `-- --uishot` still writes all 7 PNGs to `%TEMP%\ui_shots`.
-- **End-to-end pacing run** (temporary harness, god mode + all weapons at
-  level 8, player walking a circle): the field grew smoothly with the eras
-  and the rosters read exactly as designed:
+- **End-to-end density run** (temporary harness, god mode, starting weapon
+  only, every level-up taken as it comes, player walking a circle): the field
+  now ramps up instead of staying nearly empty, and the rosters read exactly
+  as designed:
 
-  | Time | Era | Enemies alive | Level | Roster on screen |
+  | Time | Era | Enemies alive | Player level | Roster on screen |
   |---|---|---:|---:|---|
-  | 1:00 | early | 2 | 3 | Bat, Rat, Skull |
-  | 3:00 | early | 5 | 5 | Slime, Shroom, Skull |
-  | 5:00 | mid_b | 5 | 10 | Skeleton, Crab, Imp |
-  | 9:00 | late_a | 34 | 23 | Mummy, Beetle, Toad, Cactus, Biter_Plant, Mimic |
-  | 12:00 | late_b | 69 | 36 | Crystal_Golem, Magma_Slime, Mummy, Cactus, Beetle |
-  | 14:30 | endgame | 117 | 50 | Crystal_Golem, Beetle, Mummy, Magma_Slime |
+  | 0:30 | early | 40 | 3 | Slime, Shroom, Skull, Rat, Bat |
+  | 1:30 | early | 93 | 6 | Slime, Shroom, Skull, Bat |
+  | 3:00 | mid_a | 47 | 10 | Shroom, Slime, Bat, Rat, Skull |
+  | 4:30 | mid_a | 83 | 12 | Zombie, Crab, Imp, Skeleton |
+  | 6:00 | mid_b | 108 | 15 | Imp, Zombie, Crab, Ghost, Wisp |
+  | 9:00 | late_a | 142 | 23 | Mummy, Cactus, Biter_Plant, Beetle, Mimic, Toad |
+  | 10:00 | late_a | 115 | 29 | Beetle, Biter_Plant, Cactus, Mummy, Toad |
+  | 12:00 | late_b | 142 | 37 | Magma_Slime, Crystal_Golem, Mummy, Cactus, Beetle |
+  | 13:30 | endgame | 167 | 44 | Magma_Slime, Crystal_Golem, Biter_Plant, Beetle |
+  | 14:00 | endgame | 176 | 47 | Crystal_Golem, Magma_Slime, Beetle, Mummy |
 
   No weak id appears after minute 5, the late game is made of tough enemies
-  only, and the count stays well under the 180 cap for a strong player.
+  only, and the peak crowd (176) stays well under the 300 cap.
 
 ### 2026-11-29 — Enemy movement slowed to Vampire Survivors-style pacing
 
