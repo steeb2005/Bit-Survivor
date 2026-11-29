@@ -482,6 +482,38 @@ static func weapon_stats(id: String, lvl: int, evo: bool) -> Dictionary:
 	return s
 
 
+## Describe what upgrading `id` from `from_lvl` to `from_lvl + 1` gives, so the
+## level-up card can communicate the upgrade benefit instead of just repeating
+## the weapon's flavor description. Combines the per-level base scaling with any
+## explicit `levels` bonus at the target level.
+static func weapon_upgrade_desc(id: String, from_lvl: int) -> String:
+	var w: Dictionary = WEAPONS[id]
+	var to_lvl := from_lvl + 1
+	var parts := PackedStringArray()
+	if to_lvl >= 2:
+		parts.append("Damage +18%, cooldown -5%, area +6%")
+	if w.has("levels") and w["levels"].has(str(to_lvl)):
+		var bonus: Dictionary = w["levels"][str(to_lvl)]
+		for k in bonus:
+			var v = bonus[k]
+			match k:
+				"count": parts.append("Count +%d" % v)
+				"pierce": parts.append("Pierce +%d" % v)
+				"duration": parts.append("Duration +%ds" % v)
+				"area": parts.append("Area ×%.2f" % v)
+				"damage": parts.append("Damage ×%.2f" % v)
+				"cooldown": parts.append("Cooldown ×%.2f" % v)
+				_: parts.append("%s ×%.2f" % [k, v])
+	if parts.is_empty():
+		return str(w["desc"])
+	var out := ""
+	for i in parts.size():
+		if i > 0:
+			out += ", "
+		out += parts[i]
+	return out
+
+
 static func evolution_ready(id: String, weapons: Dictionary, evolved: Dictionary, passives: Dictionary) -> bool:
 	if evolved.has(id):
 		return false

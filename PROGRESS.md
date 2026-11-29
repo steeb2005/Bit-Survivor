@@ -162,6 +162,19 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - **Verified: 8/8 consecutive `--smoketest` runs print `SMOKE_OK` and exit 0.**
   `--uishot` still writes all 7 PNGs to `%TEMP%\ui_shots` and exits 0.
 
+**Level-up upgrade descriptions (bug fix)**
+- `choice_desc()` returned the weapon's base flavor text (e.g. "Quick blades fly
+  at the nearest foe.") for weapon upgrades, so the card never said what the
+  level-up actually did — upgrades felt invisible, especially on levels with no
+  explicit `levels` bonus (only the subtle +18% dmg / -5% cd / +6% area base
+  scaling). Whip, knife and magic bolt were the most noticeable, but the issue
+  affected every weapon.
+- Added `DB.weapon_upgrade_desc(id, from_lvl)` which describes the benefit of
+  upgrading to the next level (base scaling plus the explicit `levels` bonus,
+  e.g. "Damage +18%, cooldown -5%, area +6%, Count +1"). `choice_desc()` now
+  returns that for `"weapon"` kind; `"new_weapon"` still shows the base flavor
+  text. All 10 weapons now communicate their upgrade benefit on the card.
+
 > Note: Godot still prints `ObjectDB instances were leaked` / `resources still
 > in use` warnings at exit in headless runs. These are pre-existing (present
 > before this session), do not affect the exit code, and are not caused by the

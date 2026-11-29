@@ -273,7 +273,9 @@ func choice_title(c: Dictionary) -> String:
 func choice_desc(c: Dictionary) -> String:
 	match c["kind"]:
 		"weapon":
-			return str(DB.WEAPONS[c["id"]]["desc"])
+			var id: String = c["id"]
+			var lvl := int(G.weapons.get(id, 0))
+			return DB.weapon_upgrade_desc(id, lvl)
 		"new_weapon":
 			return str(DB.WEAPONS[c["id"]]["desc"])
 		"evo":
