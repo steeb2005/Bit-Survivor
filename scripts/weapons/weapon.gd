@@ -17,8 +17,10 @@ var _orbs: Array = []
 var _orb_angle := 0.0
 var _orb_rehit := {}
 var _orb_rehit_clear_t := 0.0
+var _orb_nova_t := 2.5
 var _aura_sprite: AnimatedSprite2D = null
 var _aura_t := 0.0
+var _aura_pulse_t := 2.0
 
 
 func setup(p_main: Node, p_player: Player, p_id: String, p_lvl: int, p_evo: bool) -> void:
@@ -108,6 +110,8 @@ func _fire_knives() -> void:
 		p.knockback = float(stats["knockback"])
 		p.rotation = dir.angle()
 		p.weapon = self
+		if stats.has("ricochet"):
+			p.ricochet = true
 	Sfx.play("shoot", -8.0)
 
 
@@ -125,6 +129,11 @@ func _fire_axes() -> void:
 		p.lifetime = float(stats["lifetime"])
 		p.knockback = float(stats["knockback"])
 		p.weapon = self
+		# Boomerang Return (Lv5): come back to the player after the apex.
+		if stats.has("lob_return"):
+			p.lob_return = true
+		# Explosive Impact (Lv6): burst on contact for AoE.
+		p.explode_radius = maxf(p.explode_radius, float(stats.get("aoe", 0.0)))
 	Sfx.play("axe", -8.0)
 
 
@@ -136,9 +145,26 @@ func _fire_lightning() -> void:
 	on_screen.shuffle()
 	var n := mini(int(stats["count"]), on_screen.size())
 	var radius := 26.0 * float(stats["area"]) * float(G.stats.get("area", 1.0))
+	var struck: Array = []
 	for i in n:
 		var e: Node2D = on_screen[i]
-		main.lightning_strike(e.global_position, float(stats["damage"]), radius, float(stats["knockback"]))
+		var hits := 2 if stats.has("double_strike") else 1
+		for h in hits:
+			main.lightning_strike(e.global_position, float(stats["damage"]), radius, float(stats["knockback"]))
+		struck.append(e)
+		# Chain Lightning (Lv5): each bolt arcs to one nearby foe it has not
+		# already hit this volley.
+		if stats.has("chain"):
+			var near: Array = []
+			main.grid.query_circle(e.global_position, radius * 2.2, near)
+			for o in near:
+				if o == null or not is_instance_valid(o) or not o.alive:
+					continue
+				if struck.has(o):
+					continue
+				main.lightning_strike(o.global_position, float(stats["damage"]) * 0.7, radius, float(stats["knockback"]))
+				struck.append(o)
+				break
 	Sfx.play("lightning", -6.0)
 
 
@@ -148,23 +174,27 @@ func _fire_whip() -> void:
 	var h := 42.0 * area
 	var off := 52.0 * area
 	# Attack where the player is facing (aim direction). Right by default when
-	# aiming straight up/down.
-	var side: int = 1 if player.aim_dir.x >= 0 else -1
-	var flip: bool = side < 0
-	var rect := Rect2(player.global_position + Vector2(side * off - w * 0.5, -h * 0.5), Vector2(w, h))
-	var found: Array = []
-	main.grid.query_rect(rect, found)
-	for e in found:
-		if e != null and is_instance_valid(e) and e.alive:
-			Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]))
-			if stats.has("lifesteal") and randf() < float(stats["lifesteal"]):
-				player.heal(2.0, false)
-	# Whip-crack sheet: 96x40 cells with the handle at (5,22), so the sprite
-	# is offset to put the handle on the player and let the arc sweep out.
-	# flip_h mirrors the UVs inside the same rect, hence the sign on offset.x.
-	var pivot := Vector2(43.0 * float(side), -2.0)
-	Fx.play_strip(main.fx_layer, player.global_position + Vector2(0, -2.0),
-			DB.PROJ_SHEETS["whip"], w / 84.0, flip, 0.0, 1.0, pivot)
+	# aiming straight up/down. Level 4 "Two-Way Lash" adds the opposite side.
+	var aim_side: int = 1 if player.aim_dir.x >= 0 else -1
+	var sides: Array = [aim_side]
+	if stats.has("both_sides"):
+		sides = [aim_side, -aim_side]
+	for side in sides:
+		var flip: bool = side < 0
+		var rect := Rect2(player.global_position + Vector2(side * off - w * 0.5, -h * 0.5), Vector2(w, h))
+		var found: Array = []
+		main.grid.query_rect(rect, found)
+		for e in found:
+			if e != null and is_instance_valid(e) and e.alive:
+				Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]))
+				if stats.has("lifesteal") and randf() < float(stats["lifesteal"]):
+					player.heal(2.0, false)
+		# Whip-crack sheet: 96x40 cells with the handle at (5,22), so the sprite
+		# is offset to put the handle on the player and let the arc sweep out.
+		# flip_h mirrors the UVs inside the same rect, hence the sign on offset.x.
+		var pivot := Vector2(43.0 * float(side), -2.0)
+		Fx.play_strip(main.fx_layer, player.global_position + Vector2(0, -2.0),
+				DB.PROJ_SHEETS["whip"], w / 84.0, flip, 0.0, 1.0, pivot)
 	Sfx.play("whip", -8.0)
 
 
@@ -237,6 +267,8 @@ func _fire_fireball() -> void:
 		p.explode_radius = float(stats["aoe"])
 		p.rotation = dir.angle()
 		p.weapon = self
+		if stats.has("trail"):
+			p.trail = true
 	Sfx.play("shoot_fire", -8.0)
 
 
@@ -272,6 +304,13 @@ func _orbit_tick(delta: float) -> void:
 		_orb_rehit_clear_t = 5.0
 		if _orb_rehit.size() > 400:
 			_orb_rehit.clear()
+	# Nova Pulse (Lv7): every 2.5s each orb bursts outward, damaging whatever
+	# sits close to it. Turns the passive shield into an active weapon.
+	if stats.has("nova"):
+		_orb_nova_t -= delta
+		if _orb_nova_t <= 0.0:
+			_orb_nova_t = 2.5
+			_orb_nova_burst()
 	var now := Time.get_ticks_msec() / 1000.0
 	var n := _orbs.size()
 	if n == 0:
@@ -295,6 +334,28 @@ func _orbit_tick(delta: float) -> void:
 			Sfx.play("hit", -16.0, 0.2)
 
 
+## Nova Pulse burst: damage + FX around every orb.
+func _orb_nova_burst() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var burst_r := 44.0 * float(G.stats.get("area", 1.0))
+	for orb in _orbs:
+		if orb == null or not is_instance_valid(orb):
+			continue
+		var pos := to_global(orb.position)
+		Fx.sparkle(main.fx_layer, pos, 1.1)
+		var found: Array = []
+		main.grid.query_circle(pos, burst_r, found)
+		for e in found:
+			if e == null or not is_instance_valid(e) or not e.alive:
+				continue
+			var eid: int = e.get_instance_id()
+			if _orb_rehit.has(eid) and float(_orb_rehit[eid]) > now:
+				continue
+			_orb_rehit[eid] = now + 0.25
+			Combat.hit(main, e, float(stats["damage"]) * 0.6, pos, float(stats["knockback"]))
+	Sfx.play("hit", -14.0, 0.25)
+
+
 func _rebuild_aura() -> void:
 	if _aura_sprite == null:
 		_aura_sprite = AnimatedSprite2D.new()
@@ -310,6 +371,21 @@ func _aura_tick(delta: float) -> void:
 	var r := float(stats["radius"]) * float(stats["area"]) * float(G.stats.get("area", 1.0))
 	_aura_sprite.scale = Vector2.ONE * (r * 2.0 / 32.0)
 	_aura_t -= delta
+	# Holy Pulse (Lv3): a periodic shockwave that shoves everything back,
+	# buying the player breathing room without extra damage.
+	if stats.has("pulse_kb"):
+		_aura_pulse_t -= delta
+		if _aura_pulse_t <= 0.0:
+			_aura_pulse_t = 2.0
+			var push: Array = []
+			main.grid.query_circle(player.global_position, r, push)
+			for e in push:
+				if e == null or not is_instance_valid(e) or not e.alive:
+					continue
+				if e.has_method("apply_knockback"):
+					e.apply_knockback(player.global_position, float(stats["knockback"]) * 2.5)
+			Fx.sparkle(main.fx_layer, player.global_position, r / 30.0)
+			Sfx.play("hit", -18.0, 0.3)
 	if _aura_t > 0.0:
 		return
 	_aura_t = float(stats["interval"])
@@ -320,6 +396,7 @@ func _aura_tick(delta: float) -> void:
 			continue
 		Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]))
 		if stats.has("slow"):
+			# Holy Ground (Lv5): foes inside the field trudge along.
 			e.apply_slow(float(stats["slow"]), 0.7)
 	# Gentle pulse so the field reads as active.
 	var pulse := 0.45 + 0.15 * absf(sin(G.run_time * 3.0))

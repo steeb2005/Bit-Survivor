@@ -266,7 +266,7 @@ const WEAPONS := {
 		"name": "Knife", "desc": "Quick blades fly at the nearest foe.",
 		"behavior": "nearest", "damage": 8.0, "cooldown": 0.85, "count": 1,
 		"speed": 520.0, "pierce": 1, "lifetime": 1.1, "knockback": 40.0,
-		"levels": {3: {"count": 1}, 5: {"count": 1}, 7: {"count": 2}},
+		"levels": {3: {"count": 1}, 5: {"flags": {"ricochet": 1}}, 7: {"count": 2}},
 		"evo": {"passive": "might", "name": "Blade Storm", "desc": "A whirlwind of steel.",
 			"mult": {"damage": 1.35, "count": 2, "pierce": 2}},
 	},
@@ -274,7 +274,8 @@ const WEAPONS := {
 		"name": "Axe", "desc": "Heavy axes arc overhead, piercing foes.",
 		"behavior": "lob", "damage": 24.0, "cooldown": 1.6, "count": 1,
 		"speed": 420.0, "pierce": 3, "lifetime": 2.2, "knockback": 130.0,
-		"levels": {3: {"count": 1}, 6: {"count": 1}, 8: {"area": 1.4}},
+		"levels": {3: {"count": 1}, 5: {"flags": {"lob_return": 1}},
+			6: {"flags": {"aoe": 60.0}}, 8: {"area": 1.4, "pierce": 2}},
 		"evo": {"passive": "luck", "name": "Reaper's Edge", "desc": "Giant crescents of doom.",
 			"mult": {"damage": 1.5, "area": 1.5, "count": 2, "pierce": 4}},
 	},
@@ -282,7 +283,8 @@ const WEAPONS := {
 		"name": "Lightning", "desc": "Bolts smite random enemies on screen.",
 		"behavior": "strike", "damage": 34.0, "cooldown": 2.0, "count": 1,
 		"area": 1.0, "knockback": 100.0,
-		"levels": {4: {"count": 1}, 6: {"count": 1}, 8: {"count": 2}},
+		"levels": {4: {"flags": {"double_strike": 1}}, 5: {"flags": {"chain": 1}},
+			6: {"count": 1}, 8: {"count": 1}},
 		"evo": {"passive": "cooldown", "name": "Thunderstorm", "desc": "The sky is always angry.",
 			"mult": {"damage": 1.5, "count": 2, "area": 1.5}},
 	},
@@ -290,7 +292,8 @@ const WEAPONS := {
 		"name": "Whip", "desc": "Lashes the space beside you.",
 		"behavior": "whip", "damage": 13.0, "cooldown": 1.15, "count": 1,
 		"area": 1.0, "knockback": 160.0,
-		"levels": {2: {"count": 1}, 5: {"area": 1.3}, 7: {"area": 1.3}},
+		"levels": {2: {"area": 1.2}, 4: {"flags": {"both_sides": 1}},
+			5: {"area": 1.3}, 6: {"flags": {"lifesteal": 0.08}}, 7: {"area": 1.3}},
 		"evo": {"passive": "armor", "name": "Bloody Tear", "desc": "Drinks the blood of foes.",
 			"mult": {"damage": 1.7, "area": 1.3}, "flags": {"lifesteal": 0.08}},
 	},
@@ -298,7 +301,8 @@ const WEAPONS := {
 		"name": "Holy Water", "desc": "Flasks burst into burning ground.",
 		"behavior": "pool", "damage": 8.0, "cooldown": 2.6, "count": 1,
 		"area": 1.0, "duration": 3.5, "interval": 0.4, "lifetime": 0.55, "knockback": 0.0,
-		"levels": {3: {"count": 1}, 5: {"duration": 1.5}, 7: {"area": 1.35}},
+		"levels": {3: {"count": 1}, 5: {"duration": 1.5}, 6: {"flags": {"splash_ignite": 1}},
+			7: {"area": 1.35}},
 		"evo": {"passive": "max_hp", "name": "Deluge", "desc": "The ground itself burns.",
 			"mult": {"damage": 1.4, "area": 1.6, "duration": 2.0, "count": 2}},
 	},
@@ -306,7 +310,8 @@ const WEAPONS := {
 		"name": "Boomerang", "desc": "Flies out and carves its way back.",
 		"behavior": "boomerang", "damage": 13.0, "cooldown": 1.5, "count": 1,
 		"speed": 460.0, "pierce": 99, "lifetime": 3.0, "interval": 0.45, "knockback": 60.0,
-		"levels": {3: {"count": 1}, 5: {"count": 1}, 8: {"count": 2}},
+		"levels": {3: {"count": 1}, 5: {"count": 1}, 6: {"area": 1.3, "interval": 0.75},
+			8: {"count": 1}},
 		"evo": {"passive": "move_speed", "name": "Twin Fangs", "desc": "An endless cyclone of blades.",
 			"mult": {"damage": 1.4, "count": 3}},
 	},
@@ -314,7 +319,8 @@ const WEAPONS := {
 		"name": "Sacred Orb", "desc": "Orbs circle you, striking foes.",
 		"behavior": "orbit", "damage": 11.0, "cooldown": 0.0, "count": 2,
 		"area": 1.0, "interval": 0.55, "radius": 56.0, "spin": 2.4, "knockback": 70.0,
-		"levels": {2: {"count": 1}, 4: {"count": 1}, 6: {"count": 1}, 8: {"count": 1}},
+		"levels": {2: {"count": 1}, 4: {"count": 1}, 5: {"radius": 1.2},
+			6: {"count": 1}, 7: {"flags": {"nova": 1}}, 8: {"count": 1}},
 		"evo": {"passive": "magnet", "name": "Guardian Angels", "desc": "A holy halo of protectors.",
 			"mult": {"count": 2, "area": 1.4, "spin": 1.4}},
 	},
@@ -322,7 +328,8 @@ const WEAPONS := {
 		"name": "Magic Bolt", "desc": "Homing bolts seek your enemies.",
 		"behavior": "homing", "damage": 12.0, "cooldown": 1.1, "count": 2,
 		"speed": 330.0, "pierce": 1, "lifetime": 2.2, "knockback": 30.0,
-		"levels": {2: {"count": 1}, 4: {"count": 1}, 6: {"pierce": 1}, 8: {"count": 1}},
+		"levels": {2: {"count": 1}, 4: {"count": 1}, 5: {"flags": {"split": 1}},
+			6: {"pierce": 1}, 8: {"count": 1}},
 		"evo": {"passive": "growth", "name": "Arcane Torrent", "desc": "Reality itself is weaponized.",
 			"mult": {"damage": 1.4, "count": 2, "pierce": 2}},
 	},
@@ -330,7 +337,8 @@ const WEAPONS := {
 		"name": "Aura", "desc": "A holy field burns nearby foes.",
 		"behavior": "aura", "damage": 6.5, "cooldown": 0.0, "count": 1,
 		"area": 1.0, "interval": 0.55, "radius": 52.0, "knockback": 0.0,
-		"levels": {2: {"area": 1.2}, 4: {"area": 1.2}, 6: {"interval": 0.85}, 8: {"area": 1.2}},
+		"levels": {2: {"area": 1.2}, 3: {"flags": {"pulse_kb": 1}}, 4: {"area": 1.2},
+			5: {"flags": {"slow": 0.7}}, 6: {"interval": 0.85}, 8: {"area": 1.2}},
 		"evo": {"passive": "regen", "name": "Sanctuary", "desc": "Hallowed ground that slows the wicked.",
 			"mult": {"area": 1.6, "damage": 1.4}, "flags": {"slow": 0.45}},
 	},
@@ -338,7 +346,8 @@ const WEAPONS := {
 		"name": "Fireball", "desc": "A roaring bolt of flame that pierces.",
 		"behavior": "linear", "damage": 32.0, "cooldown": 2.0, "count": 1,
 		"speed": 380.0, "pierce": 2, "lifetime": 1.6, "area": 1.0, "knockback": 110.0, "aoe": 0.0,
-		"levels": {3: {"count": 1}, 5: {"pierce": 1}, 7: {"area": 1.3}},
+		"levels": {3: {"count": 1}, 4: {"flags": {"trail": 1}}, 5: {"pierce": 1},
+			6: {"flags": {"aoe": 60.0}}, 7: {"area": 1.3}},
 		"evo": {"passive": "area", "name": "Inferno", "desc": "Every hit is an eruption.",
 			"mult": {"damage": 1.3, "area": 1.3, "pierce": 2}, "flags": {"aoe": 70.0}},
 	},
@@ -349,6 +358,24 @@ const WEAPON_SHEET := {
 	"knife": "knife", "axe": "axe", "lightning": "lightning", "whip": "whip",
 	"holy_water": "flask", "boomerang": "boomerang", "orbit": "orbit",
 	"bolt": "bolt", "aura": "aura", "fireball": "fireball",
+}
+
+# Human-readable text for behaviour flags, shown on level-up cards so the
+# player can tell what a new mechanic actually does.
+const FLAG_DESC := {
+	"ricochet": "Ricochets off the arena edges",
+	"lob_return": "Flies back to you after the apex",
+	"double_strike": "Each bolt strikes twice",
+	"chain": "Chains to a 2nd nearby foe",
+	"both_sides": "Strikes both sides at once",
+	"lifesteal": "Heals you for a share of damage dealt",
+	"splash_ignite": "Bursts on impact before the pool forms",
+	"split": "Splits into shards on the first hit",
+	"nova": "Orbs emit periodic nova pulses",
+	"pulse_kb": "Pulses knock foes back",
+	"trail": "Leaves a burning trail behind it",
+	"slow": "Slows foes inside",
+	"aoe": "Explodes on impact",
 }
 
 # ---------------------------------------------------------------------------
@@ -464,6 +491,13 @@ static func weapon_stats(id: String, lvl: int, evo: bool) -> Dictionary:
 						s[k] = int(s[k]) + int(v)
 					"duration":
 						s[k] = float(s[k]) + float(v)
+					# Behaviour flags granted by a level-up (ricochet, chain,
+					# lifesteal, ...). Merged into the top-level stats so the
+					# existing `stats.has("lifesteal")` style checks just work.
+					# Evolution flags are applied afterwards and win.
+					"flags":
+						for fk in v:
+							s[fk] = v[fk]
 					_:
 						s[k] = float(s[k]) * float(v)
 	if evo:
@@ -503,6 +537,17 @@ static func weapon_upgrade_desc(id: String, from_lvl: int) -> String:
 				"area": parts.append("Area ×%.2f" % v)
 				"damage": parts.append("Damage ×%.2f" % v)
 				"cooldown": parts.append("Cooldown ×%.2f" % v)
+				"flags":
+					for fk in v:
+						if FLAG_DESC.has(fk):
+							if fk == "slow":
+								parts.append("%s %d%%" % [FLAG_DESC[fk], int((1.0 - float(v[fk])) * 100.0)])
+							elif fk == "aoe":
+								parts.append("%s (%dpx)" % [FLAG_DESC[fk], int(v[fk])])
+							else:
+								parts.append(FLAG_DESC[fk])
+						else:
+							parts.append(str(fk))
 				_: parts.append("%s ×%.2f" % [k, v])
 	if parts.is_empty():
 		return str(w["desc"])

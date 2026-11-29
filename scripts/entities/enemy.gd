@@ -100,6 +100,16 @@ func _now() -> float:
 	return G.run_time
 
 
+## Push the enemy away without dealing damage or playing the hit flash
+## (used by the aura's Holy Pulse).
+func apply_knockback(from_pos: Vector2, kb: float) -> void:
+	if dying or not alive:
+		return
+	if kb > 0.0 and from_pos != global_position:
+		var resist := 0.15 if elite else _kb_resist
+		_kb += (global_position - from_pos).normalized() * kb * resist
+
+
 func take_damage(amount: float, crit: bool, from_pos: Vector2, kb := 60.0) -> void:
 	if dying or not alive:
 		return

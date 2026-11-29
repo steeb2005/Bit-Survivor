@@ -15,6 +15,9 @@ var gravity := 0.0
 var explode_radius := 0.0
 var rehit := -1.0        # >= 0: can hit the same enemy again after this many seconds
 var homing_speed := 0.0
+var ricochet := false    # bounce off the arena edges instead of expiring
+var lob_return := false  # lobbed weapon arcs back to the player after the apex
+var trail := false       # leaves burning ground behind as it travels
 var weapon: Node = null  # owning weapon (for lifesteal flags etc.)
 var main: Node = null
 var sprite: AnimatedSprite2D
@@ -24,6 +27,7 @@ var _pierce_left := 1
 var _flight_t := 0.0
 var _retarget_t := 0.0
 var _boomerang_phase := 0  # 0 out, 1 return
+var _trail_t := 0.0
 var _dead := false
 
 
@@ -82,10 +86,23 @@ func _physics_process(delta: float) -> void:
 			position += vel * delta
 			if spin != 0.0:
 				rotation += spin * delta
+			if ricochet:
+				_bounce_edges()
+			if trail:
+				_trail_t -= delta
+				if _trail_t <= 0.0:
+					_trail_t = 0.18
+					_drop_trail()
 		"lob":
 			vel.y += gravity * delta
 			position += vel * delta
 			rotation += spin * delta
+			# Boomerang Return (Axe Lv5): once the arc peaks, steer home for a
+			# second hit on the way back.
+			if lob_return and vel.y > -60.0:
+				var pl := G.player
+				if pl != null and pl.alive:
+					vel = vel.move_toward((pl.global_position - global_position).normalized() * 420.0, 2200.0 * delta)
 		"flask":
 			vel.y += gravity * delta
 			position += vel * delta
@@ -121,6 +138,28 @@ func _physics_process(delta: float) -> void:
 	_check_hits()
 
 
+## Ricochet (Knife Lv5): reflect off the visible arena bounds instead of
+## flying off-screen, so blades keep working near the play area edge.
+func _bounce_edges() -> void:
+	var half: Vector2 = main.VIEW_HALF
+	var p := position
+	if p.x < -half.x:
+		p.x = -half.x
+		vel.x = absf(vel.x)
+	elif p.x > half.x:
+		p.x = half.x
+		vel.x = -absf(vel.x)
+	if p.y < -half.y:
+		p.y = -half.y
+		vel.y = absf(vel.y)
+	elif p.y > half.y:
+		p.y = half.y
+		vel.y = -absf(vel.y)
+	if p != position:
+		position = p
+		rotation = vel.angle()
+
+
 func _check_hits() -> void:
 	# Flasks are pure delivery: the GroundPool they spawn does the damage, so a
 	# mid-flight graze must not consume the flask before it lands (it would
@@ -135,6 +174,10 @@ func _check_hits() -> void:
 		"homing": radius = 7.0
 		_: radius = 6.0
 	var found: Array = []
+	# Projectiles scale their hit radius with the owning weapon's area, so
+	# area upgrades (Boomerang Lv6, Axe Lv8, Fireball Lv7) actually widen them.
+	if weapon != null and is_instance_valid(weapon):
+		radius *= float(weapon.stats.get("area", 1.0))
 	main.grid.query_circle(global_position, radius, found)
 	for e in found:
 		if e == null or not is_instance_valid(e) or not e.alive:
@@ -145,6 +188,9 @@ func _check_hits() -> void:
 		_hits[eid] = now + rehit if rehit >= 0.0 else 1e9
 		Combat.hit(main, e, damage, global_position, knockback)
 		Sfx.play("hit", -14.0, 0.15)
+		if behavior == "homing" and weapon != null and is_instance_valid(weapon) \
+				and int(weapon.stats.get("split", 0)) > 0:
+			_split_shards(e.global_position)
 		if explode_radius > 0.0:
 			_explode()
 			return
@@ -153,6 +199,41 @@ func _check_hits() -> void:
 			if _pierce_left <= 0:
 				_expire()
 				return
+
+
+## Split Bolt (Magic Bolt Lv5): on the first hit the bolt breaks into two
+## smaller seeking shards that pick their own targets.
+func _split_shards(from_pos: Vector2) -> void:
+	var dmg := damage * 0.45
+	for i in 2:
+		var dir := vel.normalized().rotated(deg_to_rad(70.0) * (1.0 if i == 0 else -1.0))
+		var s: Projectile = main.acquire_proj()
+		main.projectiles.add_child(s)
+		s.setup_proj(main, "bolt", from_pos)
+		s.behavior = "homing"
+		s.vel = dir * 300.0
+		s.homing_speed = 300.0
+		s.damage = dmg
+		s.pierce = 1
+		s._pierce_left = 1
+		s.lifetime = 0.9
+		s.knockback = knockback * 0.4
+		s.rotation = dir.angle()
+		s.scale = Vector2.ONE * 0.7
+		# Shards do not split again.
+		s.weapon = null
+
+
+## Burning Trail (Fireball Lv4): short-lived fire patches along the flight
+## path, so the bolt denies ground as well as piercing.
+func _drop_trail() -> void:
+	if main == null or weapon == null or not is_instance_valid(weapon):
+		return
+	var st: Dictionary = weapon.stats
+	var pool := GroundPool.new()
+	main.world.add_child(pool)
+	pool.setup(main, global_position, 18.0, float(st["damage"]) * 0.35, 0.25,
+			0.45, 0.0, 0.0)
 
 
 func _explode() -> void:
@@ -171,6 +252,19 @@ func _explode() -> void:
 
 
 func _land_flask() -> void:
+	# Splash Ignition (Holy Water Lv6): the burst scorches the impact point
+	# first, then the burning pool forms underneath it.
+	if main != null and weapon != null and weapon.stats.has("splash_ignite"):
+		var r := 58.0 * float(weapon.stats.get("area", 1.0)) * float(G.stats.get("area", 1.0))
+		Fx.explosion(main.fx_layer, global_position, r / 40.0)
+		Sfx.play("bomb", -8.0)
+		if main.camera != null:
+			main.camera.add_trauma(0.12)
+		var found: Array = []
+		main.grid.query_circle(global_position, r, found)
+		for e in found:
+			if e != null and is_instance_valid(e) and e.alive:
+				Combat.hit(main, e, float(weapon.stats["damage"]) * 0.8, global_position, 40.0)
 	if main != null and weapon != null:
 		main.spawn_pool(global_position, weapon.id, weapon.stats, weapon.lvl, weapon.is_evolved)
 	Fx.poof(main.fx_layer if main != null else null, global_position, 0.8)

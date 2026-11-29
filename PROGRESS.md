@@ -175,6 +175,46 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
   returns that for `"weapon"` kind; `"new_weapon"` still shows the base flavor
   text. All 10 weapons now communicate their upgrade benefit on the card.
 
+**Exciting weapon upgrades (level 2–8 rework)**
+- `weapon_stats()` now supports `flags` inside `levels`, so new mechanics can be
+  granted by level-ups (previously only evolutions could grant flags).
+- Added `DB.FLAG_DESC` — human-readable text for each behaviour flag, used by
+  `weapon_upgrade_desc()` so level-up cards explain what a new mechanic does.
+- **Whip**: Lv2 wider arc (area ×1.2) · Lv4 **Two-Way Lash** (slashes both
+  sides at once, on top of the aim-direction change) · Lv5 area ×1.3 · Lv6
+  **lifesteal** · Lv7 area ×1.3.
+- **Lightning**: Lv4 **Double Strike** (every bolt hits twice) · Lv5 **Chain
+  Lightning** (arcs to a 2nd nearby foe for 70% damage) · Lv6 +1 bolt · Lv8 +1
+  bolt.
+- **Aura**: Lv2 area ×1.2 · Lv3 **Holy Pulse** (2s shockwave that knocks foes
+  back) · Lv4 area ×1.2 · Lv5 **Holy Ground** (slows foes inside by 30%) ·
+  Lv6 faster ticks · Lv8 area ×1.2.
+- **Sacred Orb**: Lv2/4/6/8 +1 orb · Lv5 **Wider Halo** (orbit radius ×1.2) ·
+  Lv7 **Nova Pulse** (every 2.5s each orb bursts outward for 60% orb damage).
+- **Knife**: Lv3 +1 blade (wider cone) · Lv5 **Ricochet** (blades bounce off the
+  arena edges once) · Lv7 +2 blades.
+- **Axe**: Lv3 +1 axe · Lv5 **Boomerang Return** (axes steer back to you after
+  the apex for a second hit) · Lv6 **Explosive Impact** (60px blast on contact) ·
+  Lv8 area ×1.4 + 2 pierce.
+- **Holy Water**: Lv3 +1 flask · Lv5 **Longer Burn** (+1.5s pool duration) ·
+  Lv6 **Splash Ignition** (burst scorches the impact point before the pool
+  forms) · Lv7 area ×1.35.
+- **Boomerang**: Lv3/5/8 +1 boomerang · Lv6 **Spiral Throw** (wider hit arc,
+  re-hits 25% faster so it connects on both passes). Also made every
+  projectile scale its hit radius with the owning weapon's `area`, so area
+  upgrades now visibly widen projectiles.
+- **Magic Bolt**: Lv2/4/8 +1 bolt · Lv5 **Split Bolt** (breaks into 2 seeking
+  shards for 45% damage on the first hit) · Lv6 +1 pierce.
+- **Fireball**: Lv3 +1 fireball · Lv4 **Burning Trail** (short fire patches
+  along its flight path) · Lv5 +1 pierce · Lv6 **Firebomb** (60px blast on
+  impact) · Lv7 area ×1.3.
+- New behaviour flags added to `weapon.gd` / `projectile.gd`: `ricochet`,
+  `lob_return`, `double_strike`, `chain`, `both_sides`, `split`, `nova`,
+  `pulse_kb`, `trail`, `splash_ignite`. `aoe` and `slow` are now grantable by
+  level-ups too. Trail patches use pooled-style `GroundPool` (self-freeing).
+- Added `Enemy.apply_knockback()` / `Boss.apply_knockback()` so the aura's Holy
+  Pulse shoves foes without dealing 0 damage or flashing them white.
+
 > Note: Godot still prints `ObjectDB instances were leaked` / `resources still
 > in use` warnings at exit in headless runs. These are pre-existing (present
 > before this session), do not affect the exit code, and are not caused by the

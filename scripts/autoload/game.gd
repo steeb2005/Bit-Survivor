@@ -1,5 +1,5 @@
 extends Node
-## Autoload "G" — global game state, run stats, meta-progression, save data, input map.
+## Autoload "G" â€” global game state, run stats, meta-progression, save data, input map.
 
 signal xp_changed(xp: int, needed: int)
 signal leveled_up(level: int)
@@ -41,6 +41,7 @@ var meta := {}               # meta upgrade id -> owned rank (persistent)
 
 var smoketest := false
 var pending_levels := 0
+
 
 
 func _enter_tree() -> void:
@@ -415,7 +416,7 @@ func _run_smoketest() -> void:
 	print("[smoke] level-ups done, level=", level, " pending=", pending_levels, " paused=", get_tree().paused)
 
 	# Every enemy type + special pickups (gems collected here can trigger
-	# more level-ups, which pause the tree — drain those too).
+	# more level-ups, which pause the tree â€” drain those too).
 	main.debug_spawn_all_enemies()
 	for f in 120:
 		await get_tree().process_frame
@@ -426,7 +427,7 @@ func _run_smoketest() -> void:
 	print("[smoke] enemies + pickups exercised, pending=", pending_levels, " paused=", get_tree().paused)
 
 	# Treasure goblin (flees, drops gold when killed) + secret pickups
-	# (idol / skull / fountain — spawned on the player so they get collected).
+	# (idol / skull / fountain â€” spawned on the player so they get collected).
 	main.debug_spawn_goblin()
 	main.debug_spawn_secret_pickups()
 	for f in 40:
@@ -471,7 +472,7 @@ func _run_smoketest() -> void:
 		var target_ok := target == boss
 		# End-to-end: the player's own weapons have to land damage on the boss.
 		# The clock pickup collected above starts a 5s freeze, and weapons
-		# don't fire while the world is frozen — clear it so this check
+		# don't fire while the world is frozen â€” clear it so this check
 		# measures weapon damage, not the freeze timer.
 		main.clear_freeze()
 		var hp_before := boss.hp
@@ -492,7 +493,7 @@ func _run_smoketest() -> void:
 	if main.active_boss != null:
 		main.active_boss.take_damage(999999.0, false, main.player.global_position, 0.0)
 	# Wait for the death animation to finish and the boss to be released
-	# (frame counts are unreliable in headless — run at high FPS there).
+	# (frame counts are unreliable in headless â€” run at high FPS there).
 	# If a level-up menu pauses the tree mid-wait, drain it so animations
 	# keep playing (a paused tree never emits animation_finished).
 	var guard := 0
@@ -642,13 +643,13 @@ func _run_uishot() -> void:
 	await _wait_frames(10)
 	await _shot(dir, 3, "pause")
 	main.pause_menu.close_menu()
-	# Level-up menu (pauses the tree — drain it after the shot).
+	# Level-up menu (pauses the tree â€” drain it after the shot).
 	add_xp(150)
 	await _wait_frames(20)
 	await _shot(dir, 4, "levelup")
 	await _smoke_drain(main)
 	# Victory screen (parchment): kill the Slime King first (only one boss at
-	# a time — spawn_boss refuses while one lives), then the final boss.
+	# a time â€” spawn_boss refuses while one lives), then the final boss.
 	if main.active_boss != null:
 		main.active_boss.take_damage(999999.0, false, main.player.global_position, 0.0)
 	var boss_guard := 0
@@ -675,7 +676,7 @@ func _run_uishot() -> void:
 	main.player.invulnerable_god = false
 	main.player.invuln = 0.0
 	main.player.take_damage(99999.0, main.player.global_position)
-	# Death opens the end screen after a 1.2s dramatic pause — wait for it.
+	# Death opens the end screen after a 1.2s dramatic pause â€” wait for it.
 	var lose_guard := 0
 	while not main.end_screen.visible and lose_guard < 3000:
 		lose_guard += 1
@@ -700,7 +701,7 @@ func _wait_frames(n: int) -> void:
 		await get_tree().process_frame
 
 
-## Starts a run and dies quickly — for capturing the game-over screen.
+## Starts a run and dies quickly â€” for capturing the game-over screen.
 func _run_demoend() -> void:
 	get_tree().create_timer(60.0).timeout.connect(func() -> void:
 		get_tree().quit(1)

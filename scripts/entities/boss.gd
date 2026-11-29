@@ -69,6 +69,14 @@ func apply_slow(mult: float, dur: float) -> void:
 	_slow_until = maxf(_slow_until, G.run_time + dur)
 
 
+## Push the boss away without dealing damage or flashing (aura Holy Pulse).
+func apply_knockback(from_pos: Vector2, kb: float) -> void:
+	if dying or not alive:
+		return
+	if kb > 0.0 and from_pos.distance_to(global_position) > 0.001:
+		_kb += (global_position - from_pos).normalized() * kb * 0.06
+
+
 func take_damage(amount: float, _crit: bool, from_pos: Vector2, kb := 0.0) -> void:
 	if dying or not alive:
 		return
