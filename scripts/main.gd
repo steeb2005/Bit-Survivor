@@ -121,7 +121,6 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	spawner.setup(self)
 	hud.refresh_loadout()
-	hud.banner(L.t("hud.survive"), UiText.COL_TEXT)
 	Sfx.music("main")
 
 

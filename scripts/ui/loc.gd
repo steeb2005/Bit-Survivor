@@ -32,7 +32,6 @@ const STRINGS := {
 	"hud.kills_fmt": "KILLS %d",
 	"hud.evo": "EVO",
 	"hud.boss": "BOSS",
-	"hud.survive": "SURVIVE THE NIGHT",
 
 	# --- Level-up menu ---
 	"levelup.title": "LEVEL UP!",

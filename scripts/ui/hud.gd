@@ -177,14 +177,14 @@ func refresh_loadout() -> void:
 		var icon := TextureRect.new()
 		icon.texture = SpriteLib.weapon_icon(id)
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icon.custom_minimum_size = Vector2(28, 28)
+		icon.custom_minimum_size = Vector2(30, 30)
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		if G.evolved.has(id):
 			icon.modulate = Color(1.3, 1.15, 0.6)
 		slot.add_child(icon)
 		var lvl_text := L.t("hud.evo") if G.evolved.has(id) else str(G.weapons[id])
-		var l := UiText.label(lvl_text, 12, UiText.COL_GOLD if G.evolved.has(id) else UiText.COL_DIM, 2)
+		var l := UiText.label(lvl_text, 15, UiText.COL_GOLD if G.evolved.has(id) else UiText.COL_DIM, 2)
 		slot.add_child(l)
 		_weapons_box.add_child(slot)
 	for id in G.passives:
@@ -192,11 +192,11 @@ func refresh_loadout() -> void:
 		var icon := TextureRect.new()
 		icon.texture = SpriteLib.passive_icon(id)
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icon.custom_minimum_size = Vector2(22, 22)
+		icon.custom_minimum_size = Vector2(24, 24)
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		slot.add_child(icon)
-		slot.add_child(UiText.label(str(G.passives[id]), 11, UiText.COL_DIM, 2))
+		slot.add_child(UiText.label(str(G.passives[id]), 14, UiText.COL_DIM, 2))
 		_passives_box.add_child(slot)
 
 

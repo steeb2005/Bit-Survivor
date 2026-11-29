@@ -3,7 +3,7 @@ extends Control
 ## Level-up choice screen: 3 cards, reroll, skip. Pauses the tree while open.
 ## Cards are nine-patch frame panels; the focused/hovered card lights up.
 
-const CARD_SIZE := Vector2(230, 300)
+const CARD_SIZE := Vector2(252, 300)
 
 var main: Node = null
 var _choices: Array = []
@@ -105,9 +105,9 @@ func _make_card(c: Dictionary, index: int) -> PanelContainer:
 	v.add_child(UiText.label(G.choice_level_text(c), 17, UiText.COL_GOLD if is_evo else UiText.COL_XP, 3))
 	# choice_title/choice_desc/choice_level_text already come from the L table.
 	v.add_child(UiText.label(G.choice_title(c), 22, Color(1, 1, 1), 4))
-	var desc := UiText.label(G.choice_desc(c), 15, UiText.COL_DIM, 0)
+	var desc := UiText.label(G.choice_desc(c), 19, UiText.COL_DIM, 0)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(CARD_SIZE.x - 64, 0)
+	desc.custom_minimum_size = Vector2(CARD_SIZE.x - 56, 0)
 	v.add_child(desc)
 	var hint := UiText.label("[%d]" % (index + 1), 13, UiText.COL_DIM, 2)
 	v.add_child(hint)
