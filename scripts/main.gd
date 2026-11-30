@@ -67,6 +67,7 @@ func _ready() -> void:
 
 	ground = Ground.new()
 	ground.name = "Ground"
+	ground.decor_layer = world   # decorations sort with the player by Y
 	add_child(ground)
 	move_child(ground, 0)
 

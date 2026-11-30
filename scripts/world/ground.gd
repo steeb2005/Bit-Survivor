@@ -17,10 +17,16 @@ const DECOR_CHANCE := 0.055
 # --- Crystal Caves dressing -------------------------------------------------
 const CAVE_TILESHEET := "res://assets/sprites/Tiles/caverns_starter_16x16.png"
 const CAVE_VARIANTS := 8
-const CAVE_CRYSTAL_CHANCE := 0.012   # per tile
-const CAVE_DECAL_CHANCE := 0.024      # per tile
+const CAVE_CRYSTAL_CHANCE := 0.005   # per tile
+const CAVE_ROCK_CHANCE := 0.006      # per tile
+const CAVE_DECAL_CHANCE := 0.012      # per tile
+# Neighbour already holding a decoration type multiplies its chance this much,
+# so crystals/rocks/decals form veins and patches instead of uniform noise.
+const CAVE_CLUSTER_BOOST := 2.0
 const CAVE_CRYSTAL_DIR := "res://assets/sprites/crystals/"
 const CAVE_CRYSTAL_GLOW_DIR := "res://assets/sprites/crystals/emission/"
+const CAVE_ROCK_DIR := "res://assets/sprites/rocks/"
+const CAVE_ROCK_GLOW_DIR := "res://assets/sprites/rocks/emission/"
 const CAVE_DECAL_DIR := "res://assets/sprites/decals/"
 
 ## Crystal silhouettes and how often each is picked.
@@ -39,6 +45,22 @@ const CAVE_CRYSTAL_YAWS := {
 	"upright_cluster": ["Yaw000", "Yaw180"],
 }
 
+## Rock boulders and how often each is picked.
+const CAVE_ROCKS := [
+	{"name": "cleft_boulder", "chance": 0.30},
+	{"name": "open_geode", "chance": 0.25},
+	{"name": "quartz_scatter", "chance": 0.25},
+	{"name": "riverstone_pair", "chance": 0.20},
+]
+
+## Available yaws per rock (the pack ships 8 rotations).
+const CAVE_ROCK_YAWS := {
+	"cleft_boulder": ["Yaw000", "Yaw045", "Yaw090", "Yaw135", "Yaw180", "Yaw225", "Yaw270", "Yaw315"],
+	"open_geode": ["Yaw000", "Yaw045", "Yaw090", "Yaw135", "Yaw180", "Yaw225", "Yaw270", "Yaw315"],
+	"quartz_scatter": ["Yaw000", "Yaw045", "Yaw090", "Yaw135", "Yaw180", "Yaw225", "Yaw270", "Yaw315"],
+	"riverstone_pair": ["Yaw000", "Yaw045", "Yaw090", "Yaw135", "Yaw180", "Yaw225", "Yaw270", "Yaw315"],
+}
+
 const CAVE_DECALS := ["speckles_established_00", "speckles_sparse_00"]
 
 var _biome := "Grass"
@@ -48,12 +70,24 @@ var _chunk_decor: Dictionary = {}   # Vector2i -> Array of decoration nodes
 var _noise: FastNoiseLite
 var _ground_var_weights := [0.38, 0.30, 0.20, 0.12]
 var _player: Node2D = null
+# Y-sort layer shared with the player (set from Main to `world`). Decorations
+# are added here so Godot sorts them against the player by Y: a rock/crystal
+# below the player draws on top (player behind it), above the player draws
+# behind (player in front of it).
+var decor_layer: Node2D = null
+# Z-index the decorations must share with the player. Godot only interleaves
+# y-sorted children that are in the SAME z-index group -- the player draws at
+# z_index 2, so decorations at the default 0 would always sit behind it.
+var _decor_z := 2
 
 
 func setup(map_id: String, p_player: Node2D) -> void:
 	_biome = map_id if DB.MAPS.has(map_id) else "Grass"
 	_cave = _biome == "CrystalCaves"
 	_player = p_player
+	# Match the player's z-index so y-sorting can interleave the two.
+	if p_player != null:
+		_decor_z = p_player.z_index
 	_filled.clear()
 	_clear_all_decor()
 	_noise = FastNoiseLite.new()
@@ -153,15 +187,25 @@ func _fill_chunk(c: Vector2i) -> void:
 				set_cell(coords, 0, Vector2i(randi() % 4, 1))
 
 
-## Cave chunk: coherent slate patches plus scattered crystal/decals sprites.
+## Cave chunk: coherent slate patches plus scattered crystal/rock/decal sprites.
+## Each decoration type rolls independently per tile. When a neighbour already
+## holds a type, its chance is boosted (CAVE_CLUSTER_BOOST) so crystals, rocks
+## and decals form veins and patches instead of uniform noise. Nothing placed
+## here has collision -- the player walks everywhere.
 func _fill_cave_chunk(c: Vector2i, base_x: int, base_y: int) -> void:
 	var decs: Array = []
+	# What was placed in this chunk, per tile: bit 1=crystal, 2=rock, 4=decal.
+	# Used for neighbour clustering; only west/north are already processed.
+	var placed: Array = []
+	for y in CHUNK:
+		var row := []
+		for x in CHUNK:
+			row.append(0)
+		placed.append(row)
 	for y in CHUNK:
 		for x in CHUNK:
 			var coords := Vector2i(base_x + x, base_y + y)
 			# Domain-warped noise so the slate shades form organic rock patches.
-			# Plain noise quantised into 8 variants bands into regular diagonal
-			# stripes; warping the sample position breaks those contours up.
 			var fx := float(coords.x)
 			var fy := float(coords.y)
 			var wx := _noise.get_noise_2d(fx * 0.22 + 13.7, fy * 0.22 - 4.1)
@@ -169,15 +213,38 @@ func _fill_cave_chunk(c: Vector2i, base_x: int, base_y: int) -> void:
 			var n := _noise.get_noise_2d(fx * 0.67 + wx * 2.5, fy * 0.67 + wy * 2.5)
 			var v := int(round((n * 0.5 + 0.5) * float(CAVE_VARIANTS - 1)))
 			set_cell(coords, 0, Vector2i(clampi(v, 0, CAVE_VARIANTS - 1), 0))
-			# Purely visual dressing -- no collision, the player walks through.
-			if randf() < CAVE_CRYSTAL_CHANCE:
+			# Cluster boost from already-processed neighbours.
+			var crystal_chance := CAVE_CRYSTAL_CHANCE
+			var rock_chance := CAVE_ROCK_CHANCE
+			var decal_chance := CAVE_DECAL_CHANCE
+			for nb in [Vector2i(x - 1, y), Vector2i(x, y - 1)]:
+				if nb.x < 0 or nb.y < 0:
+					continue
+				var mask := int(placed[nb.y][nb.x])
+				if mask & 1:
+					crystal_chance *= CAVE_CLUSTER_BOOST
+				if mask & 2:
+					rock_chance *= CAVE_CLUSTER_BOOST
+				if mask & 4:
+					decal_chance *= CAVE_CLUSTER_BOOST
+			# Purely visual dressing -- roll each type independently.
+			var tile_mask := 0
+			if randf() < crystal_chance:
 				var crystal := _spawn_crystal(coords)
 				if crystal != null:
 					decs.append(crystal)
-			if randf() < CAVE_DECAL_CHANCE:
+					tile_mask |= 1
+			if randf() < rock_chance:
+				var rock := _spawn_rock(coords)
+				if rock != null:
+					decs.append(rock)
+					tile_mask |= 2
+			if randf() < decal_chance:
 				var decal := _spawn_decal(coords)
 				if decal != null:
 					decs.append(decal)
+					tile_mask |= 4
+			placed[y][x] = tile_mask
 	_chunk_decor[c] = decs
 
 
@@ -224,12 +291,15 @@ func _spawn_crystal(coords: Vector2i) -> Node2D:
 		return null
 	var root := Node2D.new()
 	root.position = _decor_point(coords)
+	root.z_index = _decor_z
 	var h := float(tex.get_height())
 	var sprite := Sprite2D.new()
 	sprite.texture = tex
 	sprite.centered = true
 	sprite.offset = Vector2(0, -h * 0.5)   # sit the cluster on the floor
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Slight per-instance scale so no two crystals look identical.
+	sprite.scale = Vector2(1.0, 1.0) * randf_range(0.90, 1.15)
 	root.add_child(sprite)
 	# Additive emission layer for the cave glow.
 	var glow_tex: Texture2D = load(CAVE_CRYSTAL_GLOW_DIR + "%s_%s.png" % [base, yaw])
@@ -239,12 +309,14 @@ func _spawn_crystal(coords: Vector2i) -> Node2D:
 		glow.centered = true
 		glow.offset = Vector2(0, -h * 0.5)
 		glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		glow.scale = sprite.scale
 		glow.modulate = Color(0.5, 0.85, 1.0, 0.45)
 		var mat := CanvasItemMaterial.new()
 		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		glow.material = mat
 		root.add_child(glow)
-	add_child(root)
+	var target := decor_layer if decor_layer != null else self
+	target.add_child(root)
 	return root
 
 
@@ -256,13 +328,72 @@ func _spawn_decal(coords: Vector2i) -> Node2D:
 		return null
 	var root := Node2D.new()
 	root.position = _decor_point(coords)
+	root.z_index = _decor_z
 	var sprite := Sprite2D.new()
 	sprite.texture = tex
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.modulate = Color(1, 1, 1, 0.85)
+	# Slight per-instance scale so no two decals look identical.
+	sprite.scale = Vector2(1.0, 1.0) * randf_range(0.80, 1.20)
 	root.add_child(sprite)
-	add_child(root)
+	var target := decor_layer if decor_layer != null else self
+	target.add_child(root)
 	return root
+
+
+## A rock boulder: the baked colour+emission sprite with an additive glow pass
+## stacked on top. Rocks use their own independent scatter chance and roll their
+## own yaw (8 rotations) so clusters look natural. Returns null when missing.
+func _spawn_rock(coords: Vector2i) -> Node2D:
+	var entry := _pick_rock()
+	var base: String = entry["name"]
+	var yaws: Array = CAVE_ROCK_YAWS.get(base, ["Yaw000"])
+	var yaw: String = yaws[randi() % yaws.size()]
+	var tex: Texture2D = load(CAVE_ROCK_DIR + "%s_%s.png" % [base, yaw])
+	if tex == null:
+		return null
+	var root := Node2D.new()
+	root.position = _decor_point(coords)
+	root.z_index = _decor_z
+	var h := float(tex.get_height())
+	var sprite := Sprite2D.new()
+	sprite.texture = tex
+	sprite.centered = true
+	sprite.offset = Vector2(0, -h * 0.5)   # sit the rock on the floor
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Slight per-instance scale so no two rocks look identical.
+	sprite.scale = Vector2(1.0, 1.0) * randf_range(0.85, 1.20)
+	root.add_child(sprite)
+	# Additive emission layer for the cave glow (geodes glow from within).
+	var glow_tex: Texture2D = load(CAVE_ROCK_GLOW_DIR + "%s_%s.png" % [base, yaw])
+	if glow_tex != null:
+		var glow := Sprite2D.new()
+		glow.texture = glow_tex
+		glow.centered = true
+		glow.offset = Vector2(0, -h * 0.5)
+		glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		glow.scale = sprite.scale
+		glow.modulate = Color(0.5, 0.8, 1.0, 0.50)
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		glow.material = mat
+		root.add_child(glow)
+	var target := decor_layer if decor_layer != null else self
+	target.add_child(root)
+	return root
+
+
+## Weighted pick of a rock silhouette.
+func _pick_rock() -> Dictionary:
+	var total := 0.0
+	for e in CAVE_ROCKS:
+		total += float(e["chance"])
+	var r := randf() * total
+	for e in CAVE_ROCKS:
+		r -= float(e["chance"])
+		if r <= 0.0:
+			return e
+	return CAVE_ROCKS[0]
 
 
 ## Weighted pick of a crystal silhouette.

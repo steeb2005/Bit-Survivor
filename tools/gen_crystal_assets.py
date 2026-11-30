@@ -42,6 +42,8 @@ TILES_DIR = os.path.join(SPRITES, "Tiles")
 CRYSTAL_DIR = os.path.join(SPRITES, "crystals")
 GLOW_DIR = os.path.join(CRYSTAL_DIR, "emission")
 DECAL_DIR = os.path.join(SPRITES, "decals")
+ROCK_DIR = os.path.join(SPRITES, "rocks")
+ROCK_GLOW_DIR = os.path.join(ROCK_DIR, "emission")
 MAP_DIR = os.path.join(SPRITES, "Maps")
 
 # The cave floor sheet (128x16 -> 8 x 16px slate variants).
@@ -63,6 +65,19 @@ CRYSTAL_SETS = [
 DECAL_SETS = [
     ("caverns_ex_speckles_established_00", "speckles_established_00"),
     ("caverns_ex_speckles_sparse_00", "speckles_sparse_00"),
+]
+
+# (source folder, source name, destination name, yaws, target height in px)
+# Rocks ship 8 rotations each (Yaw000..Yaw315) with matching emission masks.
+ROCK_SETS = [
+    ("rocks", "caverns_rocks_cleft_boulder_neutral", "cleft_boulder",
+     ["000", "045", "090", "135", "180", "225", "270", "315"], 26),
+    ("rocks", "caverns_rocks_open_geode_established", "open_geode",
+     ["000", "045", "090", "135", "180", "225", "270", "315"], 26),
+    ("rocks", "caverns_rocks_quartz_scatter_established", "quartz_scatter",
+     ["000", "045", "090", "135", "180", "225", "270", "315"], 22),
+    ("rocks", "caverns_rocks_riverstone_pair_neutral", "riverstone_pair",
+     ["000", "045", "090", "135", "180", "225", "270", "315"], 20),
 ]
 
 # Map id -> (display name, tilesheet relative to assets/sprites, description)
@@ -169,6 +184,30 @@ def build_decals(src: str) -> None:
         print(f"decal   -> {os.path.relpath(out, PROJECT)} {baked.size}")
 
 
+def build_rocks(src: str) -> None:
+    os.makedirs(ROCK_DIR, exist_ok=True)
+    os.makedirs(ROCK_GLOW_DIR, exist_ok=True)
+    for folder, name, short, yaws, height in ROCK_SETS:
+        for yaw in yaws:
+            file = f"{name}_Yaw{yaw}.png"
+            colour = _open(os.path.join(src, "Sprites", folder, name, file))
+            emission = _open(os.path.join(src, "Emission", folder, name, file))
+            if colour.size != emission.size:
+                raise SystemExit(f"size mismatch for {file}: {colour.size} vs {emission.size}")
+            # Both layers share a crop so they stay aligned when stacked.
+            box = _union_bbox(colour, emission)
+            colour = colour.crop(box)
+            emission = emission.crop(box)
+            colour = _fit_height(colour, height)
+            emission = emission.resize(colour.size, Image.LANCZOS)
+            baked = _bake_glow(colour, emission)
+            out = os.path.join(ROCK_DIR, f"{short}_Yaw{yaw}.png")
+            glow_out = os.path.join(ROCK_GLOW_DIR, f"{short}_Yaw{yaw}.png")
+            baked.save(out)
+            emission.save(glow_out)
+            print(f"rock    -> {os.path.relpath(out, PROJECT)} {baked.size}")
+
+
 def copy_tilesheet(src: str) -> None:
     os.makedirs(TILES_DIR, exist_ok=True)
     shutil.copyfile(os.path.join(src, TILESHEET_SRC), TILESHEET_DST)
@@ -214,6 +253,7 @@ def main() -> None:
         copy_tilesheet(src)
         build_crystals(src)
         build_decals(src)
+        build_rocks(src)
     build_previews(src)
 
 

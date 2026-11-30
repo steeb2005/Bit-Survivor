@@ -134,6 +134,13 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ## Changelog
 
+### 2026-11-30 — Crystal Caves rock dressing + emission
+- **tools/gen_crystal_assets.py**: added `build_rocks()` baking the 4 rock assets (cleft boulder, open geode, quartz scatter, riverstone pair) across all 8 rotations into `assets/sprites/rocks/` with matching `emission/` glow layers, plus `.import` sidecars so they load as textures.
+- **scripts/world/ground.gd**: Crystal Caves now scatters rocks alongside crystals and decals. Each type rolls independently per tile with a neighbour-based cluster boost so they form veins/patches; per-instance scale jitter keeps each prop unique. Rocks render with a CanvasItemMaterial BLEND_MODE_ADD glow on top (like crystals). No collision/static body/navigation on any decoration; `_clear_chunk()` queue_free()s all spawned rocks/crystals/decals; TEXTURE_FILTER_NEAREST retained.
+- **Y-sort depth (player behind/in front of props)**: decorations are added to `world` (Main's `y_sort_enabled` layer, the same parent as the player) and share the player's `z_index` (read from `Player.z_index` at setup). Both parts are required — Godot only interleaves y-sorted children within the **same z-index band**, so props at the default `z_index = 0` would always draw behind the player at `z_index = 2`. Result: a prop below the player draws over them, a prop above them draws behind.
+- **Density reduced** after the first pass looked cluttered: crystal chance 0.012 → 0.005, rock 0.015 → 0.006, decal 0.024 → 0.012, cluster boost 3.0 → 2.0.
+- Verification: `-- --smoketest` → SMOKE_OK, `-- --weapontest` → WEAPON_OK (118 checks), `-- --enemytest` → ENEMY_OK. Crystal Caves code path also exercised headless (chunks fill, no crash).
+
 ### 2026-11-29 — Spawn density rebalance: ~2× the enemies, cap 180 → 300
 
 **Problem**: the first pass of the sectioned-spawn rework was too thin — the
