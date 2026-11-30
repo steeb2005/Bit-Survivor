@@ -32,7 +32,9 @@ const MARGINS := {
 ## Source crops: button_blue is a crowned crest -- rows 0..10 hold the crown
 ## and its "legs", which smear into the body when the top band is stretched.
 ## The button uses only the plain body below them (rows 11..31), where the
-## stretchable centre is a clean run of blue.
+## stretchable centre is a clean run of blue. The crest rows are stamped
+## separately and unstretched by PatchButton.crest, so the ornament stays
+## pixel-perfect while the body nine-patches normally.
 ## The left margin is 6 (not 5) so the dark inner-shadow column at x=5 stays
 ## inside the non-stretching left band: otherwise it is smeared across the
 ## whole width and the button starts with a dark stripe instead of blue.
@@ -159,6 +161,12 @@ class PatchButton extends Button:
 	var margins := Vector4i(3, 3, 3, 3)
 	var scl := 2.0
 	var region := Rect2()
+	## Stamp the texture's crest art (source rows 0..11) unstretched, centered
+	## above the nine-patch. Only meaningful for skins whose top rows carry
+	## ornament (button_blue). The stamp rides above the button rect with its
+	## base hidden behind the patch, so the button keeps its natural height
+	## and screens need ~20 px of clearance above blue buttons.
+	var crest := false
 	var pad_h := 14
 	var pad_v := 8
 	var base_tint := Color.WHITE
@@ -210,6 +218,14 @@ class PatchButton extends Button:
 		elif is_hovered() or has_focus():
 			tint = Color(1.18, 1.16, 1.06)
 		var r := Rect2(Vector2(0, drop), size)
+		if crest:
+			# Unstretched crest stamp, drawn BEHIND the patch: the nine-patch
+			# covers its base, so the top frame line runs unbroken across the
+			# ornament and it reads as part of the button, not a badge on it.
+			var cw := t.get_width() * scl
+			var cpos := Vector2(floorf((size.x - cw) * 0.5), drop + 4.0 - 12.0 * scl)
+			draw_texture_rect_region(t, Rect2(cpos, Vector2(cw, 12.0 * scl)),
+					Rect2(0, 0, t.get_width(), 12), tint)
 		if region.size == Vector2.ZERO:
 			UiKit.draw_patch(self, t, r, margins, scl, tint)
 		else:
@@ -249,6 +265,7 @@ static func button(text: String, font_size := 19, kind := "dark", scl := 2.0) ->
 	b.tex_name = "button_" + kind
 	b.margins = MARGINS.get(b.tex_name, Vector4i(3, 3, 3, 3))
 	b.region = REGIONS.get(b.tex_name, Rect2())
+	b.crest = kind == "blue"
 	b.scl = scl
 	b.text = text
 	b.add_theme_font_size_override("font_size", font_size)
