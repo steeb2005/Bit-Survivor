@@ -30,6 +30,7 @@ From the project root, run Godot headless with one of these flags:
 | `-- --smoketest` | Full end-to-end run flow (waves, level-ups, enemies, pickups, bosses, win + death paths, shop round-trip) | `SMOKE_OK`, exit 0 |
 | `-- --weapontest` | Every weapon's level-specific mechanic verified (stats, card text, live gameplay) | `WEAPON_OK` (118 checks), exit 0 |
 | `-- --enemytest` | Spawn-era rosters, weak-id phase-out, tier scaling, rate targets, enemy cap, frame budget | `ENEMY_OK` (84 checks), exit 0 |
+| `-- --uitest` | UI regressions: title ↔ map-select round trip, map card sizing, hover-tooltip content | `UI_OK` (46 checks), exit 0 |
 | `-- --demofight` | Visual stress test: grant all weapons, flood enemies, runs ~12 s | quits cleanly |
 | `-- --uishot` | Captures every screen (title, shop, HUD, pause, level-up, win, lose) as PNGs to `%TEMP%\ui_shots` | exit 0 |
 

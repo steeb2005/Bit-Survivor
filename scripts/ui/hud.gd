@@ -4,6 +4,10 @@ extends CanvasLayer
 ## boss bar, center banners and bottom toasts. Skinned with the fantasy UI kit
 ## (nine-patch frames + fill strips drawn in code).
 
+## Explicit preload instead of a global class_name: the tooltip has to work on
+## a fresh checkout, where Godot's global class cache has not been rebuilt yet.
+const UiTooltipScript = preload("res://scripts/ui/ui_tooltip.gd")
+
 var _xp_bar: UiKit.FillBar
 var _xp_label: Label
 var _timer_label: Label
@@ -20,6 +24,7 @@ var _banner_tween: Tween
 var _toast_root: Control
 var _toast_label: Label
 var _toast_t := 0.0
+var _tooltip: Control
 
 
 func _ready() -> void:
@@ -79,6 +84,10 @@ func _ready() -> void:
 	_passives_box.add_theme_constant_override("separation", 4)
 	_passives_box.modulate = Color(1, 1, 1, 0.8)
 	loadout.add_child(_passives_box)
+
+	# --- Hover tooltip: name, current level, description and live stats ---
+	_tooltip = UiTooltipScript.new()
+	add_child(_tooltip)
 
 	# --- Boss bar (bottom center): dark gold frame + red fill strip ---
 	_boss_panel = VBoxContainer.new()
@@ -168,6 +177,10 @@ func _on_kills_changed() -> void:
 
 
 func refresh_loadout() -> void:
+	# The icons are rebuilt from scratch, so the pointer may be over a slot
+	# that no longer exists -- drop the tooltip instead of leaving it stuck.
+	if _tooltip != null:
+		_tooltip.hide_tip()
 	for c in _weapons_box.get_children():
 		c.queue_free()
 	for c in _passives_box.get_children():
@@ -182,6 +195,12 @@ func refresh_loadout() -> void:
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		if G.evolved.has(id):
 			icon.modulate = Color(1.3, 1.15, 0.6)
+		# Hover -> tooltip with the weapon's current level, description and
+		# live stats.
+		icon.mouse_filter = Control.MOUSE_FILTER_STOP
+		icon.mouse_entered.connect(func() -> void:
+			_tooltip.show_weapon(id, int(G.weapons.get(id, 1)), G.evolved.has(id)))
+		icon.mouse_exited.connect(func() -> void: _tooltip.hide_tip())
 		slot.add_child(icon)
 		var lvl_text := L.t("hud.evo") if G.evolved.has(id) else str(G.weapons[id])
 		var l := UiText.label(lvl_text, 15, UiText.COL_GOLD if G.evolved.has(id) else UiText.COL_DIM, 2)
@@ -195,6 +214,11 @@ func refresh_loadout() -> void:
 		icon.custom_minimum_size = Vector2(24, 24)
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		# Hover -> tooltip with the passive's current rank and effect.
+		icon.mouse_filter = Control.MOUSE_FILTER_STOP
+		icon.mouse_entered.connect(func() -> void:
+			_tooltip.show_passive(id, int(G.passives.get(id, 0))))
+		icon.mouse_exited.connect(func() -> void: _tooltip.hide_tip())
 		slot.add_child(icon)
 		slot.add_child(UiText.label(str(G.passives[id]), 14, UiText.COL_DIM, 2))
 		_passives_box.add_child(slot)

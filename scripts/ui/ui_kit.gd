@@ -17,7 +17,7 @@ const MARGINS := {
 	"ornament_frame_light": Vector4i(15, 15, 15, 15),
 	"ornament_frame_dark": Vector4i(15, 15, 15, 15),
 	"ui_000": Vector4i(9, 9, 9, 9),
-	"button_blue": Vector4i(5, 2, 5, 4),
+	"button_blue": Vector4i(6, 2, 5, 4),
 	"button_dark": Vector4i(3, 3, 3, 3),
 	"button_gray": Vector4i(3, 3, 3, 3),
 	"ui_005": Vector4i(8, 1, 8, 1),
@@ -29,10 +29,15 @@ const MARGINS := {
 	"divider_b": Vector4i(40, 5, 40, 5),
 }
 
-## Source crops: button_blue has a crown ornament on top that would smear
-## when stretched, so buttons use the plain body region below it.
+## Source crops: button_blue is a crowned crest -- rows 0..10 hold the crown
+## and its "legs", which smear into the body when the top band is stretched.
+## The button uses only the plain body below them (rows 11..31), where the
+## stretchable centre is a clean run of blue.
+## The left margin is 6 (not 5) so the dark inner-shadow column at x=5 stays
+## inside the non-stretching left band: otherwise it is smeared across the
+## whole width and the button starts with a dark stripe instead of blue.
 const REGIONS := {
-	"button_blue": Rect2(0, 7, 32, 25),
+	"button_blue": Rect2(0, 11, 32, 21),
 }
 
 # --- Ink colors for light panels (parchment) --------------------------------

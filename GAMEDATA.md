@@ -469,7 +469,8 @@ Dev hotkeys (in-run):
 
 Headless test modes: `-- --smoketest` (full flow, prints SMOKE_OK),
 `-- --weapontest` (prints WEAPON_OK), `-- --enemytest` (spawn eras, prints
-ENEMY_OK), `-- --demofight`, `-- --demoend`.
+ENEMY_OK), `-- --uitest` (UI regressions, prints UI_OK), `-- --demofight`,
+`-- --demoend`.
 
 ---
 

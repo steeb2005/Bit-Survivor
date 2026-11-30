@@ -10,6 +10,19 @@ var _selected := 0
 var _cards: Dictionary = {}     # map id -> UiKit.PatchPanel
 var _hero_label: Label
 
+# Card geometry. Every card is exactly the same size, whatever its
+# description says: an autowrap Label reports a minimum height that depends
+# on the width it currently has, so a longer description used to make the
+# frame grow -- and re-grow again every time a map was clicked.
+#
+#   width  = DESC_WIDTH (170) + 2 * (frame margin 12 * 2 + pad 10) = 238
+#   height = gem 17 + sep 5 + thumb 128 + sep 5 + name 19 + sep 5
+#            + desc 3 lines * 15 + 2 * (frame margin 12 * 2 + pad 10) = 292
+const CARD_SIZE := Vector2(238, 292)
+const DESC_WIDTH := 170.0
+const DESC_LINES := 3
+const DESC_LINE_HEIGHT := 15.0
+
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -21,8 +34,8 @@ func _ready() -> void:
 	add_child(v)
 	# Header.
 	v.add_child(UiKit.flourish("flourish_light"))
-	v.add_child(UiText.label(L.t("map.title"), 46, UiText.COL_GOLD, 7))
-	v.add_child(UiText.label(L.t("map.subtitle"), 17, UiText.COL_DIM, 0))
+	v.add_child(UiText.label(L.t("map.title"), 50, UiText.COL_GOLD, 7))
+	v.add_child(UiText.label(L.t("map.subtitle"), 19, UiText.COL_DIM, 0))
 	v.add_child(UiKit.divider())
 	# Map cards.
 	var cards := HBoxContainer.new()
@@ -35,18 +48,18 @@ func _ready() -> void:
 		cards.add_child(card)
 		_cards[map_id] = card
 	# Hero carried over from the title screen.
-	_hero_label = UiText.label(L.f("map.hero_fmt", [G.hero_id]), 15, UiText.COL_DIM, 0)
+	_hero_label = UiText.label(L.f("map.hero_fmt", [G.hero_id]), 17, UiText.COL_DIM, 0)
 	v.add_child(_hero_label)
 	# Back / start.
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	v.add_child(row)
-	var back := UiKit.button(L.t("map.back"), 20, "dark")
+	var back := UiKit.button(L.t("map.back"), 22, "dark")
 	back.custom_minimum_size = Vector2(170, 0)
 	back.pressed.connect(_go_back)
 	row.add_child(back)
-	var start := UiKit.button(L.t("map.start"), 25, "blue")
+	var start := UiKit.button(L.t("map.start"), 27, "blue")
 	start.custom_minimum_size = Vector2(240, 0)
 	start.pressed.connect(_start)
 	row.add_child(start)
@@ -76,7 +89,7 @@ func _build_background() -> void:
 func _make_card(map_id: String, index: int) -> UiKit.PatchPanel:
 	var map: Dictionary = DB.MAPS[map_id]
 	var panel := UiKit.panel("frame_large", 2.0, 10)
-	panel.custom_minimum_size = Vector2(210, 250)
+	panel.custom_minimum_size = CARD_SIZE
 	var btn := UiKit.overlay_button()
 	btn.pressed.connect(func() -> void: _select(index))
 	btn.mouse_entered.connect(func() -> void: panel.tint = Color(1.07, 1.07, 1.12))
@@ -107,12 +120,18 @@ func _make_card(map_id: String, index: int) -> UiKit.PatchPanel:
 	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(thumb)
 	# Name + description.
-	var name_label := UiText.label(str(map["name"]), 19, UiText.COL_GOLD, 4)
+	var name_label := UiText.label(str(map["name"]), 21, UiText.COL_GOLD, 4)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(name_label)
-	var desc := UiText.label(str(map["desc"]), 12, UiText.COL_DIM, 0)
+	# The description lives in a fixed-height, clipped box: the text wraps
+	# inside it, but it can never change the size of the card.
+	var desc := UiText.label(str(map["desc"]), 14, UiText.COL_DIM, 0)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(150, 0)
+	desc.custom_minimum_size = Vector2(DESC_WIDTH, DESC_LINE_HEIGHT * float(DESC_LINES))
+	desc.clip_text = true
+	desc.max_lines_visible = DESC_LINES
+	desc.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(desc)
 	return panel
@@ -155,9 +174,15 @@ func _go_back() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
+	# Mark the event handled BEFORE changing the scene: `change_scene_to_file`
+	# detaches the current scene from the tree right away, so `get_viewport()`
+	# returns null afterwards and calling into it crashes the script.
+	var vp := get_viewport()
 	if event.is_action_pressed("ui_cancel"):
+		if vp != null:
+			vp.set_input_as_handled()
 		_go_back()
-		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept"):
+		if vp != null:
+			vp.set_input_as_handled()
 		_start()
-		get_viewport().set_input_as_handled()

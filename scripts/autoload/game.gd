@@ -48,6 +48,7 @@ var pending_levels := 0
 # rebuilt yet.
 const WeaponMechanicTest = preload("res://scripts/tools/weapon_mechanic_test.gd")
 const EnemySpawnTest = preload("res://scripts/tools/enemy_spawn_test.gd")
+const UiTest = preload("res://scripts/tools/ui_test.gd")
 
 
 
@@ -64,6 +65,8 @@ func _ready() -> void:
 		_run_weapon_test()
 	elif OS.get_cmdline_user_args().has("--enemytest"):
 		_run_enemy_test()
+	elif OS.get_cmdline_user_args().has("--uitest"):
+		_run_ui_test()
 	elif OS.get_cmdline_user_args().has("--demofight"):
 		_run_demofight()
 	elif OS.get_cmdline_user_args().has("--demoend"):
@@ -674,8 +677,23 @@ func _run_enemy_test() -> void:
 	get_tree().quit(0 if ok else 1)
 
 
-## Visual stress test: grant all weapons, flood enemies, quit after 12s.
-## Use with --write-movie to capture gameplay footage for review.
+## UI regression test:  godot --headless --path . -- --uitest
+## Covers the title -> map select -> title round trip (the ESC key used to
+## crash there), the map card sizing and the hover tooltip content.
+func _run_ui_test() -> void:
+	print("[uitest] starting")
+	get_tree().create_timer(120.0).timeout.connect(func() -> void:
+		printerr("[uitest] TIMEOUT")
+		get_tree().quit(1)
+	)
+	for i in 10:
+		await get_tree().process_frame
+	var ok := await UiTest.new().run(get_tree())
+	print("[uitest] UI_OK" if ok else "[uitest] FAIL: ui regressions")
+	get_tree().quit(0 if ok else 1)
+
+
+## Visual stress test: grant all weapons, flood enemies, quit after 12s.## Use with --write-movie to capture gameplay footage for review.
 func _run_demofight() -> void:
 	get_tree().create_timer(60.0).timeout.connect(func() -> void:
 		get_tree().quit(1)

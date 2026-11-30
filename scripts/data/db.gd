@@ -673,6 +673,133 @@ static func weapon_upgrade_desc(id: String, from_lvl: int) -> String:
 	return out
 
 
+## Short, readable names for the weapon behaviours. Used by the hover
+## tooltip so the player can read what a weapon does at a glance.
+const BEHAVIOR_DESC := {
+	"nearest": "Fires at the nearest foe",
+	"lob": "Lobbed arc",
+	"strike": "Random strikes on screen",
+	"whip": "Melee slash beside you",
+	"pool": "Burning ground pool",
+	"boomerang": "Out and back",
+	"orbit": "Orbiting shields",
+	"homing": "Homing bolts",
+	"aura": "Damage field around you",
+	"linear": "Piercing bolt",
+}
+
+
+## The live stat block of a weapon at `lvl` (and evolution state), as short
+## readable lines. The hover tooltip shows these so the player can read the
+## numbers the weapon actually uses right now, not just its flavour text.
+static func weapon_stat_lines(id: String, lvl: int, evo: bool) -> Array:
+	var w: Dictionary = WEAPONS[id]
+	var s := weapon_stats(id, lvl, evo)
+	var behavior := str(w["behavior"])
+	var lines: Array = []
+
+	lines.append("Damage: %s" % _fmt_num(s["damage"]))
+	if float(s["cooldown"]) > 0.0:
+		lines.append("Cooldown: %ss" % _fmt_secs(s["cooldown"]))
+	if not is_equal_approx(float(s["area"]), 1.0):
+		lines.append("Area: x%s" % _fmt_mult(s["area"]))
+
+	match behavior:
+		"nearest", "linear":
+			lines.append("Speed: %d" % int(s["speed"]))
+			lines.append("Pierce: %d" % int(s["pierce"]))
+			lines.append("Lifetime: %ss" % _fmt_secs(s["lifetime"]))
+			lines.append("Knockback: %d" % int(s["knockback"]))
+		"lob":
+			lines.append("Pierce: %d" % int(s["pierce"]))
+			lines.append("Lifetime: %ss" % _fmt_secs(s["lifetime"]))
+			lines.append("Knockback: %d" % int(s["knockback"]))
+		"strike":
+			lines.append("Radius: %dpx" % int(round(26.0 * float(s["area"]))))
+			lines.append("Knockback: %d" % int(s["knockback"]))
+		"whip":
+			lines.append("Knockback: %d" % int(s["knockback"]))
+		"pool":
+			lines.append("Burn duration: %ss" % _fmt_secs(s["duration"]))
+			lines.append("Tick interval: %ss" % _fmt_secs(s["interval"]))
+		"boomerang":
+			lines.append("Speed: %d" % int(s["speed"]))
+			lines.append("Re-hit interval: %ss" % _fmt_secs(s["interval"]))
+			lines.append("Lifetime: %ss" % _fmt_secs(s["lifetime"]))
+		"orbit":
+			lines.append("Orbs: %d" % int(s["count"]))
+			lines.append("Orbit radius: %dpx" % int(s["radius"]))
+			lines.append("Spin: %s" % _fmt_num(s["spin"]))
+			lines.append("Re-hit interval: %ss" % _fmt_secs(s["interval"]))
+		"homing":
+			lines.append("Speed: %d" % int(s["speed"]))
+			lines.append("Pierce: %d" % int(s["pierce"]))
+			lines.append("Lifetime: %ss" % _fmt_secs(s["lifetime"]))
+		"aura":
+			lines.append("Radius: %dpx" % int(s["radius"]))
+			lines.append("Tick interval: %ss" % _fmt_secs(s["interval"]))
+
+	# Behaviour flags (ricochet, chain, lifesteal, ...). A flag that is
+	# present but zero (the base `aoe` slot, an unset slow) is not a
+	# mechanic and must not show up as "Explodes on impact (0px)".
+	for fk in FLAG_DESC:
+		if not s.has(fk):
+			continue
+		var v = s[fk]
+		if float(v) == 0.0:
+			continue
+		lines.append(_flag_desc(str(fk), v))
+	return lines
+
+
+## The level milestones a weapon has unlocked by `lvl`, as readable lines.
+## The hover tooltip shows these so the player can see which mechanics are
+## currently active, not only the raw numbers.
+static func weapon_milestone_lines(id: String, lvl: int) -> Array:
+	var w: Dictionary = WEAPONS[id]
+	var lines: Array = []
+	if not w.has("levels"):
+		return lines
+	var levels: Dictionary = w["levels"]
+	for key in levels:
+		var l := int(key)
+		if l > lvl:
+			continue
+		var bonus: Dictionary = levels[key]
+		for k in bonus:
+			var v = bonus[k]
+			match k:
+				"count":
+					lines.append("Lv%d: Count +%d" % [l, int(v)])
+				"pierce":
+					lines.append("Lv%d: Pierce +%d" % [l, int(v)])
+				"duration":
+					lines.append("Lv%d: Duration +%ss" % [l, _fmt_secs(v)])
+				"flags":
+					for fk in v:
+						lines.append("Lv%d: %s" % [l, _flag_desc(str(fk), v[fk])])
+				_:
+					lines.append("Lv%d: %s x%s" % [l, _level_bonus_label(w, str(k)), _fmt_mult(v)])
+	return lines
+
+
+## What a passive does at the given rank, as one readable line. Mirrors the
+## per-rank values in PASSIVES so the tooltip never drifts from the data.
+static func passive_value_text(id: String, rank: int) -> String:
+	match id:
+		"might": return "+%d%% damage" % int(round(12.0 * rank))
+		"armor": return "-%d damage taken" % rank
+		"max_hp": return "+%d max health" % int(25.0 * rank)
+		"regen": return "+%.1f HP/s" % (0.3 * float(rank))
+		"move_speed": return "+%d%% movement speed" % int(round(8.0 * rank))
+		"magnet": return "+%d%% pickup range" % int(round(25.0 * rank))
+		"cooldown": return "-%d%% weapon cooldowns" % int(round(6.0 * rank))
+		"area": return "+%d%% attack area" % int(round(10.0 * rank))
+		"luck": return "+%d%% crit chance" % int(round(3.0 * rank))
+		"growth": return "+%d%% experience gained" % int(round(8.0 * rank))
+	return ""
+
+
 ## The explicit `levels` bonus granted when reaching `lvl`, or an empty
 ## dictionary. GDScript keeps the literal key type of a dictionary, so the
 ## tables use integer keys while some lookups arrive as strings -- accept
@@ -724,6 +851,15 @@ static func _fmt_secs(v) -> String:
 	var f := float(v)
 	if is_equal_approx(f, round(f)):
 		return "%d" % int(f)
+	return "%.1f" % f
+
+
+## Number label for stat lines: whole numbers stay whole, the rest get one
+## decimal ("12", "12.3").
+static func _fmt_num(v) -> String:
+	var f := float(v)
+	if absf(f - roundf(f)) < 0.05:
+		return "%d" % int(roundf(f))
 	return "%.1f" % f
 
 

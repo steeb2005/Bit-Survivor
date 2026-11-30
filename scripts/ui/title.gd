@@ -5,6 +5,10 @@ extends Control
 
 const HERO_ORDER := ["Knight", "Wizard", "Ranger", "Cleric"]
 
+## Explicit preload instead of a global class_name: the tooltip has to work on
+## a fresh checkout, where Godot's global class cache has not been rebuilt yet.
+const UiTooltipScript = preload("res://scripts/ui/ui_tooltip.gd")
+
 var _selected := 0
 var _hero_cards: Dictionary = {}
 var _start_btn: Button
@@ -12,6 +16,7 @@ var _best_label: Label
 var _preview: AnimatedSprite2D
 var _preview_wrap: Control
 var _shop: ShopScreen
+var _tooltip: Control
 
 
 func _ready() -> void:
@@ -70,6 +75,9 @@ func _ready() -> void:
 	# Meta-progression shop overlay (hidden until opened).
 	_shop = ShopScreen.new()
 	add_child(_shop)
+	# Hover tooltip for the starter-weapon icons on the hero cards.
+	_tooltip = UiTooltipScript.new()
+	add_child(_tooltip)
 	_select(0)
 	Sfx.music("main")
 
@@ -105,7 +113,7 @@ func _build_background() -> void:
 func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	var hero: Dictionary = DB.HEROES[hero_id]
 	var panel := UiKit.panel("frame_large", 2.0, 10)
-	panel.custom_minimum_size = Vector2(200, 230)
+	panel.custom_minimum_size = Vector2(218, 242)
 	var btn := UiKit.overlay_button()
 	btn.pressed.connect(func() -> void: _select(index))
 	btn.mouse_entered.connect(func() -> void: panel.tint = Color(1.07, 1.07, 1.12))
@@ -134,7 +142,7 @@ func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon_wrap.add_child(icon)
-	v.add_child(UiText.label(hero_id, 20, hero["color"], 4))
+	v.add_child(UiText.label(hero_id, 22, hero["color"], 4))
 	var w_id: String = hero["weapon"]
 	var w_row := HBoxContainer.new()
 	w_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -146,13 +154,17 @@ func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	w_icon.custom_minimum_size = Vector2(20, 20)
 	w_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	w_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	# Hover -> tooltip with the starter weapon's description and base stats.
+	w_icon.mouse_filter = Control.MOUSE_FILTER_STOP
+	w_icon.mouse_entered.connect(func() -> void: _tooltip.show_weapon(w_id, 1, false))
+	w_icon.mouse_exited.connect(func() -> void: _tooltip.hide_tip())
 	w_row.add_child(w_icon)
-	w_row.add_child(UiText.label(str(DB.WEAPONS[w_id]["name"]), 14, UiText.COL_TEXT, 2))
+	w_row.add_child(UiText.label(str(DB.WEAPONS[w_id]["name"]), 16, UiText.COL_TEXT, 2))
 	var bonus := _hero_bonus_text(hero_id)
-	v.add_child(UiText.label(bonus, 13, UiText.COL_DIM, 0))
-	var desc := UiText.label(str(hero["desc"]), 12, UiText.COL_DIM, 0)
+	v.add_child(UiText.label(bonus, 15, UiText.COL_DIM, 0))
+	var desc := UiText.label(str(hero["desc"]), 14, UiText.COL_DIM, 0)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(130, 0)
+	desc.custom_minimum_size = Vector2(150, 0)
 	v.add_child(desc)
 	return panel
 

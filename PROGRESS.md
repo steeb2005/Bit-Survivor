@@ -54,14 +54,14 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ### 3. Enemies & bosses
 - [x] All **34 enemy sprites** wired up, data-driven stats (trash/swarm/fast/mid/tank archetypes)
 - [x] **Sectioned spawn eras**: early trash → mid roster → tough late game → endgame
-      (strongest only + elites/bosses); weak ids phase out, returning ids scale up
+	  (strongest only + elites/bosses); weak ids phase out, returning ids scale up
 - [x] Minute-by-minute spawn timeline with rising HP/damage/speed scaling
 - [x] Special events: encircling rings, side rushes, swarm floods
 - [x] Special events: **treasure goblin** (flees, coin shower if killed, escapes),
-      **healing fountain** (one-use, timed despawn), **elite wave** (4 elites close in)
+	  **healing fountain** (one-use, timed despawn), **elite wave** (4 elites close in)
 - [x] Elite variants (scaled, tinted, guaranteed chest drops)
 - [x] 5 bosses across the run: Slime King (5:00), Treant (8:00), Stone Golem (11:00),
-      Demon Lord (13:00), **Vampire Lord final (15:00 — kill it to win)**
+	  Demon Lord (13:00), **Vampire Lord final (15:00 — kill it to win)**
 - [x] Reaper elite hunts at 12:00 and 14:00
 - [x] Boss attack pattern (telegraphed lunge), per-boss enrage timer, boss health bar
 
@@ -74,14 +74,14 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [x] Chests from elites/bosses granting instant upgrades
 - [x] 4 playable heroes with unique starting weapons and stat bonuses
 - [x] **Meta-progression shop** on the title screen: `total_gold` buys 6 permanent
-      upgrades × 5 ranks (Vigor/Power/Plating/Swiftness/Greed/Mastery — max HP,
-      damage, armor, move speed, starting gold, starting weapon level)
+	  upgrades × 5 ranks (Vigor/Power/Plating/Swiftness/Greed/Mastery — max HP,
+	  damage, armor, move speed, starting gold, starting weapon level)
 
 ### 5. Pickups & drops
 - [x] XP gems, Coins, Coin Bags (gold), Heart, Meat (heal)
 - [x] Magnet (pull all gems), Bomb (screen nuke), Clock (freeze time)
 - [x] Secret pickups: **Golden Idol** (+150 gold, very rare), **Cursed Skull**
-      (gamble: +300 gold or −20 HP), both Luck-boosted
+	  (gamble: +300 gold or −20 HP), both Luck-boosted
 - [x] Gold persists across runs (meta currency, spendable in the shop)
 
 ### 6. UI/UX
@@ -91,7 +91,7 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [x] Pause menu (Esc): stats, loadout, audio toggles, restart/quit
 - [x] Game over + victory screens with run stats and persisted best time
 - [x] All fixed UI strings routed through the `L` string table (`scripts/ui/loc.gd`) —
-      localization-ready
+	  localization-ready
 
 ### 7. Audio (procedurally generated — no external files needed)
 - [x] SFX set: shoot/axe/whip/holy/bolt/lightning/hit/die/hurt/xp/coin/heal/magnet/bomb/clock/chest/levelup/boss roar/freeze/win/lose/click
@@ -106,8 +106,8 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ### 9. Quality engineering
 - [x] Headless smoke test (`-- --smoketest`): full run flow — waves, level-ups, all
-      enemy spawns, pickups, secret pickups, treasure goblin, boss kill, win path,
-      death path. **Verified: SMOKE_OK, exit 0.**
+	  enemy spawns, pickups, secret pickups, treasure goblin, boss kill, win path,
+	  death path. **Verified: SMOKE_OK, exit 0.**
 - [x] Weapon-mechanic test (`-- --weapontest`): every weapon's level-specific
       mechanic is checked for stats, level-up card text and live gameplay.
       **Verified: WEAPON_OK (118 checks).**
@@ -115,6 +115,11 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
       tier scaling of returning ids, spawn-rate targets, the enemy cap, the
       capacity curve and a frame-budget guard.
       **Verified: ENEMY_OK (84 checks).**
+- [x] UI regression test (`-- --uitest`): title ↔ map-select round trip (ESC
+      must not crash), map-card sizing (every card identical and stable when a
+      map is selected) and the hover-tooltip content (level, description,
+      live stats, unlocked milestones).
+      **Verified: UI_OK (46 checks).**
 - [x] Dev hotkeys (F1–F8) for testing: grant weapons, level up, spawn boss, nuke, etc.
 - [x] Export presets for **Windows** (x86_64, embedded PCK) and **Linux** (x86_64)
       in `export_presets.cfg`
@@ -133,6 +138,61 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-11-30 — Hover tooltips for weapons/passives, map-select crash fix, uniform map cards
+
+**Hover tooltips (new)**
+- New `scripts/ui/ui_tooltip.gd` (`UiTooltip`): a floating panel that follows
+  the pointer and shows the item's **current level**, its **description** and
+  its **live stat block**. It is clamped to the viewport and every part of it
+  ignores mouse events, so it can never swallow the click meant for the icon.
+- Wired into the **HUD loadout** (top-left weapon and passive rows): hovering
+  a weapon icon shows `Lv 3 / 8`, the behaviour, the flavour text, the stats
+  the weapon actually uses right now (damage, cooldown, area, count, pierce,
+  radius, re-hit interval, …) and the **level milestones it has unlocked**
+  (e.g. `Lv4: Strikes both sides at once`). Hovering a passive icon shows
+  `Rank 2 / 5`, its description and what that rank is worth (`+24% damage`).
+  Evolved weapons show the evolution name and its own stats.
+- Wired into the **title screen** hero cards as well: hovering a hero's
+  starter-weapon icon shows that weapon at Lv 1 with its stats.
+- New DB helpers: `DB.weapon_stat_lines()` (live stat block),
+  `DB.weapon_milestone_lines()` (unlocked mechanics),
+  `DB.passive_value_text()` (what a rank is worth), `DB.BEHAVIOR_DESC`.
+
+**Map-select crash (bug fix)**
+- **Symptom:** picking a hero, entering the map screen and pressing ESC (or
+  exiting the screen) crashed the game.
+- **Root cause:** `change_scene_to_file()` detaches the current scene from
+  the tree immediately. `MapSelectScreen._unhandled_key_input()` called
+  `_go_back()` (the scene change) and *then* `get_viewport()
+  .set_input_as_handled()` — by then `get_viewport()` returned **null**, so
+  the script died with *"Cannot call method 'set_input_as_handled' on a null
+  value"*.
+- **Fix:** capture the viewport first and mark the event handled *before*
+  changing the scene, with a null guard.
+
+**Map card frame (bug fix)**
+- **Symptom:** clicking a map whose description wrapped to more than two
+  lines made the card frame resize — the cards changed height under the
+  pointer and the text could spill out of the frame.
+- **Root cause:** the description is an autowrap `Label`, and an autowrap
+  label reports a minimum height that depends on the width it currently has.
+  The card therefore had two different minimum heights depending on when the
+  container measured it, so the frame grew and shrank between layout passes.
+- **Fix:** the description now lives in a **fixed-height, clipped box** (3
+  lines, `clip_text` + `max_lines_visible` + ellipsis) and every card is
+  pinned to `CARD_SIZE = (218, 288)`. All five cards are now pixel-identical
+  and never resize, whatever their description says.
+
+**Regression test**
+- New `scripts/tools/ui_test.gd` + `-- --uitest` flag (`UI_OK`, 46 checks):
+  covers the title ↔ map-select round trip, the map-card geometry and the
+  tooltip content, so both bugs and the tooltip stay fixed.
+
+**Verification:** `-- --uitest` → **UI_OK** (46 checks), `-- --smoketest` →
+**SMOKE_OK**, `-- --weapontest` → **WEAPON_OK** (118 checks), `-- --enemytest`
+→ **ENEMY_OK** (84 checks, 4 consecutive runs). Screenshots of the tooltip,
+the HUD and the map screen inspected.
 
 ### 2026-11-30 — Crystal Caves rock dressing + emission
 - **tools/gen_crystal_assets.py**: added `build_rocks()` baking the 4 rock assets (cleft boulder, open geode, quartz scatter, riverstone pair) across all 8 rotations into `assets/sprites/rocks/` with matching `emission/` glow layers, plus `.import` sidecars so they load as textures.
@@ -257,8 +317,8 @@ lagged harder than the table shows.
    - **Returning ids scale up**: the tier multipliers stack on the existing
      global curve (`DB.difficulty()`), so a Mummy seen in `late_a` and again in
      `endgame` comes back with more HP/damage/speed. Carry-over ids (the
-     previous era's leftovers during the first 60 s of `mid_a`) are spawned
-     with the **new** era's multipliers.
+	 previous era's leftovers during the first 60 s of `mid_a`) are spawned
+	 with the **new** era's multipliers.
    - Spawn rate target: **1.33/s → 5.33/s** (the old stacked timeline reached
      36/s). The interval also tightens by up to 15 % inside an era so the
      pressure keeps rising. *(These rates were doubled again in the
