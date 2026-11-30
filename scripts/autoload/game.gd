@@ -716,8 +716,9 @@ func _run_demofight() -> void:
 
 
 ## UI screenshot capture for visual review: runs windowed, walks every screen
-## (title, shop, HUD, pause, level-up, victory, defeat) and saves PNGs to
-## %TEMP%/ui_shots, then quits. Use:  godot --path . -- --uishot
+## (title, shop, HUD, pause, level-up, victory, defeat, map select -- the last
+## in normal/hover/pressed states) and saves PNGs to %TEMP%/ui_shots, then
+## quits. Use:  godot --path . -- --uishot
 func _run_uishot() -> void:
 	var base := OS.get_environment("TEMP")
 	if base.is_empty():
@@ -802,8 +803,62 @@ func _run_uishot() -> void:
 			await _smoke_drain(main)
 	await _wait_frames(20)
 	await _shot(dir, 6, "end_lose")
+	# Map select: its blue START button shares the title's crest skin, and this
+	# is the only blue button uishot never captured. The OS cursor is parked in
+	# a screen corner before launch (uicolors below assume a tint-free normal
+	# shot); a synthetic motion event re-parks the GUI mouse as belt-and-braces.
+	_move_mouse_gui(Vector2(4, 4))
+	get_tree().change_scene_to_file("res://scenes/map_select.tscn")
+	await _wait_frames(25)
+	var start_btn := _find_button(get_tree().current_scene, L.t("map.start"))
+	if start_btn != null:
+		print("[uishot] mapselect normal: hovered=", start_btn.is_hovered(),
+				" input_mouse=", get_viewport().get_mouse_position())
+	await _shot(dir, 7, "mapselect")
+	if start_btn != null:
+		_move_mouse_gui(start_btn.get_global_rect().get_center())
+		await _wait_frames(10)
+		print("[uishot] mapselect hover: hovered=", start_btn.is_hovered())
+		if not start_btn.is_hovered():
+			# Fallback: PatchButton._draw gives focus the same brightened tint
+			# branch as hover, so the shot still shows the hover look.
+			start_btn.grab_focus()
+			await _wait_frames(3)
+		await _shot(dir, 8, "mapselect_hover")
+		# Pressed look without firing the action: flip the button's pressed
+		# state directly -- is_pressed() drives the exact pressed visuals
+		# (darker tint, 2 px drop, gold label) and emits no signals.
+		start_btn.toggle_mode = true
+		start_btn.set_pressed_no_signal(true)
+		start_btn.queue_redraw()
+		await _wait_frames(3)
+		print("[uishot] mapselect press: pressed=", start_btn.is_pressed())
+		await _shot(dir, 9, "mapselect_press")
 	print("[uishot] done -> ", dir)
 	get_tree().quit(0)
+
+
+## Depth-first search for a Button with the given label (uishot helpers).
+func _find_button(root: Node, text: String) -> Button:
+	if root is Button and root.text == text:
+		return root
+	for c in root.get_children():
+		var found := _find_button(c, text)
+		if found != null:
+			return found
+	return null
+
+
+## Feeds a synthetic mouse-motion event through the official input pipeline
+## (Input.parse_input_event), so hover reacts as if the mouse really moved.
+## Viewport.push_input does NOT drive GUI hover on the root window, and
+## Input.warp_mouse no-ops when the window is not focused -- this is the path
+## that actually reaches Control mouse_entered/exited.
+func _move_mouse_gui(pos: Vector2) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.position = pos
+	ev.global_position = pos
+	Input.parse_input_event(ev)
 
 
 func _shot(dir: String, idx: int, name: String) -> void:

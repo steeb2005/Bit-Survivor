@@ -32,7 +32,7 @@ From the project root, run Godot headless with one of these flags:
 | `-- --enemytest` | Spawn-era rosters, weak-id phase-out, tier scaling, rate targets, enemy cap, frame budget | `ENEMY_OK` (84 checks), exit 0 |
 | `-- --uitest` | UI regressions: title ↔ map-select round trip, map card sizing, hover-tooltip content | `UI_OK` (46 checks), exit 0 |
 | `-- --demofight` | Visual stress test: grant all weapons, flood enemies, runs ~12 s | quits cleanly |
-| `-- --uishot` | Captures every screen (title, shop, HUD, pause, level-up, win, lose) as PNGs to `%TEMP%\ui_shots` | exit 0 |
+| `-- --uishot` | Captures every screen (title, shop, HUD, pause, level-up, win, lose, map select normal/hover/pressed) as PNGs to `%TEMP%\ui_shots` | exit 0 |
 
 Example:
 ```

@@ -9,7 +9,7 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Assets | Survivors Starter Kit v1.0 (`assets/sprites/`) |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-11-29 — spawn density rebalance (~2× enemies, cap 300) |
+| Last updated | 2026-11-30 — blue-button crest verified on map select (normal/hover/press) |
 
 ---
 
@@ -138,6 +138,29 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-11-30 — Blue-button crest verified on map select; uishot covers every screen
+
+- `-- --uishot` now also captures the **map select** screen (shots 07–09:
+  `mapselect`, `mapselect_hover`, `mapselect_press`) — the last screen whose
+  blue button had never been pixel-checked.
+- Verified against the crest fix (gold top bar on `button_blue.png` row 11 +
+  `PatchButton.crest` stamp): START RUN line **236/236 px** continuous, crest
+  centered above with clean background beside it, and **height parity** with
+  the dark BACK button (tops and bottoms both on rows 564/616).
+- Hover state verified pixel-exact: body ×(1.18, 1.16, 1.06) = (76,125,154),
+  crest brightens with the same tint, BACK untouched, no vertical drop.
+- Pressed state verified pixel-exact: 2 px drop, body ×0.8 = (51,86,122),
+  crest drops and darkens with the patch, label flips to gold.
+- Regression on the existing captures: title 226/226, pause 448/448,
+  end-win 128/128 — all still framed with the crest above.
+- Input-simulation notes baked into the uishot helpers: the OS cursor is
+  parked in a screen corner before launch (a stale cursor poisoned the first
+  normal shot with the hover tint); GUI mouse moves go through
+  `Input.parse_input_event` (Viewport.push_input does not drive root-window
+  GUI hover, and `Input.warp_mouse` no-ops when the window is unfocused);
+  the pressed look is forced with `set_pressed_no_signal` so the run never
+  actually starts.
 
 ### 2026-11-30 — Hover tooltips for weapons/passives, map-select crash fix, uniform map cards
 
