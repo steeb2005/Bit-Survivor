@@ -39,7 +39,7 @@ const MARGINS := {
 ## inside the non-stretching left band: otherwise it is smeared across the
 ## whole width and the button starts with a dark stripe instead of blue.
 const REGIONS := {
-	"button_blue": Rect2(0, 11, 32, 21),
+	"button_blue": Rect2(0, 12, 32, 20),
 }
 
 # --- Ink colors for light panels (parchment) --------------------------------
@@ -167,6 +167,9 @@ class PatchButton extends Button:
 	## base hidden behind the patch, so the button keeps its natural height
 	## and screens need ~20 px of clearance above blue buttons.
 	var crest := false
+	## Stretch the crest's golden shoulders all the way to both ends of the
+	## button while keeping the center crown and corner ears pixel-perfect.
+	var crest_stretch := false
 	var pad_h := 14
 	var pad_v := 8
 	var base_tint := Color.WHITE
@@ -219,13 +222,31 @@ class PatchButton extends Button:
 			tint = Color(1.18, 1.16, 1.06)
 		var r := Rect2(Vector2(0, drop), size)
 		if crest:
-			# Unstretched crest stamp, drawn BEHIND the patch: the nine-patch
-			# covers its base, so the top frame line runs unbroken across the
-			# ornament and it reads as part of the button, not a badge on it.
-			var cw := t.get_width() * scl
-			var cpos := Vector2(floorf((size.x - cw) * 0.5), drop + 4.0 - 12.0 * scl)
-			draw_texture_rect_region(t, Rect2(cpos, Vector2(cw, 12.0 * scl)),
-					Rect2(0, 0, t.get_width(), 12), tint)
+			# Crest stamp (rows 0..10, skipping row 11's horizontal divider),
+			# drawn BEHIND the patch so the ornament reads as part of the button.
+			var cy := drop + 2.0 - 11.0 * scl
+			var ch := 11.0 * scl
+			var w := floorf(size.x)
+			if crest_stretch and w > t.get_width() * scl:
+				# 5-slice horizontal draw: left ear (0..4), stretched left bar (4..6),
+				# centered crown (6..26), stretched right bar (26..28), right ear (28..32).
+				var dl := 4.0 * scl
+				var dm := 20.0 * scl
+				var dr := 4.0 * scl
+				var mx := floorf((w - dm) * 0.5)
+				draw_texture_rect_region(t, Rect2(0.0, cy, dl, ch), Rect2(0, 0, 4, 11), tint)
+				if mx > dl:
+					draw_texture_rect_region(t, Rect2(dl, cy, mx - dl, ch), Rect2(4, 0, 2, 11), tint)
+				draw_texture_rect_region(t, Rect2(mx, cy, dm, ch), Rect2(6, 0, 20, 11), tint)
+				var rx := w - dr
+				if rx > mx + dm:
+					draw_texture_rect_region(t, Rect2(mx + dm, cy, rx - (mx + dm), ch), Rect2(26, 0, 2, 11), tint)
+				draw_texture_rect_region(t, Rect2(rx, cy, dr, ch), Rect2(28, 0, 4, 11), tint)
+			else:
+				var cw := t.get_width() * scl
+				var cpos := Vector2(floorf((size.x - cw) * 0.5), cy)
+				draw_texture_rect_region(t, Rect2(cpos, Vector2(cw, ch)),
+						Rect2(0, 0, t.get_width(), 11), tint)
 		if region.size == Vector2.ZERO:
 			UiKit.draw_patch(self, t, r, margins, scl, tint)
 		else:
@@ -266,6 +287,7 @@ static func button(text: String, font_size := 19, kind := "dark", scl := 2.0) ->
 	b.margins = MARGINS.get(b.tex_name, Vector4i(3, 3, 3, 3))
 	b.region = REGIONS.get(b.tex_name, Rect2())
 	b.crest = kind == "blue"
+	b.crest_stretch = kind == "blue"
 	b.scl = scl
 	b.text = text
 	b.add_theme_font_size_override("font_size", font_size)
