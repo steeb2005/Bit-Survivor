@@ -64,7 +64,8 @@ func _ready() -> void:
 	start.pressed.connect(_start)
 	row.add_child(start)
 	_select(_initial_index())
-	Sfx.music("main")
+	# Still no music here: the chosen map's track starts with the run itself.
+	Sfx.stop_music()
 
 
 ## Dark vignette + the dungeon floor tiled behind the cards, matching the

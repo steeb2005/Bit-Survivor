@@ -123,7 +123,7 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	spawner.setup(self)
 	hud.refresh_loadout()
-	Sfx.music("main")
+	Sfx.music_for_map(G.current_map_id())
 
 
 func _physics_process(delta: float) -> void:
@@ -311,7 +311,7 @@ func release_boss(b: Boss) -> void:
 		active_boss = null
 		hud.hide_boss()
 		if not won and not game_over:
-			Sfx.music("main")
+			Sfx.music_for_map(G.current_map_id())
 	b.queue_free()
 
 

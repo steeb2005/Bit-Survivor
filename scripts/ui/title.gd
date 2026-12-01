@@ -87,7 +87,8 @@ func _ready() -> void:
 	_tooltip = UiTooltipScript.new()
 	add_child(_tooltip)
 	_select(0)
-	Sfx.music("main")
+	# The menu is silent: music only starts once the player has picked a map.
+	Sfx.stop_music()
 
 
 func _open_shop() -> void:

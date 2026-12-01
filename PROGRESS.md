@@ -7,9 +7,9 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 |---|---|
 | Project | Pixel Slop (code name / folder: `VSSlopCore`) |
 | Engine | Godot 4.7.2 (GL Compatibility) |
-| Assets | Survivors Starter Kit v1.0 (`assets/sprites/`) |
+| Assets | Survivors Starter Kit v1.0 (sprites) · 10 8 Bit Music Loops (soundtrack) |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-11-30 — blue-button crest verified on map select (normal/hover/press) |
+| Last updated | 2026-12-01 — per-map 8-bit soundtrack, silent menus |
 
 ---
 
@@ -21,6 +21,10 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
    `Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --smoketest`
 4. Export for distribution: Project → Export… presets **Windows Desktop** and
    **Linux** are configured in `export_presets.cfg` (outputs to `build/`).
+5. Optional — re-encode the map soundtrack from the source pack:
+   `py -3.13 tools/import_music.py` (needs ffmpeg, or `pip install imageio-ffmpeg`;
+   writes `audio/music/*.ogg`). The encoded OGGs are committed, so a normal
+   checkout needs no extra step.
 
 ---
 
@@ -93,9 +97,10 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [x] All fixed UI strings routed through the `L` string table (`scripts/ui/loc.gd`) —
 	  localization-ready
 
-### 7. Audio (procedurally generated — no external files needed)
+### 7. Audio (procedural SFX + 8-bit soundtrack)
 - [x] SFX set: shoot/axe/whip/holy/bolt/lightning/hit/die/hurt/xp/coin/heal/magnet/bomb/clock/chest/levelup/boss roar/freeze/win/lose/click
-- [x] Chiptune music: menu/main loop + intense boss loop, crossfade on boss spawn
+- [x] Per-map 8-bit soundtrack (one looping OGG per arena), intense boss loop with crossfade
+- [x] Title and map-select screens are silent until the player picks a map
 - [x] Music/SFX toggles, persisted settings
 
 ### 8. Game feel / polish
@@ -134,10 +139,39 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 - [ ] Real translation files (CSV/PO) consuming the `L` table keys
 - [ ] More heroes / weapon evolutions
 - [ ] Steam/itch packaging pipeline
+- [ ] Soundtrack polish: the five 8-bit tracks end with a ~7 s fade-out, so the
+      loop repeats after a short silence. If playtesting finds that gap too
+      noticeable, trim the tail and/or set custom loop points in
+      `tools/import_music.py` / the OGG import settings.
 
 ---
 
 ## Changelog
+
+### 2026-12-01 — Per-map 8-bit soundtrack; no music before the map pick
+
+- Replaced the single menu/run loop with five looping tracks from the
+  **10 8 Bit Music Loops** pack (encoded to OGG by `tools/import_music.py`):
+  `dungeon.ogg` (Dungeon, Track 1), `frozen_wastes.ogg` (Frozen Wastes,
+  Track 2), `crystal_caves.ogg` (Crystal Caves, Track 3), `grasslands.ogg`
+  (Grasslands, Track 4), `scorched_sands.ogg` (Scorched Sands, Track 5).
+- New files: the five OGGs + import sidecars (~31 MB total, libvorbis q4,
+  44.1 kHz stereo) and `tools/import_music.py`, which re-encodes the pack from
+  its source folder with ffmpeg.
+- `Sfx.MAP_MUSIC` / `Sfx.music_for_map()` map a map id to its track. The run
+  starts with `G.current_map_id()`, so direct launches and headless tests
+  fall back to the rolled biome's track (Grasslands as the last resort).
+- Title and map-select screens now call `Sfx.stop_music()`: silence until the
+  player commits to a map. Boss fights still swap to `boss.wav`, and return to
+  the current map's track when the fight ends.
+- `Sfx.music()` now loops both `AudioStreamWAV` and `AudioStreamOggVorbis`
+  (`_enable_loop`).
+- `main.wav` and its `MUSIC["main"]` entry are left in place but are no longer
+  played by any screen.
+- Verified: `-- --uitest` → **UI_OK**; `-- --smoketest` → **SMOKE_OK** (exit 0
+  when run through `cmd`, PowerShell reports stderr as an error); a temporary
+  load check confirmed all five tracks resolve, load as `AudioStreamOggVorbis`
+  and loop (376.6 s each).
 
 ### 2026-11-30 — Blue-button crest verified on map select; uishot covers every screen
 

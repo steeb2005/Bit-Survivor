@@ -30,7 +30,22 @@ const SFX := {
 const MUSIC := {
 	"main": "res://audio/music/main.wav",
 	"boss": "res://audio/music/boss.wav",
+	"grasslands": "res://audio/music/grasslands.ogg",
+	"dungeon": "res://audio/music/dungeon.ogg",
+	"frozen_wastes": "res://audio/music/frozen_wastes.ogg",
+	"scorched_sands": "res://audio/music/scorched_sands.ogg",
+	"crystal_caves": "res://audio/music/crystal_caves.ogg",
 }
+## Map id -> music entry. Every arena has its own track; the title and
+## map-select screens stay silent, so music only starts once a map is chosen.
+const MAP_MUSIC := {
+	"Grass": "grasslands",
+	"Dungeon": "dungeon",
+	"Snow": "frozen_wastes",
+	"Sand": "scorched_sands",
+	"CrystalCaves": "crystal_caves",
+}
+const FALLBACK_MAP_MUSIC := "grasslands"
 const POOL_SIZE := 14
 const SAME_SFX_MIN_INTERVAL := 0.035
 
@@ -99,11 +114,11 @@ func music(music_name: String) -> void:
 			_music_fade.stop()
 		return
 	current_music = music_name
-	var stream: AudioStreamWAV = load(MUSIC[music_name])
-	if stream != null:
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_begin = 0
-		stream.loop_end = stream.data.size() / 2  # 16-bit mono: 2 bytes per frame
+	var stream: AudioStream = load(MUSIC[music_name])
+	if stream == null:
+		current_music = ""
+		return
+	_enable_loop(stream)
 	# Quick crossfade between the two players.
 	var incoming := _music_fade if _music_player.playing else _music_player
 	var outgoing := _music_player if incoming == _music_fade else _music_fade
@@ -113,6 +128,29 @@ func music(music_name: String) -> void:
 	incoming.play()
 	var tw := create_tween()
 	tw.tween_property(incoming, "volume_db", _music_db(), 0.8)
+
+
+## Music entry for a map id (falls back to the grasslands track for unknown
+## ids, e.g. a direct launch without a map pick).
+func map_music(map_id: String) -> String:
+	return str(MAP_MUSIC.get(map_id, FALLBACK_MAP_MUSIC))
+
+
+## Starts the track that belongs to `map_id`.
+func music_for_map(map_id: String) -> void:
+	music(map_music(map_id))
+
+
+## Music resources are cached, so looping has to be configured on the stream
+## itself. WAV loops need an explicit end frame, OGG loops a single flag.
+func _enable_loop(stream: AudioStream) -> void:
+	if stream is AudioStreamWAV:
+		var wav := stream as AudioStreamWAV
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		wav.loop_end = wav.data.size() / 2  # 16-bit mono: 2 bytes per frame
+	elif stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
 
 
 func stop_music() -> void:

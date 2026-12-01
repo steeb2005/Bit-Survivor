@@ -6,8 +6,9 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7.2 (GL Compatibi
 |---|---|
 | Game | Pixel Slop (folder: `VSSlopCore`) |
 | Engine | Godot 4.7.2 (GL Compatibility) |
+| Audio | Per-map OGG soundtrack (10 8 Bit Music Loops) + procedural SFX |
 | Status | Feature complete — polish & balance ongoing |
-| Last updated | 2026-11-30 — Crystal Caves rock dressing + emission |
+| Last updated | 2026-12-01 — per-map 8-bit soundtrack, silent menus |
 
 ## What it is
 
@@ -52,7 +53,7 @@ VSSlopCore/
 ├── .gitignore
 ├── scenes/                # main.tscn, title.tscn, map_select.tscn
 ├── scripts/
-│   ├── autoload/          # game.gd (G — run state, meta, save), sfx.gd (procedural audio)
+│   ├── autoload/          # game.gd (G — run state, meta, save), sfx.gd (SFX + map music)
 │   ├── core/              # combat.gd, damage_number.gd, fx.gd, spatial_grid.gd, sprite_lib.gd
 │   ├── data/              # db.gd — every balance number, sprite layout, spawn timeline
 │   ├── entities/          # player, enemy, boss, projectile, pickup, ground_pool
@@ -63,13 +64,14 @@ VSSlopCore/
 │   └── world/             # camera, ground (infinite scrolling biomes)
 ├── tools/
 │   ├── gen_audio.py       # generates all WAV SFX/music procedurally (no external audio needed)
+│   ├── import_music.py    # encodes the 10 8 Bit Music Loops pack into per-map OGGs
 │   └── gen_crystal_assets.py  # bakes Crystal Caves rock/crystal assets + emission layers
 ├── assets/
 │   ├── fonts/BoldPixels.otf
 │   └── sprites/           # Heroes, Enemies, Bosses, Pickups, Weapons, Effects, Tiles, Maps, …
 └── audio/
     ├── sfx/               # ~25 procedural WAVs (shoot, hit, die, coin, boss_roar, …)
-    └── music/             # main.wav (menu/main loop), boss.wav (boss loop)
+    └── music/             # one OGG loop per map + boss.wav (boss loop)
 ```
 
 ## Game at a glance
@@ -151,7 +153,19 @@ Dev hotkeys (in-run): **F1** grant all · **F2** +3× level XP · **F3** spawn b
 
 ## Audio
 
-All audio is **procedurally generated** — no external audio files need to be authored. `tools/gen_audio.py` synthesizes every SFX and the two music loops (menu/main + boss) as 16-bit mono WAVs. Run: `py -3.13 tools/gen_audio.py`.
+Every SFX and the boss loop are **procedurally generated** WAVs: `tools/gen_audio.py` synthesizes them (16-bit mono). Run: `py -3.13 tools/gen_audio.py`.
+
+The run soundtrack is the external **10 8 Bit Music Loops** pack, one looping OGG per map. `tools/import_music.py` encodes the source WAVs into `audio/music/` (needs ffmpeg, or `pip install imageio-ffmpeg`):
+
+| Map | Music file | Pack track |
+|---|---|---|
+| Grasslands | `grasslands.ogg` | Track 4 |
+| Dungeon | `dungeon.ogg` | Track 1 |
+| Frozen Wastes | `frozen_wastes.ogg` | Track 2 |
+| Scorched Sands | `scorched_sands.ogg` | Track 5 |
+| Crystal Caves | `crystal_caves.ogg` | Track 3 |
+
+The title and map-select screens are silent; a map's track starts with the run. Boss fights crossfade to `boss.wav` and back to the map's track afterwards.
 
 ## Export
 
