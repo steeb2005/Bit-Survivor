@@ -201,6 +201,7 @@ func _check_hits() -> void:
 	if weapon != null and is_instance_valid(weapon):
 		radius *= float(weapon.stats.get("area", 1.0))
 	main.grid.query_circle(global_position, radius, found)
+	main.hit_breakables_circle(global_position, radius, damage)
 	for e in found:
 		if e == null or not is_instance_valid(e) or not e.alive:
 			continue

@@ -94,6 +94,7 @@ func _physics_process(delta: float) -> void:
 	_t = interval
 	var found: Array = []
 	main.grid.query_circle(global_position, radius, found)
+	main.hit_breakables_circle(global_position, radius, damage)
 	for e in found:
 		if e != null and is_instance_valid(e) and e.alive:
 			Combat.hit(main, e, damage, global_position, knockback, 2.0, weapon_id)

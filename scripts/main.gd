@@ -4,6 +4,7 @@ extends Node2D
 ## routes level-ups/chests, handles win/lose flow and dev hotkeys.
 
 const VIEW_HALF := Vector2(320, 180)  # world-space half view at zoom 2, 1280x720 window
+const AmbientFxScript = preload("res://scripts/world/ambient_fx.gd")
 
 var world: Node2D
 var projectiles: Node2D
@@ -18,6 +19,7 @@ var grid := SpatialGrid.new()
 
 var enemies: Array = []
 var gems: Array = []
+var breakables: Array = []
 var active_boss: Boss = null
 var weapon_nodes: Dictionary = {}   # id -> Weapon
 
@@ -67,6 +69,7 @@ func _ready() -> void:
 
 	ground = Ground.new()
 	ground.name = "Ground"
+	ground.main = self
 	ground.decor_layer = world   # decorations sort with the player by Y
 	add_child(ground)
 	move_child(ground, 0)
@@ -78,6 +81,11 @@ func _ready() -> void:
 	G.player = player
 
 	ground.setup(G.current_map_id(), player)
+
+	var ambient := AmbientFxScript.new()
+	ambient.name = "AmbientFx"
+	add_child(ambient)
+	ambient.setup(G.current_map_id(), player)
 
 	camera = PlayerCamera.new()
 	camera.name = "Camera"
@@ -405,6 +413,44 @@ func lightning_strike(pos: Vector2, damage: float, radius: float, kb: float, wea
 	for e in _grid_buf:
 		if e != null and is_instance_valid(e) and e.alive:
 			Combat.hit(self, e, damage, pos, kb, 2.0, weapon_id)
+	hit_breakables_circle(pos, radius, damage)
+
+
+func hit_breakables_circle(pos: Vector2, radius: float, dmg: float) -> void:
+	if breakables.is_empty():
+		return
+	for i in range(breakables.size() - 1, -1, -1):
+		var b = breakables[i]
+		if b == null or not is_instance_valid(b) or not b.alive:
+			continue
+		var r := radius + float(b.radius)
+		if b.global_position.distance_squared_to(pos) <= r * r:
+			b.take_damage(dmg)
+
+
+func hit_breakables_rect(rect: Rect2, dmg: float) -> void:
+	if breakables.is_empty():
+		return
+	for i in range(breakables.size() - 1, -1, -1):
+		var b = breakables[i]
+		if b == null or not is_instance_valid(b) or not b.alive:
+			continue
+		if rect.grow(float(b.radius)).has_point(b.global_position):
+			b.take_damage(dmg)
+
+
+func spawn_breakable_drop(pos: Vector2) -> void:
+	var roll := randf()
+	var luck := float(G.stats.get("luck", 0.0))
+	if roll < 0.05 + luck * 0.01:
+		var special: String = ["magnet", "bomb", "clock"][randi() % 3]
+		spawn_pickup(special, 0, pos)
+	elif roll < 0.20:
+		spawn_pickup("heart" if randf() < 0.65 else "meat", 0, pos)
+	elif roll < 0.35:
+		spawn_pickup("coin_bag", 0, pos)
+	else:
+		spawn_pickup("coin", 0, pos)
 
 
 func spawn_pool(pos: Vector2, weapon_id: String, wstats: Dictionary, _lvl: int, evo: bool) -> void:

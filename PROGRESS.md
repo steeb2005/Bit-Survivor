@@ -151,6 +151,21 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ### 2026-12-01 — Custom animated Bat spritesheet, 32×32 golden Aura, VFX & UI polish
 
+- **Biome world details, breakables & ambient weather (`ground.gd`,
+  `breakable_prop.gd`, `ambient_fx.gd`, `assets/sprites/Props/`)**:
+  - Added gently curving trails (`frequency = 0.0085`, `octaves = 1`) and
+    subtle floor patches on a dedicated `_trail_layer` (`TileMapLayer`) using a
+    16-tile rounded-edge autotile with alpha-feathered edges so paths blend
+    smoothly over the ground without sharp corners.
+  - Added 12 crisp pixel-art biome prop sprites and sparse Y-sorted placement
+    (2–3 props per 24×24 chunk, minimum 88 px apart, never on trails): oak trees
+    & bushes (Grass), stone pillars & boulders (Dungeon), snow pines & ice spires
+    (Snow), cacti & sandstone obelisks (Sand).
+  - Added sparse breakable props (0–1 per chunk: lantern posts, braziers, ice
+    crystals, sand urns, crystal caches) that break on weapon hits to drop coins,
+    heals, or rare pickups.
+  - Added `AmbientFx` (20 subtle per-biome motes/snowflakes/embers/spores)
+    drawn in a single pass around the player.
 - **Gold pixel-art Aura ring & matching level-up shockwave (`Proj_Aura.png`,
   `scripts/core/fx.gd`, `scripts/main.gd`)**: Redrew `Proj_Aura.png` (`128×32`,
   4 frames of `32×32`) as a crisp open-center golden magic ring with 8-point

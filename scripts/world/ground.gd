@@ -13,7 +13,24 @@ extends TileMapLayer
 const CHUNK := 24          # tiles per chunk side
 const FILL_RADIUS := 2     # chunks filled around the player's chunk
 const CULL_RADIUS := FILL_RADIUS + 1  # chunks beyond this distance are unloaded
-const DECOR_CHANCE := 0.055
+const DECOR_CHANCE := 0.032
+const PROPS_DIR := "res://assets/sprites/Props/"
+const BreakablePropScript = preload("res://scripts/entities/breakable_prop.gd")
+
+const BIOME_PROPS := {
+	"Grass": [PROPS_DIR + "tree_oak.png", PROPS_DIR + "bush.png", PROPS_DIR + "bush.png"],
+	"Dungeon": [PROPS_DIR + "pillar.png", "res://assets/sprites/rocks/cleft_boulder_Yaw000.png"],
+	"Snow": [PROPS_DIR + "tree_pine.png", PROPS_DIR + "ice_spire.png"],
+	"Sand": [PROPS_DIR + "cactus.png", PROPS_DIR + "ruin_obelisk.png"],
+}
+
+const BIOME_BREAKABLE := {
+	"Grass": PROPS_DIR + "lantern_post.png",
+	"Dungeon": PROPS_DIR + "brazier.png",
+	"Snow": PROPS_DIR + "ice_crystal.png",
+	"Sand": PROPS_DIR + "sand_urn.png",
+	"CrystalCaves": PROPS_DIR + "crystal_cache.png",
+}
 
 # --- Crystal Caves dressing -------------------------------------------------
 const CAVE_TILESHEET := "res://assets/sprites/Tiles/caverns_starter_16x16.png"
@@ -64,13 +81,18 @@ const CAVE_ROCK_YAWS := {
 
 const CAVE_DECALS := ["speckles_established_00", "speckles_sparse_00"]
 
+var main: Node = null
 var _biome := "Grass"
 var _cave := false
 var _filled: Dictionary = {}
 var _chunk_decor: Dictionary = {}   # Vector2i -> Array of decoration nodes
+var _chunk_breakables: Dictionary = {}  # Vector2i -> Array of BreakableProp
 var _last_chunk := Vector2i.ZERO
 var _has_last_chunk := false
 var _noise: FastNoiseLite
+var _trail_noise: FastNoiseLite
+var _patch_noise: FastNoiseLite
+var _trail_layer: TileMapLayer = null
 var _ground_var_weights := [0.38, 0.30, 0.20, 0.12]
 var _player: Node2D = null
 # Y-sort layer shared with the player (set from Main to `world`). Decorations
@@ -97,10 +119,25 @@ func setup(map_id: String, p_player: Node2D) -> void:
 	_noise = FastNoiseLite.new()
 	_noise.seed = randi()
 	_noise.frequency = 0.09
+	_trail_noise = FastNoiseLite.new()
+	_trail_noise.seed = randi()
+	_trail_noise.frequency = 0.0085
+	_trail_noise.fractal_octaves = 1
+	_patch_noise = FastNoiseLite.new()
+	_patch_noise.seed = randi()
+	_patch_noise.frequency = 0.055
+	_patch_noise.fractal_octaves = 1
+	if _trail_layer == null:
+		_trail_layer = TileMapLayer.new()
+		_trail_layer.name = "TrailLayer"
+		_trail_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_trail_layer.z_index = 0
+		add_child(_trail_layer)
 	if _cave:
 		_build_cave_tileset()
 	else:
 		_build_biome_tileset()
+	_build_trail_tileset()
 	z_index = 0
 	_update_chunks(true)
 
@@ -164,6 +201,102 @@ func _build_cave_tileset() -> void:
 	tile_set = ts
 
 
+## Builds a 16-tile rounded-edge autotile (row 0 = trails, masks 0..15) plus
+## 2 soft ground-patch tiles (row 1, x=0..1) on `_trail_layer` so trails blend
+## smoothly over the underlying textured ground without sharp square corners.
+func _build_trail_tileset() -> void:
+	if _trail_layer == null:
+		return
+	var pal := _trail_palette()
+	var img := Image.create(16 * 16, 32, false, Image.FORMAT_RGBA8)
+	# Row 0: 16 autotile masks (bit 1=N, 2=E, 4=S, 8=W)
+	for mask in 16:
+		var has_n := (mask & 1) != 0
+		var has_e := (mask & 2) != 0
+		var has_s := (mask & 4) != 0
+		var has_w := (mask & 8) != 0
+		for y in 16:
+			for x in 16:
+				# Distance inward from any exposed edge (0.0 at exposed edge, >= 1.0 inside)
+				var dn := float(y) + 0.5 if not has_n else 16.0
+				var ds := float(15 - y) + 0.5 if not has_s else 16.0
+				var dw := float(x) + 0.5 if not has_w else 16.0
+				var de := float(15 - x) + 0.5 if not has_e else 16.0
+				# Rounded corner distance when two adjacent edges are exposed
+				var d := minf(minf(dn, ds), minf(dw, de))
+				if not has_n and not has_w and x < 6 and y < 6:
+					d = minf(d, 6.0 - Vector2(5.5 - x, 5.5 - y).length())
+				if not has_n and not has_e and x > 9 and y < 6:
+					d = minf(d, 6.0 - Vector2(x - 9.5, 5.5 - y).length())
+				if not has_s and not has_w and x < 6 and y > 9:
+					d = minf(d, 6.0 - Vector2(5.5 - x, y - 9.5).length())
+				if not has_s and not has_e and x > 9 and y > 9:
+					d = minf(d, 6.0 - Vector2(x - 9.5, y - 9.5).length())
+				if d <= 0.5:
+					continue
+				var h := ((x * 73856093) ^ (y * 19349663) ^ (mask * 83492791)) & 15
+				var col: Color = pal[1] if h < 3 else pal[0]
+				if d < 2.2:
+					# Soft feathered/dithered outer edge
+					if (h & 1) == 0:
+						continue
+					col.a = 0.38
+				elif d < 3.6:
+					col.a = 0.62
+				else:
+					col.a = 0.78
+				img.set_pixel(mask * 16 + x, y, col)
+	# Row 1 (x=0,1): soft dithered floor-patch tiles (merge cleanly across adjacent tiles)
+	for tile_i in 2:
+		for y in 16:
+			for x in 16:
+				var h := ((x * 73856093) ^ (y * 19349663) ^ (tile_i * 83492791)) & 15
+				if h < 3:
+					continue
+				var col: Color = pal[3] if h < 7 else pal[2]
+				col.a = 0.24 if h < 9 else 0.38
+				img.set_pixel(tile_i * 16 + x, 16 + y, col)
+	var tex := ImageTexture.create_from_image(img)
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	var src := TileSetAtlasSource.new()
+	src.texture = tex
+	src.texture_region_size = Vector2i(16, 16)
+	for x in 16:
+		src.create_tile(Vector2i(x, 0))
+	for x in 2:
+		src.create_tile(Vector2i(x, 1))
+	ts.add_source(src, 0)
+	_trail_layer.tile_set = ts
+
+
+func _trail_palette() -> Array[Color]:
+	match _biome:
+		"Dungeon":
+			return [Color(0.24, 0.23, 0.29), Color(0.19, 0.18, 0.24), Color(0.18, 0.22, 0.20), Color(0.14, 0.17, 0.16)]
+		"Snow":
+			return [Color(0.75, 0.85, 0.95), Color(0.68, 0.79, 0.91), Color(0.80, 0.88, 0.96), Color(0.72, 0.82, 0.92)]
+		"Sand":
+			return [Color(0.76, 0.62, 0.42), Color(0.69, 0.55, 0.36), Color(0.72, 0.58, 0.38), Color(0.65, 0.51, 0.33)]
+		"CrystalCaves":
+			return [Color(0.22, 0.21, 0.30), Color(0.26, 0.24, 0.34), Color(0.16, 0.16, 0.23), Color(0.19, 0.18, 0.26)]
+		_:
+			return [Color(0.46, 0.35, 0.24), Color(0.40, 0.30, 0.20), Color(0.24, 0.38, 0.20), Color(0.21, 0.33, 0.17)]
+
+
+func _is_trail(coords: Vector2i) -> bool:
+	return absf(_trail_noise.get_noise_2d(float(coords.x), float(coords.y))) < 0.075
+
+
+func _trail_mask(coords: Vector2i) -> int:
+	var m := 0
+	if _is_trail(coords + Vector2i(0, -1)): m |= 1
+	if _is_trail(coords + Vector2i(1, 0)):  m |= 2
+	if _is_trail(coords + Vector2i(0, 1)):  m |= 4
+	if _is_trail(coords + Vector2i(-1, 0)): m |= 8
+	return m
+
+
 # ---------------------------------------------------------------------------
 # Chunk filling
 # ---------------------------------------------------------------------------
@@ -177,7 +310,7 @@ func _fill_chunk(c: Vector2i) -> void:
 	for y in CHUNK:
 		for x in CHUNK:
 			var coords := Vector2i(base_x + x, base_y + y)
-			# Ground variant (row 0), weighted random.
+			# Ground variant (row 0), weighted random underneath everything.
 			var r := randf()
 			var v := 0
 			var acc := 0.0
@@ -187,10 +320,18 @@ func _fill_chunk(c: Vector2i) -> void:
 					v = i
 					break
 			set_cell(coords, 0, Vector2i(v, 0))
+			if _trail_layer != null:
+				if _is_trail(coords):
+					_trail_layer.set_cell(coords, 0, Vector2i(_trail_mask(coords), 0))
+					continue
+				if _patch_noise.get_noise_2d(float(coords.x), float(coords.y)) > 0.56:
+					_trail_layer.set_cell(coords, 0, Vector2i(randi() % 2, 1))
 			# Decoration (row 1), noise-gated clusters.
 			var n := _noise.get_noise_2d(float(coords.x), float(coords.y))
-			if n > 0.45 and randf() < DECOR_CHANCE:
+			if n > 0.48 and randf() < DECOR_CHANCE:
 				set_cell(coords, 0, Vector2i(randi() % 4, 1))
+	_spawn_biome_props(c, base_x, base_y)
+	_spawn_chunk_breakable(c, base_x, base_y)
 
 
 ## Cave chunk: coherent slate patches plus scattered crystal/rock/decal sprites.
@@ -252,6 +393,72 @@ func _fill_cave_chunk(c: Vector2i, base_x: int, base_y: int) -> void:
 					tile_mask |= 4
 			placed[y][x] = tile_mask
 	_chunk_decor[c] = decs
+	_spawn_chunk_breakable(c, base_x, base_y)
+
+
+## Spawn 2-3 sparse Y-sorted props per chunk (never on trails, well spaced)
+## so maps have landmarks without cluttering combat.
+func _spawn_biome_props(c: Vector2i, base_x: int, base_y: int) -> void:
+	if decor_layer == null or not BIOME_PROPS.has(_biome):
+		return
+	var paths: Array = BIOME_PROPS[_biome]
+	if paths.is_empty():
+		return
+	var decs: Array = _chunk_decor.get(c, [])
+	var placed_pos: Array[Vector2] = []
+	var target_n := 2 + (randi() % 2)  # 2-3 props per 384x384 chunk
+	for _try in 18:
+		if placed_pos.size() >= target_n:
+			break
+		var coords := Vector2i(base_x + randi_range(2, CHUNK - 3), base_y + randi_range(2, CHUNK - 3))
+		if _is_trail(coords):
+			continue
+		var pos := _decor_point(coords)
+		var too_close := false
+		for p in placed_pos:
+			if p.distance_to(pos) < 88.0:
+				too_close = true
+				break
+		if too_close:
+			continue
+		var tex: Texture2D = load(str(paths[randi() % paths.size()]))
+		if tex == null:
+			continue
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		s.position = pos
+		s.z_index = _decor_z
+		s.offset = Vector2(0.0, -float(tex.get_height()) * 0.42)
+		s.flip_h = randf() < 0.5
+		decor_layer.add_child(s)
+		decs.append(s)
+		placed_pos.append(pos)
+	_chunk_decor[c] = decs
+
+
+## Spawn 0-1 sparse breakable prop per chunk (70% chance) for coins/heals.
+func _spawn_chunk_breakable(c: Vector2i, base_x: int, base_y: int) -> void:
+	if decor_layer == null or main == null or not BIOME_BREAKABLE.has(_biome):
+		return
+	if randf() > 0.70:
+		return
+	for _try in 8:
+		var coords := Vector2i(base_x + randi_range(3, CHUNK - 4), base_y + randi_range(3, CHUNK - 4))
+		if _is_trail(coords):
+			continue
+		var pos := _decor_point(coords)
+		# Keep spawn area near (0,0) clear on initial chunk.
+		if pos.length() < 90.0:
+			continue
+		var b: Node2D = BreakablePropScript.new()
+		decor_layer.add_child(b)
+		b.setup(main, str(BIOME_BREAKABLE[_biome]), pos)
+		main.breakables.append(b)
+		var arr: Array = _chunk_breakables.get(c, [])
+		arr.append(b)
+		_chunk_breakables[c] = arr
+		break
 
 
 func _clear_chunk(c: Vector2i) -> void:
@@ -261,19 +468,37 @@ func _clear_chunk(c: Vector2i) -> void:
 			if is_instance_valid(n):
 				n.queue_free()
 		_chunk_decor.erase(c)
+	if _chunk_breakables.has(c):
+		for b in _chunk_breakables[c]:
+			if main != null:
+				main.breakables.erase(b)
+			if is_instance_valid(b):
+				b.queue_free()
+		_chunk_breakables.erase(c)
 	var base_x := c.x * CHUNK
 	var base_y := c.y * CHUNK
 	for y in CHUNK:
 		for x in CHUNK:
 			erase_cell(Vector2i(base_x + x, base_y + y))
+			if _trail_layer != null:
+				_trail_layer.erase_cell(Vector2i(base_x + x, base_y + y))
 
 
 func _clear_all_decor() -> void:
+	if _trail_layer != null:
+		_trail_layer.clear()
 	for c in _chunk_decor.keys():
 		for n in _chunk_decor[c]:
 			if is_instance_valid(n):
 				n.queue_free()
 	_chunk_decor.clear()
+	for c in _chunk_breakables.keys():
+		for b in _chunk_breakables[c]:
+			if main != null:
+				main.breakables.erase(b)
+			if is_instance_valid(b):
+				b.queue_free()
+	_chunk_breakables.clear()
 
 
 # ---------------------------------------------------------------------------

@@ -204,6 +204,7 @@ func _fire_whip() -> void:
 		var found: Array = _buf
 		found.clear()
 		main.grid.query_rect(rect, found)
+		main.hit_breakables_rect(rect, float(stats["damage"]))
 		for e in found:
 			if e != null and is_instance_valid(e) and e.alive:
 				var dealt := Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]), 2.0, id)
@@ -422,6 +423,7 @@ func _aura_tick(delta: float) -> void:
 	var found: Array = _buf
 	found.clear()
 	main.grid.query_circle(player.global_position, r, found)
+	main.hit_breakables_circle(player.global_position, r, float(stats["damage"]))
 	for e in found:
 		if e == null or not is_instance_valid(e) or not e.alive:
 			continue
