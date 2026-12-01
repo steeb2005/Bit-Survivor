@@ -590,6 +590,23 @@ func _on_choice_made() -> void:
 		levelup_menu.close()
 		if not pause_menu.visible:
 			get_tree().paused = false
+			_levelup_shockwave()
+
+
+## Visible shockwave on level-up that pushes nearby enemies back for breathing room.
+func _levelup_shockwave() -> void:
+	if player == null or not is_instance_valid(player) or not player.alive:
+		return
+	const WAVE_RADIUS := 140.0
+	const WAVE_KB := 320.0
+	Fx.shockwave(fx_layer, player.global_position, WAVE_RADIUS, Color(1.0, 0.85, 0.3), 0.36)
+	if camera != null:
+		camera.add_trauma(0.18)
+	_grid_buf.clear()
+	grid.query_circle(player.global_position, WAVE_RADIUS, _grid_buf)
+	for e in _grid_buf:
+		if e != null and is_instance_valid(e) and e.alive and e.has_method("apply_knockback"):
+			e.apply_knockback(player.global_position, WAVE_KB)
 
 
 func reroll_choices() -> void:

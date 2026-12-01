@@ -53,3 +53,25 @@ static func poof(parent: Node, pos: Vector2, fx_scale := 1.0) -> void:
 
 static func sparkle(parent: Node, pos: Vector2, fx_scale := 1.0) -> void:
 	spawn(parent, pos, "sparkle", fx_scale)
+
+
+## Expanding aura-ring shockwave (reuses the golden pixel-art Aura spritesheet).
+static func shockwave(parent: Node, pos: Vector2, max_radius := 140.0, color := Color(1.0, 0.92, 0.55), duration := 0.38) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	var meta: Array = DB.PROJ_SHEETS["aura"]
+	var s := AnimatedSprite2D.new()
+	s.sprite_frames = SpriteLib.strip_frames("aura", meta[0], meta[1], meta[2], meta[3], meta[4], true)
+	s.position = pos
+	s.z_index = 7
+	s.scale = Vector2.ONE * 0.6
+	s.modulate = Color(color.r, color.g, color.b, 0.95)
+	parent.add_child(s)
+	s.play("fx")
+	var target_scale := max_radius * 2.0 / float(meta[1])
+	var tw := s.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(s, "scale", Vector2.ONE * target_scale, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "rotation", 0.55, duration)
+	tw.tween_property(s, "modulate:a", 0.0, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(s.queue_free)

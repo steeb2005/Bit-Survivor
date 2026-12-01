@@ -151,6 +151,12 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ### 2026-12-01 — Custom animated Bat spritesheet, 32×32 golden Aura, VFX & UI polish
 
+- **Gold pixel-art Aura ring & matching level-up shockwave (`Proj_Aura.png`,
+  `scripts/core/fx.gd`, `scripts/main.gd`)**: Redrew `Proj_Aura.png` (`128×32`,
+  4 frames of `32×32`) as a crisp open-center golden magic ring with 8-point
+  sparkle stars and rim wisps; updated `Fx.shockwave()` on level-up to expand a
+  copy of the golden aura sprite out to `140 px` while pushing nearby enemies
+  back (`320` knockback).
 - **Player i-frames reduced (`scripts/entities/player.gd`)**: Lowered post-hit
   invulnerability from `0.45s` to `0.18s` (with a tighter `0.10s` flicker cycle)
   so enemy swarms and bosses punish contact more decisively.
