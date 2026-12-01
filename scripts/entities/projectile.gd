@@ -75,7 +75,15 @@ func setup_proj(p_main: Node, sheet_key: String, pos: Vector2) -> void:
 	sprite.play("fx")
 	sprite.frame = 0
 	sprite.rotation = 0.0
-	sprite.scale = Vector2.ONE
+	if sheet_key == "fireball":
+		sprite.scale = Vector2(0.42, 0.42)
+		sprite.offset = Vector2(-22, 0)
+	elif sheet_key == "bolt":
+		sprite.scale = Vector2(0.28, 0.28)
+		sprite.offset = Vector2(-50, 0)
+	else:
+		sprite.scale = Vector2.ONE
+		sprite.offset = Vector2.ZERO
 
 
 func _physics_process(delta: float) -> void:

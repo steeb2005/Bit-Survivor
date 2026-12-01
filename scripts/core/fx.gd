@@ -24,8 +24,23 @@ static func play_strip(parent: Node, pos: Vector2, meta: Array, fx_scale := 1.0,
 	s.animation_finished.connect(s.queue_free)
 
 
+const FX_BASE_SCALE := {
+	"big_explosion": 0.75,
+	"time_stop": 0.70,
+	"vacuum_pull": 0.65,
+}
+
+const FX_OFFSET := {
+	"big_explosion": Vector2(0, -49),
+	"time_stop": Vector2(0, 4),
+	"vacuum_pull": Vector2(0, -4),
+}
+
+
 static func spawn(parent: Node, pos: Vector2, fx_name: String, fx_scale := 1.0, flip := false, rot := 0.0) -> void:
-	play_strip(parent, pos, DB.FX_SHEETS[fx_name], fx_scale, flip, rot)
+	var base_s := float(FX_BASE_SCALE.get(fx_name, 1.0))
+	var off: Vector2 = FX_OFFSET.get(fx_name, Vector2.ZERO)
+	play_strip(parent, pos, DB.FX_SHEETS[fx_name], fx_scale * base_s, flip, rot, 1.0, off)
 
 
 static func explosion(parent: Node, pos: Vector2, fx_scale := 1.0) -> void:

@@ -291,7 +291,7 @@ func _on_boss_hp_changed(hp: float, max_hp: float) -> void:
 
 func on_boss_died(b: Boss) -> void:
 	var pos := b.global_position
-	Fx.explosion(fx_layer, pos, 2.0)
+	Fx.spawn(fx_layer, pos, "big_explosion", 1.0)
 	Fx.sparkle(fx_layer, pos + Vector2(0, -10), 1.5)
 	camera.add_trauma(0.7)
 	# Loot shower.
@@ -357,6 +357,8 @@ func spawn_pickup(type: String, value: int, pos: Vector2) -> PickupEnt:
 
 
 func pull_all_gems() -> void:
+	if player != null:
+		Fx.spawn(fx_layer, player.global_position, "vacuum_pull", 1.0)
 	for g in gems:
 		if is_instance_valid(g):
 			g.pull_all()
@@ -380,6 +382,8 @@ func bomb() -> void:
 func freeze_all(dur: float) -> void:
 	frozen_until = G.run_time + dur
 	Sfx.play("freeze", -2.0)
+	if player != null:
+		Fx.spawn(fx_layer, player.global_position, "time_stop", 1.0)
 
 
 ## End the time stop early. Used by the smoke test: the clock pickup's

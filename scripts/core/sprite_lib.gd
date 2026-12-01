@@ -43,10 +43,13 @@ static func strip_frames(cache_key: String, path: String, cw: int, ch: int, fram
 	sf.add_animation("fx")
 	sf.set_animation_speed("fx", fps)
 	sf.set_animation_loop("fx", loop)
+	var cols := maxi(1, int(tex.get_width() / cw))
 	for f in frames:
 		var at := AtlasTexture.new()
 		at.atlas = tex
-		at.region = Rect2(f * cw, 0, cw, ch)
+		var col := f % cols
+		var row := int(f / cols)
+		at.region = Rect2(col * cw, row * ch, cw, ch)
 		sf.add_frame("fx", at)
 	_frames_cache[key] = sf
 	return sf

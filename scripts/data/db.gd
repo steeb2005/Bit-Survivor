@@ -43,9 +43,9 @@ const PROJ_SHEETS := {
 	"lightning": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Lightning.png", 16, 32, 4, 10],
 	"whip": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Whip.png", 96, 40, 8, 30.0],
 	"orbit": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Orbit_Orb.png", 16, 16, 4, 10],
-	"bolt": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Magic_Bolt.png", 16, 16, 4, 10],
+	"bolt": [SPRITES_DIR + "/Effects/pvfx/magic_missile.png", 156, 60, 28, 14.3],
 	"aura": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Aura.png", 32, 32, 4, 10],
-	"fireball": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Fireball.png", 14, 12, 4, 10],
+	"fireball": [SPRITES_DIR + "/Effects/pvfx/fireball_flight.png", 72, 32, 6, 14.3],
 }
 
 const FX_SHEETS := {
@@ -55,6 +55,9 @@ const FX_SHEETS := {
 	"level_up": [SPRITES_DIR + "/Effects/FX_Level_Up.png", 32, 32, 6, 12],
 	"heal": [SPRITES_DIR + "/Effects/FX_Heal.png", 16, 16, 4, 12],
 	"sparkle": [SPRITES_DIR + "/Effects/FX_Sparkle.png", 16, 16, 4, 12],
+	"big_explosion": [SPRITES_DIR + "/Effects/pvfx/big_explosion.png", 128, 128, 18, 14.3],
+	"time_stop": [SPRITES_DIR + "/Effects/pvfx/time_stop.png", 144, 144, 28, 16.7],
+	"vacuum_pull": [SPRITES_DIR + "/Effects/pvfx/vacuum_pull.png", 112, 90, 17, 16.7],
 }
 
 const PICKUP_SHEETS := {
