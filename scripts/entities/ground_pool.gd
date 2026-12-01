@@ -31,21 +31,21 @@ func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_inter
 		f.queue_free()
 	flames.clear()
 	var meta: Array = DB.PROJ_SHEETS["holy_flames"]
-	# Flame count follows the weapon's AoE: a base pool burns with 2 flames,
-	# a bigger one (level 7 area, evolution, area passives) with 3.
-	var n := 3 if radius >= 45.0 else 2
-	# One flame cell is 32x16 and the hero is 16px, so ~1x scale keeps the
-	# flames hero-height instead of a huge stretched pillar.
-	var s := clampf(radius / 46.0, 0.8, 1.1)
-	for i in n:
+	# Scatter individual bright blue flames randomly across the circular AoE
+	# with varied sizes and timings so they feel organic and cover the zone
+	# without solidly filling the floor.
+	var total := 3 if radius <= 22.0 else (7 if radius >= 44.0 else 5)
+	var base_s := clampf(radius / 42.0, 0.65, 1.1)
+	for i in total:
 		var f := AnimatedSprite2D.new()
 		f.sprite_frames = SpriteLib.strip_frames("holy_flames", meta[0], meta[1], meta[2], meta[3], meta[4], true)
 		f.play("fx")
 		f.frame = randi() % int(meta[3])
-		f.speed_scale = randf_range(0.9, 1.15)
+		f.speed_scale = randf_range(0.75, 1.3)
 		f.flip_h = randf() < 0.5
-		f.modulate = Color(1, 1, 1, 0.9)
-		f.scale = Vector2.ONE * s
+		f.offset = Vector2(0, -10)
+		f.modulate = Color(1, 1, 1, randf_range(0.85, 1.0))
+		f.scale = Vector2.ONE * base_s * randf_range(0.68, 1.22)
 		add_child(f)
 		flames.append(f)
 	_layout_flames()
@@ -55,19 +55,31 @@ func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_inter
 	z_index = 0
 
 
-## Scatter the flames loosely across the pool (a row of 2, a triangle of 3)
-## with a little jitter so the patch reads as burning ground, kept inside the
-## damage radius.
+## Organic random scatter inside the circular AoE with minimum spacing so flames
+## do not clump on top of each other, sorted by Y so nearer flames draw in front.
 func _layout_flames() -> void:
-	var spots: Array = []
-	if flames.size() >= 3:
-		spots = [Vector2(0.0, -0.3), Vector2(-0.55, 0.25), Vector2(0.55, 0.25)]
-	else:
-		spots = [Vector2(-0.45, 0.0), Vector2(0.45, 0.0)]
+	var positions: Array[Vector2] = []
+	var min_sep := radius * 0.42
+	for i in flames.size():
+		var best := Vector2.ZERO
+		var best_dist := -1.0
+		for _try in 8:
+			var r := radius * sqrt(randf_range(0.04, 0.72))
+			var cand := Vector2.from_angle(randf() * TAU) * r
+			var nearest := 1e9
+			for p in positions:
+				nearest = minf(nearest, cand.distance_to(p))
+			if nearest >= min_sep:
+				best = cand
+				break
+			if nearest > best_dist:
+				best_dist = nearest
+				best = cand
+		positions.append(best)
+	positions.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
 	for i in flames.size():
 		var f: AnimatedSprite2D = flames[i]
-		var jitter := Vector2(randf_range(-0.08, 0.08), randf_range(-0.08, 0.08))
-		f.position = (spots[i % spots.size()] + jitter) * radius
+		f.position = positions[i]
 
 
 func _physics_process(delta: float) -> void:

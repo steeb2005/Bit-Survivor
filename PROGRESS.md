@@ -151,6 +151,16 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ### 2026-12-01 — Custom animated Bat spritesheet, 32×32 golden Aura, VFX & UI polish
 
+- **Player i-frames reduced (`scripts/entities/player.gd`)**: Lowered post-hit
+  invulnerability from `0.45s` to `0.18s` (with a tighter `0.10s` flicker cycle)
+  so enemy swarms and bosses punish contact more decisively.
+- **Dark blue Magic Missile & Holy Water blue flames**: Recolored
+  `assets/sprites/Effects/pvfx/magic_missile.png` to a deep royal/cobalt blue
+  palette; redrew `assets/sprites/Weapons/Projectiles/Proj_Holy_Water_Flames.png`
+  (`96×24`, 6 frames of `16×24`) as bright, luminous 5-tone cyan/azure/blue
+  pixel flames with varied shapes and floating sparks; updated `GroundPool`
+  (`scripts/entities/ground_pool.gd`) to scatter flames organically with random
+  sizes, speeds, and spacing inside the AoE (no floor circle).
 - **Custom Bat spritesheet (`assets/sprites/Enemies/Enemy_Bat.png`)**: Built a
   full 96×48 (`6×3` grid of `16×16` cells) animated spritesheet from `bat.png`
   matching `DB.ENEMY_ANIMS` — 4-frame wing-flap `Move` cycle, 2-frame `Hit`

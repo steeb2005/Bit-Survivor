@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 	# I-frames flicker.
 	if invuln > 0.0:
 		invuln -= delta
-		visible = fmod(invuln, 0.18) > 0.07
+		visible = fmod(invuln, 0.10) > 0.04
 		if invuln <= 0.0:
 			visible = true
 	# Movement.
@@ -84,7 +84,7 @@ func take_damage(amount: float, _from_pos: Vector2) -> void:
 		return
 	var dmg := maxf(1.0, amount - float(G.stats.get("armor", 0)))
 	hp -= dmg
-	invuln = 0.45
+	invuln = 0.18
 	DamageNumber.spawn(main.dmg_layer if main != null else null, global_position + Vector2(0, -16), "-" + str(int(dmg)), DamageNumber.COLOR_PLAYER, 10)
 	Sfx.play("hurt", -4.0)
 	if main != null and main.camera != null:
