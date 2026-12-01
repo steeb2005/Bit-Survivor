@@ -41,7 +41,7 @@ const PROJ_SHEETS := {
 	"flask": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Holy_Water_Flask.png", 16, 16, 4, 10],
 	"holy_flames": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Holy_Water_Flames.png", 32, 16, 4, 10],
 	"lightning": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Lightning.png", 16, 32, 4, 10],
-	"whip": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Whip.png", 96, 40, 8, 30.0],
+	"whip": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Whip.png", 96, 32, 8, 28.0],
 	"orbit": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Orbit_Orb.png", 16, 16, 4, 10],
 	"bolt": [SPRITES_DIR + "/Effects/pvfx/magic_missile.png", 156, 60, 28, 14.3],
 	"aura": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Aura.png", 32, 32, 4, 10],

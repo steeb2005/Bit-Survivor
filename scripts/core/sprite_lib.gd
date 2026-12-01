@@ -26,6 +26,7 @@ static func character_frames(cache_key: String, path: String, cell: int, anims: 
 			var at := AtlasTexture.new()
 			at.atlas = tex
 			at.region = Rect2(f * cell, row_i * cell, cell, cell)
+			at.filter_clip = true
 			sf.add_frame(anim_name, at)
 	_frames_cache[key] = sf
 	return sf
@@ -50,6 +51,7 @@ static func strip_frames(cache_key: String, path: String, cw: int, ch: int, fram
 		var col := f % cols
 		var row := int(f / cols)
 		at.region = Rect2(col * cw, row * ch, cw, ch)
+		at.filter_clip = true
 		sf.add_frame("fx", at)
 	_frames_cache[key] = sf
 	return sf
@@ -61,6 +63,7 @@ static func strip_first_frame(path: String, cw: int, ch: int) -> AtlasTexture:
 	var at := AtlasTexture.new()
 	at.atlas = tex
 	at.region = Rect2(0, 0, cw, ch)
+	at.filter_clip = true
 	return at
 
 

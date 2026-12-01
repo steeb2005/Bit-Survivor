@@ -121,7 +121,7 @@ func _build_background() -> void:
 func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	var hero: Dictionary = DB.HEROES[hero_id]
 	var panel := UiKit.panel("frame_large", 2.0, 10)
-	panel.custom_minimum_size = Vector2(218, 242)
+	panel.custom_minimum_size = Vector2(218, 264)
 	var btn := UiKit.overlay_button()
 	btn.pressed.connect(func() -> void: _select(index))
 	btn.mouse_entered.connect(func() -> void: panel.tint = Color(1.07, 1.07, 1.12))
@@ -139,7 +139,7 @@ func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	gem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	gem.custom_minimum_size = Vector2(0, 17)
-	gem.visible = false
+	gem.modulate.a = 0.0
 	v.add_child(gem)
 	panel.set_meta("gem", gem)
 	var icon_wrap := CenterContainer.new()
@@ -199,7 +199,7 @@ func _refresh_cards() -> void:
 		var card: UiKit.PatchPanel = _hero_cards[id]
 		var gem: TextureRect = card.get_meta("gem")
 		var sel: bool = id == hero_id
-		gem.visible = sel
+		gem.modulate.a = 1.0 if sel else 0.0
 		card.tint = Color.WHITE if sel else Color(0.78, 0.78, 0.84)
 
 
@@ -229,5 +229,5 @@ func _process(_delta: float) -> void:
 		G.runs_played,
 	])
 	if _preview != null and _preview_wrap != null:
-		_preview.position.x = _preview_wrap.size.x * 0.5
+		_preview.position.x = floorf(_preview_wrap.size.x * 0.5)
 		_preview.modulate = Color(1, 1, 1, 0.85 + 0.15 * sin(Time.get_ticks_msec() / 400.0))

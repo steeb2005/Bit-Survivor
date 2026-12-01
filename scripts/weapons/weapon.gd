@@ -214,12 +214,10 @@ func _fire_whip() -> void:
 					var ls := float(stats["lifesteal"])
 					if ls > 0.0 and dealt > 0.0:
 						player.heal(dealt * ls, false)
-		# Whip-crack sheet: 96x40 cells with the handle at (5,22), so the sprite
-		# is offset to put the handle on the player and let the arc sweep out.
-		# flip_h mirrors the UVs inside the same rect, hence the sign on offset.x.
-		var pivot := Vector2(43.0 * float(side), -2.0)
+		# Whip slash sheet: 96x32 cells sweeping out horizontally from the player.
+		var pivot := Vector2(44.0 * float(side), 0.0)
 		Fx.play_strip(main.fx_layer, player.global_position + Vector2(0, -2.0),
-				DB.PROJ_SHEETS["whip"], w / 84.0, flip, 0.0, 1.0, pivot)
+				DB.PROJ_SHEETS["whip"], w / 88.0, flip, 0.0, 1.0, pivot)
 	Sfx.play("whip", -8.0)
 
 
