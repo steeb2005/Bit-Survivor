@@ -9,6 +9,7 @@ var interval := 0.4
 var duration := 3.5
 var knockback := 0.0
 var slow := 0.0
+var weapon_id := ""
 
 var _t := 0.5  # first tick quickly
 var _life := 0.0
@@ -83,6 +84,6 @@ func _physics_process(delta: float) -> void:
 	main.grid.query_circle(global_position, radius, found)
 	for e in found:
 		if e != null and is_instance_valid(e) and e.alive:
-			Combat.hit(main, e, damage, global_position, knockback)
+			Combat.hit(main, e, damage, global_position, knockback, 2.0, weapon_id)
 			if slow > 0.0:
 				e.apply_slow(slow, 0.7)

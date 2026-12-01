@@ -39,6 +39,7 @@ const STRINGS := {
 	"hud.kills_fmt": "KILLS %d",
 	"hud.evo": "EVO",
 	"hud.boss": "BOSS",
+	"hud.chest": "CHEST",
 
 	# --- Level-up menu ---
 	"levelup.title": "LEVEL UP!",
@@ -58,6 +59,17 @@ const STRINGS := {
 	"choice.treasure_desc": "Gain 25 gold.",
 	"choice.vitality": "Vitality",
 	"choice.vitality_desc": "+10 max health, permanently.",
+
+	# --- Settings ---
+	"settings.title": "SETTINGS",
+	"settings.button": "Settings",
+	"settings.music_on": "Music",
+	"settings.music_vol": "Music Volume",
+	"settings.sfx_on": "Sound Effects",
+	"settings.sfx_vol": "SFX Volume",
+	"settings.shake": "Screen Shake",
+	"settings.dmg_nums": "Damage Numbers",
+	"settings.back": "Back",
 
 	# --- Pause menu ---
 	"pause.title": "PAUSED",
@@ -83,6 +95,7 @@ const STRINGS := {
 	"end.gold_fmt": "Gold earned:    %d",
 	"end.best_fmt": "Best time:      %s",
 	"end.hero_fmt": "Hero:           %s",
+	"end.dps_header": "WEAPON DAMAGE BREAKDOWN",
 	"end.play_again": "Play Again",
 	"end.main_menu": "Main Menu",
 

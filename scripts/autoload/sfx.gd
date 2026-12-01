@@ -68,8 +68,14 @@ func _ready() -> void:
 			_streams[key] = load(path)
 
 
+func _music_db() -> float:
+	if G.music_vol <= 0.001:
+		return -80.0
+	return -9.0 + linear_to_db(G.music_vol)
+
+
 func play(sfx_name: String, volume_db := 0.0, pitch_jitter := 0.06) -> void:
-	if not sfx_on or not _streams.has(sfx_name):
+	if not sfx_on or G.sfx_vol <= 0.001 or not _streams.has(sfx_name):
 		return
 	var now := Time.get_ticks_msec()
 	if _last_played.has(sfx_name) and now - int(_last_played[sfx_name]) < int(SAME_SFX_MIN_INTERVAL * 1000.0):
@@ -78,7 +84,7 @@ func play(sfx_name: String, volume_db := 0.0, pitch_jitter := 0.06) -> void:
 	var p: AudioStreamPlayer = _players[_next]
 	_next = (_next + 1) % POOL_SIZE
 	p.stream = _streams[sfx_name]
-	p.volume_db = volume_db
+	p.volume_db = volume_db + linear_to_db(G.sfx_vol)
 	p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
 	p.play()
 
@@ -106,7 +112,7 @@ func music(music_name: String) -> void:
 	incoming.volume_db = -30.0
 	incoming.play()
 	var tw := create_tween()
-	tw.tween_property(incoming, "volume_db", -9.0, 0.8)
+	tw.tween_property(incoming, "volume_db", _music_db(), 0.8)
 
 
 func stop_music() -> void:
@@ -131,4 +137,19 @@ func set_music_enabled(on: bool) -> void:
 func set_sfx_enabled(on: bool) -> void:
 	sfx_on = on
 	G.sfx_on = on
+	G._save()
+
+
+func set_music_volume(v: float) -> void:
+	G.music_vol = clampf(v, 0.0, 1.0)
+	G._save()
+	var db := _music_db()
+	if _music_player.playing:
+		_music_player.volume_db = db
+	if _music_fade.playing:
+		_music_fade.volume_db = db
+
+
+func set_sfx_volume(v: float) -> void:
+	G.sfx_vol = clampf(v, 0.0, 1.0)
 	G._save()

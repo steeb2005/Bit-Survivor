@@ -3,10 +3,11 @@ extends Control
 ## Pause overlay: run stats, loadout summary, audio toggles, restart/quit.
 ## Panel, toggles and buttons are skinned with the fantasy UI kit.
 
+const SettingsScreenScript = preload("res://scripts/ui/settings_menu.gd")
+
 var main: Node = null
-var _music_check: Button
-var _sfx_check: Button
 var _loadout_label: Label
+var _settings: Control
 
 
 func _ready() -> void:
@@ -30,18 +31,12 @@ func _ready() -> void:
 	_loadout_label.custom_minimum_size = Vector2(440, 0)
 	v.add_child(_loadout_label)
 	v.add_child(UiKit.divider())
-	_music_check = UiKit.toggle_button(L.t("pause.music"), 20)
-	_music_check.button_pressed = G.music_on
-	_music_check.toggled.connect(func(on: bool) -> void: Sfx.set_music_enabled(on))
-	v.add_child(_music_check)
-	_sfx_check = UiKit.toggle_button(L.t("pause.sfx"), 20)
-	_sfx_check.button_pressed = G.sfx_on
-	_sfx_check.toggled.connect(func(on: bool) -> void: Sfx.set_sfx_enabled(on))
-	v.add_child(_sfx_check)
-	v.add_child(UiKit.divider())
 	var resume := UiKit.button(L.t("pause.resume"), 22, "blue")
 	resume.pressed.connect(close_menu)
 	v.add_child(resume)
+	var settings_btn := UiKit.button(L.t("settings.button"), 21, "dark")
+	settings_btn.pressed.connect(func() -> void: _settings.open())
+	v.add_child(settings_btn)
 	var restart := UiKit.button(L.t("pause.restart"), 21, "dark")
 	restart.pressed.connect(func() -> void:
 		Sfx.play("click", -6.0)
@@ -56,12 +51,13 @@ func _ready() -> void:
 	v.add_child(quit)
 	var hint := UiText.label(L.t("pause.hint"), 14, UiText.COL_DIM, 0)
 	v.add_child(hint)
+	_settings = SettingsScreenScript.new()
+	add_child(_settings)
 
 
 func open_menu() -> void:
 	_loadout_label.text = _loadout_text()
-	_music_check.button_pressed = G.music_on
-	_sfx_check.button_pressed = G.sfx_on
+	_settings.visible = false
 	visible = true
 	get_tree().paused = true
 	Sfx.play("click", -6.0)

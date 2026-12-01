@@ -21,12 +21,18 @@ func _ready() -> void:
 
 
 func add_trauma(amount: float) -> void:
+	if not G.screen_shake:
+		return
 	_trauma = minf(1.0, _trauma + amount)
 
 
 func _process(delta: float) -> void:
 	if target != null and is_instance_valid(target):
 		global_position = target.global_position
+	if not G.screen_shake:
+		_trauma = 0.0
+		offset = Vector2.ZERO
+		return
 	_trauma = maxf(0.0, _trauma - SHAKE_DECAY * delta)
 	var t := Time.get_ticks_msec() / 1000.0
 	var shake := _trauma * _trauma

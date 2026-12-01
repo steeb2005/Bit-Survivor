@@ -94,6 +94,7 @@ func _ready() -> void:
 	add_child(hud_layer)
 	hud = Hud.new()
 	hud.name = "HUD"
+	hud.main = self
 	hud_layer.add_child(hud)
 
 	var menu_layer := CanvasLayer.new()
@@ -392,21 +393,22 @@ func is_frozen() -> bool:
 	return G.run_time < frozen_until
 
 
-func lightning_strike(pos: Vector2, damage: float, radius: float, kb: float) -> void:
+func lightning_strike(pos: Vector2, damage: float, radius: float, kb: float, weapon_id := "lightning") -> void:
 	Fx.play_strip(fx_layer, pos + Vector2(0, -20), DB.PROJ_SHEETS["lightning"], 2.2 * radius / 26.0)
 	camera.add_trauma(0.12)
 	_grid_buf.clear()
 	grid.query_circle(pos, radius, _grid_buf)
 	for e in _grid_buf:
 		if e != null and is_instance_valid(e) and e.alive:
-			Combat.hit(self, e, damage, pos, kb)
+			Combat.hit(self, e, damage, pos, kb, 2.0, weapon_id)
 
 
-func spawn_pool(pos: Vector2, _weapon_id: String, wstats: Dictionary, _lvl: int, evo: bool) -> void:
+func spawn_pool(pos: Vector2, weapon_id: String, wstats: Dictionary, _lvl: int, evo: bool) -> void:
 	var pool := GroundPool.new()
 	world.add_child(pool)
 	var area := float(wstats["area"]) * float(G.stats.get("area", 1.0))
 	var slow := float(wstats.get("slow", 0.0)) if evo else 0.0
+	pool.weapon_id = weapon_id
 	pool.setup(self, pos, 34.0 * area, float(wstats["damage"]), float(wstats["interval"]), float(wstats["duration"]), float(wstats["knockback"]), slow)
 
 

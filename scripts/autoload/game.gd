@@ -24,6 +24,8 @@ var gold_earned_run := 0
 var weapons := {}          # id -> level
 var passives := {}         # id -> rank
 var evolved := {}          # weapon id -> true
+var weapon_damage := {}    # weapon id -> total damage dealt this run
+var weapon_start_time := {}# weapon id -> run_time when acquired
 var rerolls := 1
 var biome := "Grass"
 var map_id := ""             # map picked on the map-select screen ("" = none)
@@ -38,6 +40,10 @@ var total_gold := 0
 var runs_played := 0
 var music_on := true
 var sfx_on := true
+var music_vol := 1.0
+var sfx_vol := 1.0
+var screen_shake := true
+var damage_numbers := true
 var meta := {}               # meta upgrade id -> owned rank (persistent)
 
 var smoketest := false
@@ -131,6 +137,8 @@ func new_run(p_hero: String) -> void:
 	weapons.clear()
 	passives.clear()
 	evolved.clear()
+	weapon_damage.clear()
+	weapon_start_time.clear()
 	pending_levels = 0
 	bonus_max_hp = 0
 	runs_played += 1
@@ -148,7 +156,10 @@ func new_run(p_hero: String) -> void:
 			biome = "Snow"
 		else:
 			biome = "Sand"
-	weapons[DB.HEROES[hero_id]["weapon"]] = 1 + meta_rank("mastery")  # Mastery shop upgrade
+	var start_w := str(DB.HEROES[hero_id]["weapon"])
+	weapons[start_w] = 1 + meta_rank("mastery")  # Mastery shop upgrade
+	weapon_start_time[start_w] = 0.0
+	weapon_damage[start_w] = 0.0
 	_recalc_rerolls()
 	recalc_stats()
 	gold_changed.emit()
@@ -237,6 +248,14 @@ func add_gold(n: int) -> void:
 func add_kill() -> void:
 	kills += 1
 	kills_changed.emit()
+
+
+func record_damage(weapon_id: String, amount: float) -> void:
+	if weapon_id.is_empty() or amount <= 0.0:
+		return
+	weapon_damage[weapon_id] = float(weapon_damage.get(weapon_id, 0.0)) + amount
+	if not weapon_start_time.has(weapon_id):
+		weapon_start_time[weapon_id] = run_time
 
 
 # ---------------------------------------------------------------------------
@@ -387,6 +406,10 @@ func _save() -> void:
 	cfg.set_value("meta", "upgrades", meta)
 	cfg.set_value("audio", "music_on", music_on)
 	cfg.set_value("audio", "sfx_on", sfx_on)
+	cfg.set_value("audio", "music_vol", music_vol)
+	cfg.set_value("audio", "sfx_vol", sfx_vol)
+	cfg.set_value("settings", "screen_shake", screen_shake)
+	cfg.set_value("settings", "damage_numbers", damage_numbers)
 	cfg.save(SAVE_PATH)
 
 
@@ -403,6 +426,10 @@ func _load_save() -> void:
 		meta = loaded_meta
 	music_on = bool(cfg.get_value("audio", "music_on", true))
 	sfx_on = bool(cfg.get_value("audio", "sfx_on", true))
+	music_vol = clampf(float(cfg.get_value("audio", "music_vol", 1.0)), 0.0, 1.0)
+	sfx_vol = clampf(float(cfg.get_value("audio", "sfx_vol", 1.0)), 0.0, 1.0)
+	screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
+	damage_numbers = bool(cfg.get_value("settings", "damage_numbers", true))
 
 
 # ---------------------------------------------------------------------------

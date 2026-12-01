@@ -8,6 +8,7 @@ extends CanvasLayer
 ## a fresh checkout, where Godot's global class cache has not been rebuilt yet.
 const UiTooltipScript = preload("res://scripts/ui/ui_tooltip.gd")
 
+var main: Node = null
 var _xp_bar: UiKit.FillBar
 var _xp_label: Label
 var _timer_label: Label
@@ -25,6 +26,39 @@ var _toast_root: Control
 var _toast_label: Label
 var _toast_t := 0.0
 var _tooltip: Control
+var _indicators: IndicatorOverlay
+
+
+class IndicatorOverlay extends Control:
+	var targets: Array = []
+
+	func _draw() -> void:
+		if targets.is_empty():
+			return
+		var center := size * 0.5
+		var font := get_theme_default_font()
+		for item in targets:
+			var sp: Vector2 = item["pos"]
+			var dir := (sp - center)
+			if dir.length_squared() < 1.0:
+				continue
+			dir = dir.normalized()
+			# Intersect ray from center with inset viewport bounds.
+			var tx := ((size.x - 28.0) - center.x) / dir.x if dir.x > 0.001 else ((28.0 - center.x) / dir.x if dir.x < -0.001 else 1e9)
+			var ty := ((size.y - 28.0) - center.y) / dir.y if dir.y > 0.001 else ((42.0 - center.y) / dir.y if dir.y < -0.001 else 1e9)
+			var edge := center + dir * minf(tx, ty)
+			var col: Color = item["color"]
+			var perp := Vector2(-dir.y, dir.x)
+			var tip := edge + dir * 8.0
+			var b1 := edge - dir * 6.0 + perp * 7.0
+			var b2 := edge - dir * 6.0 - perp * 7.0
+			draw_colored_polygon(PackedVector2Array([tip, b1, b2]), Color(0.06, 0.05, 0.09, 0.9))
+			draw_colored_polygon(PackedVector2Array([edge + dir * 6.0, edge - dir * 5.0 + perp * 5.0, edge - dir * 5.0 - perp * 5.0]), col)
+			if font != null:
+				var lbl: String = item["label"]
+				var lpos := edge - dir * 18.0 - Vector2(24.0, -4.0)
+				draw_string_outline(font, lpos, lbl, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 11, 3, Color(0.06, 0.05, 0.09, 0.95))
+				draw_string(font, lpos, lbl, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 11, col)
 
 
 func _ready() -> void:
@@ -126,6 +160,11 @@ func _ready() -> void:
 	add_child(_toast_root)
 	_toast_label = _toast_root.get_meta("label")
 
+	_indicators = IndicatorOverlay.new()
+	_indicators.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_indicators.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_indicators)
+
 	G.xp_changed.connect(_on_xp_changed)
 	G.gold_changed.connect(_on_gold_changed)
 	G.kills_changed.connect(_on_kills_changed)
@@ -155,12 +194,37 @@ func _make_note(font_size: int) -> Control:
 
 func _process(delta: float) -> void:
 	_timer_label.text = DB.format_time(G.run_time)
+	_update_indicators()
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		if _toast_t <= 0.35:
 			_toast_root.modulate.a = maxf(0.0, _toast_t / 0.35)
 		elif _toast_root.modulate.a < 1.0:
 			_toast_root.modulate.a = minf(1.0, _toast_root.modulate.a + delta * 6.0)
+
+
+func _update_indicators() -> void:
+	if _indicators == null:
+		return
+	var had := not _indicators.targets.is_empty()
+	_indicators.targets.clear()
+	if main != null and main.camera != null and is_instance_valid(main.camera):
+		var cam_pos: Vector2 = main.camera.get_screen_center_position()
+		var cam_zoom: Vector2 = main.camera.zoom
+		var vp_size := get_viewport().get_visible_rect().size
+		var half := vp_size * 0.5
+		var bounds := Rect2(Vector2.ZERO, vp_size)
+		if main.active_boss != null and is_instance_valid(main.active_boss) and main.active_boss.alive:
+			var bsp: Vector2 = (main.active_boss.global_position - cam_pos) * cam_zoom + half
+			if not bounds.has_point(bsp):
+				_indicators.targets.append({"pos": bsp, "color": UiText.COL_RED, "label": L.t("hud.boss")})
+		for p in main.gems:
+			if p != null and is_instance_valid(p) and p is PickupEnt and p.visible and p.type == "chest":
+				var psp: Vector2 = (p.global_position - cam_pos) * cam_zoom + half
+				if not bounds.has_point(psp):
+					_indicators.targets.append({"pos": psp, "color": UiText.COL_GOLD, "label": L.t("hud.chest")})
+	if had or not _indicators.targets.is_empty():
+		_indicators.queue_redraw()
 
 
 func _on_xp_changed(xp: int, needed: int) -> void:

@@ -21,7 +21,7 @@ func open(win: bool) -> void:
 	add_child(center)
 	# Parchment for the victory scroll, dark ornate frame for defeat.
 	var panel := UiKit.panel("parchment_large" if win else "frame_large", 2.0, 10)
-	panel.custom_minimum_size = Vector2(480, 0)
+	panel.custom_minimum_size = Vector2(520, 0)
 	center.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
@@ -49,6 +49,30 @@ func open(win: bool) -> void:
 		var l := UiText.label(line, 18, col_dim, 0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		v.add_child(l)
+	if not G.weapons.is_empty():
+		v.add_child(UiKit.divider(0.0, "divider_b" if win else "divider_a"))
+		var hdr := UiText.label(L.t("end.dps_header"), 15, UiKit.COL_INK_GOLD if win else UiText.COL_GOLD, 0)
+		hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		v.add_child(hdr)
+		var w_ids: Array = G.weapons.keys()
+		w_ids.sort_custom(func(a: String, b: String) -> bool:
+			return float(G.weapon_damage.get(a, 0.0)) > float(G.weapon_damage.get(b, 0.0))
+		)
+		for id in w_ids:
+			var dmg := float(G.weapon_damage.get(id, 0.0))
+			var active_t := maxf(1.0, G.run_time - float(G.weapon_start_time.get(id, 0.0)))
+			var dps := dmg / active_t
+			var wname: String = str(DB.WEAPONS[id]["evo"]["name"]) + " ★" if G.evolved.has(id) else "%s Lv%d" % [DB.WEAPONS[id]["name"], int(G.weapons[id])]
+			var wrow := HBoxContainer.new()
+			var left_l := UiText.label(wname, 16, col_text, 0)
+			left_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			left_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			wrow.add_child(left_l)
+			var dmg_str := "%.1fk" % (dmg / 1000.0) if dmg >= 10000.0 else str(int(round(dmg)))
+			var right_l := UiText.label("%s  (%.1f/s)" % [dmg_str, dps], 16, col_dim, 0)
+			right_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			wrow.add_child(right_l)
+			v.add_child(wrow)
 	v.add_child(UiKit.divider(0.0, "divider_b" if win else "divider_a"))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

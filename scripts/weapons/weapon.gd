@@ -97,6 +97,7 @@ func _spawn_proj(sheet_key: String, pos: Vector2) -> Projectile:
 	var p: Projectile = main.acquire_proj()
 	main.projectiles.add_child(p)
 	p.setup_proj(main, sheet_key, pos)
+	p.weapon_id = id
 	return p
 
 
@@ -205,7 +206,7 @@ func _fire_whip() -> void:
 		main.grid.query_rect(rect, found)
 		for e in found:
 			if e != null and is_instance_valid(e) and e.alive:
-				var dealt := Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]))
+				var dealt := Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]), 2.0, id)
 				# Life Leech (Lv6): heal a share of the damage actually dealt.
 				# The share is the flag value (8% at Lv6), so the healing scales
 				# with the weapon's damage instead of being a flat 2 HP.
@@ -355,7 +356,7 @@ func _orbit_tick(delta: float) -> void:
 			if _orb_rehit.has(eid) and float(_orb_rehit[eid]) > now:
 				continue
 			_orb_rehit[eid] = now + float(stats["interval"])
-			Combat.hit(main, e, float(stats["damage"]), pos, float(stats["knockback"]))
+			Combat.hit(main, e, float(stats["damage"]), pos, float(stats["knockback"]), 2.0, id)
 			Sfx.play("hit", -16.0, 0.2)
 
 
@@ -378,7 +379,7 @@ func _orb_nova_burst() -> void:
 			if _orb_rehit.has(eid) and float(_orb_rehit[eid]) > now:
 				continue
 			_orb_rehit[eid] = now + 0.25
-			Combat.hit(main, e, float(stats["damage"]) * 0.6, pos, float(stats["knockback"]))
+			Combat.hit(main, e, float(stats["damage"]) * 0.6, pos, float(stats["knockback"]), 2.0, id)
 	Sfx.play("hit", -14.0, 0.25)
 
 
@@ -426,7 +427,7 @@ func _aura_tick(delta: float) -> void:
 	for e in found:
 		if e == null or not is_instance_valid(e) or not e.alive:
 			continue
-		Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]))
+		Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]), 2.0, id)
 		if stats.has("slow") and e.has_method("apply_slow"):
 			# Holy Ground (Lv5): foes inside the field trudge along.
 			e.apply_slow(float(stats["slow"]), 0.7)

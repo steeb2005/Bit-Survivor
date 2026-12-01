@@ -19,6 +19,7 @@ var ricochet := false    # bounce off the arena edges instead of expiring
 var lob_return := false  # lobbed weapon arcs back to the player after the apex
 var trail := false       # leaves burning ground behind as it travels
 var weapon: Node = null  # owning weapon (for lifesteal flags etc.)
+var weapon_id := ""      # owning weapon id for damage tracking
 var main: Node = null
 var sprite: AnimatedSprite2D
 
@@ -65,6 +66,7 @@ func setup_proj(p_main: Node, sheet_key: String, pos: Vector2) -> void:
 	lob_return = false
 	trail = false
 	weapon = null
+	weapon_id = ""
 	if sprite == null:
 		sprite = AnimatedSprite2D.new()
 		add_child(sprite)
@@ -198,7 +200,7 @@ func _check_hits() -> void:
 		if _hits.has(eid) and float(_hits[eid]) > now:
 			continue
 		_hits[eid] = now + rehit if rehit >= 0.0 else 1e9
-		Combat.hit(main, e, damage, global_position, knockback)
+		Combat.hit(main, e, damage, global_position, knockback, 2.0, weapon_id)
 		Sfx.play("hit", -14.0, 0.15)
 		if behavior == "homing" and weapon != null and is_instance_valid(weapon) \
 				and int(weapon.stats.get("split", 0)) > 0:
@@ -234,6 +236,7 @@ func _split_shards(from_pos: Vector2) -> void:
 		s.scale = Vector2.ONE * 0.7
 		# Shards do not split again.
 		s.weapon = null
+		s.weapon_id = weapon_id
 
 
 ## Burning Trail (Fireball Lv4): short-lived fire patches along the flight
@@ -244,6 +247,7 @@ func _drop_trail() -> void:
 	var st: Dictionary = weapon.stats
 	var pool := GroundPool.new()
 	main.world.add_child(pool)
+	pool.weapon_id = weapon_id
 	pool.setup(main, global_position, 18.0, float(st["damage"]) * 0.35, 0.25,
 			0.45, 0.0, 0.0)
 
@@ -259,7 +263,7 @@ func _explode() -> void:
 	main.grid.query_circle(global_position, explode_radius, _boom_buf)
 	for e in _boom_buf:
 		if e != null and is_instance_valid(e) and e.alive:
-			Combat.hit(main, e, damage, global_position, knockback)
+			Combat.hit(main, e, damage, global_position, knockback, 2.0, weapon_id)
 	_release()
 
 
@@ -276,7 +280,7 @@ func _land_flask() -> void:
 		main.grid.query_circle(global_position, r, found)
 		for e in found:
 			if e != null and is_instance_valid(e) and e.alive:
-				Combat.hit(main, e, float(weapon.stats["damage"]) * 0.8, global_position, 40.0)
+				Combat.hit(main, e, float(weapon.stats["damage"]) * 0.8, global_position, 40.0, 2.0, weapon_id)
 	if main != null and weapon != null:
 		main.spawn_pool(global_position, weapon.id, weapon.stats, weapon.lvl, weapon.is_evolved)
 	Fx.poof(main.fx_layer if main != null else null, global_position, 0.8)

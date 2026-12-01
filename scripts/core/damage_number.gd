@@ -32,6 +32,8 @@ static func _settings(size: int, col: Color) -> LabelSettings:
 
 
 static func spawn(parent: Node, pos: Vector2, text: String, col := COLOR_NORMAL, size := 9) -> void:
+	if not G.damage_numbers:
+		return
 	if parent == null or not is_instance_valid(parent):
 		return
 	if parent.get_child_count() >= MAX_ON_SCREEN:

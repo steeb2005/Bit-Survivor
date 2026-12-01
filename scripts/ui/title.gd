@@ -8,6 +8,7 @@ const HERO_ORDER := ["Knight", "Wizard", "Ranger", "Cleric"]
 ## Explicit preload instead of a global class_name: the tooltip has to work on
 ## a fresh checkout, where Godot's global class cache has not been rebuilt yet.
 const UiTooltipScript = preload("res://scripts/ui/ui_tooltip.gd")
+const SettingsScreenScript = preload("res://scripts/ui/settings_menu.gd")
 
 var _selected := 0
 var _hero_cards: Dictionary = {}
@@ -16,6 +17,7 @@ var _best_label: Label
 var _preview: AnimatedSprite2D
 var _preview_wrap: Control
 var _shop: ShopScreen
+var _settings: Control
 var _tooltip: Control
 
 
@@ -64,6 +66,10 @@ func _ready() -> void:
 	shop_btn.custom_minimum_size = Vector2(170, 0)
 	shop_btn.pressed.connect(_open_shop)
 	row.add_child(shop_btn)
+	var settings_btn := UiKit.button(L.t("settings.button"), 17, "dark")
+	settings_btn.custom_minimum_size = Vector2(130, 0)
+	settings_btn.pressed.connect(func() -> void: _settings.open())
+	row.add_child(settings_btn)
 	var quit := UiKit.button(L.t("title.quit"), 17, "dark")
 	quit.custom_minimum_size = Vector2(120, 0)
 	quit.pressed.connect(func() -> void: get_tree().quit())
@@ -75,6 +81,8 @@ func _ready() -> void:
 	# Meta-progression shop overlay (hidden until opened).
 	_shop = ShopScreen.new()
 	add_child(_shop)
+	_settings = SettingsScreenScript.new()
+	add_child(_settings)
 	# Hover tooltip for the starter-weapon icons on the hero cards.
 	_tooltip = UiTooltipScript.new()
 	add_child(_tooltip)
