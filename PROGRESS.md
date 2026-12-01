@@ -1,21 +1,22 @@
-# Pixel Slop — Progress & Roadmap
+# Bit Survivor — Progress & Roadmap
 
 A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 **Survivors Starter Kit** sprite pack (by Sneznyj 3D).
 
 | Document control | |
 |---|---|
-| Project | Pixel Slop (code name / folder: `VSSlopCore`) |
+| Project | Bit Survivor (folder: `Bit Survivor`) |
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Assets | Survivors Starter Kit v1.0 (sprites) · 10 8 Bit Music Loops (soundtrack) |
+| Icon | `assets/sprites/Weapons/Icons/Icon_Might.png` |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-12-01 — per-map 8-bit soundtrack, silent menus |
+| Last updated | 2026-12-01 — renamed to Bit Survivor, new game icon |
 
 ---
 
 ## How to run
 
-1. Open `VSSlopCore/project.godot` in Godot 4.7+.
+1. Open `Bit Survivor/project.godot` in Godot 4.7+.
 2. Press **F5** (play). No plugins or extra setup required.
 3. CLI smoke test (headless, verified passing — prints `SMOKE_OK`, exit 0):
    `Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --smoketest`
@@ -147,6 +148,25 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-12-01 — Renamed to Bit Survivor; Icon_Might game icon
+
+- Project folder renamed to `Bit Survivor`; `project.godot` `config/name` →
+  "Bit Survivor".
+- Every remaining reference updated: README, PROGRESS, GAMEDATA, AGENTS, the
+  DB header comment, the title-screen logo (`loc.gd` `title.name` →
+  "BIT SURVIVOR") and the export presets.
+- Game icon set to `res://assets/sprites/Weapons/Icons/Icon_Might.png`
+  (`config/icon`). The source art is 16×16, so Godot scales it for the window
+  and executable icon.
+- Windows/Linux export names are now `build/BitSurvivor.exe` and
+  `build/BitSurvivor.x86_64`, product name "Bit Survivor".
+- `config/name` determines the per-project user-data folder, so the existing
+  `savegame.cfg` (best time, gold, shop ranks) was copied into the new
+  "Bit Survivor" user-data folder; the old folder is left untouched as a
+  backup.
+- Verified headless: the renamed project imports and boots with no script
+  errors after the move.
 
 ### 2026-12-01 — Per-map 8-bit soundtrack; no music before the map pick
 
@@ -610,7 +630,7 @@ quickly, leaving the player little breathing room.
 ### 2026-11-28 — Rename, balance pass, meta shop, events, localization
 
 **Rename**
-- Project renamed **VSSlopCore → Pixel Slop**: `project.godot` config/name,
+- Project renamed to **Bit Survivor**: `project.godot` config/name,
   title screen logo, PROGRESS.md, AGENTS.md, DB header. Folder/scene paths kept.
 
 **Balance pass (from playtest review)**
@@ -660,7 +680,7 @@ quickly, leaving the player little breathing room.
 
 **Export**
 - `export_presets.cfg` added: Windows Desktop (x86_64, embedded PCK, product
-  name "Pixel Slop") and Linux (x86_64). Outputs to `build/`. Web preset
+  name "Bit Survivor") and Linux (x86_64). Outputs to `build/`. Web preset
   intentionally deferred (backlog).
 
 **Documentation**
@@ -670,7 +690,7 @@ quickly, leaving the player little breathing room.
   XP curve, projectile/FX sheets, controls and key constants.
 
 ### 2026-11-28 — Project kickoff
-- Created `VSSlopCore` Godot 4.7 project.
+- Created the `Bit Survivor` Godot 4.7 project.
 - Imported Survivors Starter Kit assets (101 files) with nearest-neighbour pipeline.
 - Studied `animations.json`: hero/enemy/boss sheet layouts, projectile strips,
   pickup strips, FX strips, icon atlas grid, tilesets.

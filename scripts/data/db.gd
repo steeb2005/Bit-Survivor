@@ -1,5 +1,5 @@
 class_name DB
-## Static database for Pixel Slop.
+## Static database for Bit Survivor.
 ## Every balance number, sprite-sheet layout, spawn timeline and upgrade lives here,
 ## so the rest of the code stays logic-only. Derived from the Survivors Starter Kit
 ## `animations.json` (cell sizes, frame counts, suggested FPS).

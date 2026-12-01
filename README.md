@@ -1,22 +1,23 @@
-# Pixel Slop
+# Bit Survivor
 
 A Vampire Survivors–style "bullet heaven" built in **Godot 4.7.2 (GL Compatibility)** using the Survivors Starter Kit sprite pack (by Sneznyj 3D). Move, dodge, and let your weapons fire automatically — survive 15 minutes and kill the Vampire Lord to win.
 
 | Document control | |
 |---|---|
-| Game | Pixel Slop (folder: `VSSlopCore`) |
+| Game | Bit Survivor (folder: `Bit Survivor`) |
 | Engine | Godot 4.7.2 (GL Compatibility) |
+| Icon | `assets/sprites/Weapons/Icons/Icon_Might.png` |
 | Audio | Per-map OGG soundtrack (10 8 Bit Music Loops) + procedural SFX |
 | Status | Feature complete — polish & balance ongoing |
-| Last updated | 2026-12-01 — per-map 8-bit soundtrack, silent menus |
+| Last updated | 2026-12-01 — renamed to Bit Survivor, new game icon |
 
 ## What it is
 
-Pixel Slop is a survivors-like where you pick one of four heroes, choose a map, and fight waves of enemies that scale in difficulty as the run progresses. Weapons fire automatically; your job is movement, positioning, and picking upgrades when you level up. Gold earned during runs is banked permanently and spent on meta-progression in the title-screen shop.
+Bit Survivor is a survivors-like where you pick one of four heroes, choose a map, and fight waves of enemies that scale in difficulty as the run progresses. Weapons fire automatically; your job is movement, positioning, and picking upgrades when you level up. Gold earned during runs is banked permanently and spent on meta-progression in the title-screen shop.
 
 ## Quick start
 
-1. Open `VSSlopCore/project.godot` in **Godot 4.7+**.
+1. Open `Bit Survivor/project.godot` in **Godot 4.7+**.
 2. Press **F5** (Play). No plugins or extra setup required.
 3. Pick a hero on the title screen, then **START RUN**.
 4. Move with **WASD / arrows / left stick**. Weapons fire automatically.
@@ -43,7 +44,7 @@ Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --smoketest
 ## Project layout
 
 ```
-VSSlopCore/
+Bit Survivor/
 ├── project.godot          # Godot project config (1280×720, canvas stretch, GL Compat)
 ├── export_presets.cfg     # Windows Desktop + Linux export presets (outputs to build/)
 ├── README.md              # this file

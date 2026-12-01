@@ -1,4 +1,4 @@
-# Pixel Slop — Agent Instructions
+# Bit Survivor — Agent Instructions
 
 ## Git restrictions (mandatory)
 

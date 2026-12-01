@@ -12,7 +12,7 @@ class_name L
 
 const STRINGS := {
 	# --- Title screen ---
-	"title.name": "PIXEL SLOP",
+	"title.name": "BIT SURVIVOR",
 	"title.tagline": "— a survivors-like bullet heaven —",
 	"title.start": "START RUN",
 	"title.upgrades": "UPGRADES",

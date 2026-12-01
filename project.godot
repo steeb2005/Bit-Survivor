@@ -10,11 +10,11 @@ config_version=5
 
 [application]
 
-config/name="Pixel Slop"
+config/name="Bit Survivor"
 config/description="A Vampire Survivors-style bullet heaven built with the Survivors Starter Kit."
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/sprites/Heroes/Hero_Knight.png"
+config/icon="res://assets/sprites/Weapons/Icons/Icon_Might.png"
 
 [autoload]
 

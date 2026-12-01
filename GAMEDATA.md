@@ -1,11 +1,11 @@
-# Pixel Slop — Game Data Reference
+# Bit Survivor — Game Data Reference
 
 Complete data handbook: enemies, waves, bosses, weapons, projectiles, passives,
 upgrades, pickups, drops and all the numbers in between.
 
 | Document control | |
 |---|---|
-| Game | Pixel Slop (folder: `VSSlopCore`) |
+| Game | Bit Survivor (folder: `Bit Survivor`) |
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Source of truth | `scripts/data/db.gd` (this doc transcribes it 1:1) |
 | Last updated | 2026-11-29 — matches the sectioned spawn eras of 2026-11-29 |
