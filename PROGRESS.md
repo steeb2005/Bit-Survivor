@@ -10,7 +10,7 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 | Assets | Survivors Starter Kit v1.0 (sprites) · 10 8 Bit Music Loops (soundtrack) |
 | Icon | `assets/sprites/Weapons/Icons/Icon_Might.png` |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-12-01 — renamed to Bit Survivor, new game icon |
+| Last updated | 2026-12-01 — custom animated Bat spritesheet, 32×32 golden Aura, UI & VFX polish |
 
 ---
 
@@ -148,6 +148,30 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-12-01 — Custom animated Bat spritesheet, 32×32 golden Aura, VFX & UI polish
+
+- **Custom Bat spritesheet (`assets/sprites/Enemies/Enemy_Bat.png`)**: Built a
+  full 96×48 (`6×3` grid of `16×16` cells) animated spritesheet from `bat.png`
+  matching `DB.ENEMY_ANIMS` — 4-frame wing-flap `Move` cycle, 2-frame `Hit`
+  (white flash + hurt recoil), and 6-frame `Death` (shrinking flash into
+  purple/white poof burst).
+- **32×32 Golden Aura (`assets/sprites/Weapons/Projectiles/Proj_Aura.png`)**:
+  Replaced the old aura with a 4-frame `32×32` golden-amber radial sunburst
+  (rotating outer rays, two counter-rotating dotted inner rings, soft radial
+  center glow).
+- **Whip slash (`assets/sprites/Weapons/Projectiles/Proj_Whip.png`)**: Replaced
+  with an 8-frame `96×32` translucent white/silver hooked-crescent slash wave.
+- **Selective `pvfx_foundry` VFX**: Kept `time_stop` (Clock), `vacuum_pull`
+  (Magnet), `big_explosion` (Boss death), `fireball_flight`, and `magic_missile`
+  with multi-row grid support in `SpriteLib.strip_frames()`.
+- **Combat clarity & UI polish**: Added off-screen Boss/Chest edge arrows in
+  `hud.gd`, per-weapon damage & DPS breakdown on `end_screen.gd`, persistent
+  `SettingsScreen` (Music/SFX toggles & volume sliders, Screen Shake, Damage
+  Numbers) on Title & Pause, 16 px crisp font sizing across descriptions/HUD,
+  5-slice stretched blue button crest aligned with adjacent buttons, uniform
+  hero-card heights when selecting Ranger, and fixed infinite-ground chunk
+  streaming + culling in `ground.gd`.
 
 ### 2026-12-01 — Renamed to Bit Survivor; Icon_Might game icon
 

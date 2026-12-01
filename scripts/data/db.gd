@@ -44,7 +44,7 @@ const PROJ_SHEETS := {
 	"whip": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Whip.png", 96, 32, 8, 28.0],
 	"orbit": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Orbit_Orb.png", 16, 16, 4, 10],
 	"bolt": [SPRITES_DIR + "/Effects/pvfx/magic_missile.png", 156, 60, 28, 14.3],
-	"aura": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Aura.png", 32, 32, 4, 10],
+	"aura": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Aura.png", 32, 32, 4, 8],
 	"fireball": [SPRITES_DIR + "/Effects/pvfx/fireball_flight.png", 72, 32, 6, 14.3],
 }
 
