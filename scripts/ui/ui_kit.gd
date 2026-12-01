@@ -220,11 +220,12 @@ class PatchButton extends Button:
 			drop = press_drop
 		elif is_hovered() or has_focus():
 			tint = Color(1.18, 1.16, 1.06)
-		var r := Rect2(Vector2(0, drop), size)
+		var body_top := 3.0 * scl if (crest and crest_stretch) else 0.0
+		var r := Rect2(Vector2(0, drop + body_top), Vector2(size.x, size.y - body_top))
 		if crest:
 			# Crest stamp (rows 0..10, skipping row 11's horizontal divider),
 			# drawn BEHIND the patch so the ornament reads as part of the button.
-			var cy := drop + 2.0 - 11.0 * scl
+			var cy := drop + body_top + 2.0 - 11.0 * scl
 			var ch := 11.0 * scl
 			var w := floorf(size.x)
 			if crest_stretch and w > t.get_width() * scl:
@@ -251,7 +252,7 @@ class PatchButton extends Button:
 			UiKit.draw_patch(self, t, r, margins, scl, tint)
 		else:
 			UiKit.draw_patch(self, t, r, margins, scl, tint, region)
-		_draw_text(drop)
+		_draw_text(drop + body_top)
 
 	## The engine draws Button text before script _draw, so the patch covers
 	## it — draw the label ourselves, replicating the per-state font colors.
