@@ -169,10 +169,10 @@ func _make_hero_card(hero_id: String, index: int) -> PanelContainer:
 	w_row.add_child(w_icon)
 	w_row.add_child(UiText.label(str(DB.WEAPONS[w_id]["name"]), 16, UiText.COL_TEXT, 2))
 	var bonus := _hero_bonus_text(hero_id)
-	v.add_child(UiText.label(bonus, 15, UiText.COL_DIM, 0))
-	var desc := UiText.label(str(hero["desc"]), 14, UiText.COL_DIM, 0)
+	v.add_child(UiText.label(bonus, 16, UiText.COL_DIM, 2))
+	var desc := UiText.label(str(hero["desc"]), 16, UiText.COL_DIM, 2)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(150, 0)
+	desc.custom_minimum_size = Vector2(170, 0)
 	v.add_child(desc)
 	return panel
 

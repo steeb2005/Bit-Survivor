@@ -49,7 +49,7 @@ func _ready() -> void:
 		main.quit_to_title()
 	)
 	v.add_child(quit)
-	var hint := UiText.label(L.t("pause.hint"), 14, UiText.COL_DIM, 0)
+	var hint := UiText.label(L.t("pause.hint"), 16, UiText.COL_DIM, 2)
 	v.add_child(hint)
 	_settings = SettingsScreenScript.new()
 	add_child(_settings)

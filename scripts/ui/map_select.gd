@@ -21,7 +21,7 @@ var _hero_label: Label
 const CARD_SIZE := Vector2(238, 292)
 const DESC_WIDTH := 170.0
 const DESC_LINES := 3
-const DESC_LINE_HEIGHT := 15.0
+const DESC_LINE_HEIGHT := 18.0
 
 
 func _ready() -> void:
@@ -114,7 +114,7 @@ func _make_card(map_id: String, index: int) -> UiKit.PatchPanel:
 	var thumb := TextureRect.new()
 	thumb.texture = load(str(map["preview"]))
 	thumb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	thumb.custom_minimum_size = Vector2(128, 128)
+	thumb.custom_minimum_size = Vector2(118, 118)
 	thumb.stretch_mode = TextureRect.STRETCH_SCALE
 	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -125,7 +125,7 @@ func _make_card(map_id: String, index: int) -> UiKit.PatchPanel:
 	v.add_child(name_label)
 	# The description lives in a fixed-height, clipped box: the text wraps
 	# inside it, but it can never change the size of the card.
-	var desc := UiText.label(str(map["desc"]), 14, UiText.COL_DIM, 0)
+	var desc := UiText.label(str(map["desc"]), 16, UiText.COL_DIM, 2)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(DESC_WIDTH, DESC_LINE_HEIGHT * float(DESC_LINES))
 	desc.clip_text = true

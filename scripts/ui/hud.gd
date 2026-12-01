@@ -93,12 +93,12 @@ func _ready() -> void:
 	stats_box.offset_right = -10
 	stats_box.add_theme_constant_override("separation", 6)
 	add_child(stats_box)
-	var gold_chip := UiKit.chip("", 14, UiText.COL_GOLD)
+	var gold_chip := UiKit.chip("", 16, UiText.COL_GOLD)
 	gold_chip.size_flags_horizontal = Control.SIZE_SHRINK_END
 	gold_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_box.add_child(gold_chip)
 	_gold_label = gold_chip.get_node("Text") as Label
-	var kills_chip := UiKit.chip("", 14, UiText.COL_TEXT)
+	var kills_chip := UiKit.chip("", 16, UiText.COL_TEXT)
 	kills_chip.size_flags_horizontal = Control.SIZE_SHRINK_END
 	kills_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_box.add_child(kills_chip)

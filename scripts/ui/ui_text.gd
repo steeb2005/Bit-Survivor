@@ -2,7 +2,7 @@ class_name UiText
 ## Small helpers for a consistent dark pixel-ish UI built in code.
 
 const COL_TEXT := Color(0.92, 0.92, 0.95)
-const COL_DIM := Color(0.62, 0.62, 0.72)
+const COL_DIM := Color(0.76, 0.76, 0.84)
 const COL_GOLD := Color(1.0, 0.82, 0.3)
 const COL_XP := Color(0.45, 0.68, 1.0)
 const COL_RED := Color(1.0, 0.35, 0.35)

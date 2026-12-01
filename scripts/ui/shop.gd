@@ -83,8 +83,8 @@ func _make_row(id: String) -> PanelContainer:
 	name_row.add_theme_constant_override("separation", 10)
 	info.add_child(name_row)
 	name_row.add_child(UiText.label(str(u["name"]), 18, UiText.COL_TEXT, 2))
-	name_row.add_child(UiText.label(L.f("shop.rank_fmt", [rank, int(u["max"])]), 15, UiText.COL_GOLD, 0))
-	var desc := UiText.label(str(u["desc"]), 15, UiText.COL_DIM, 0)
+	name_row.add_child(UiText.label(L.f("shop.rank_fmt", [rank, int(u["max"])]), 16, UiText.COL_GOLD, 2))
+	var desc := UiText.label(str(u["desc"]), 16, UiText.COL_DIM, 2)
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info.add_child(desc)
 	var btn := UiKit.button(L.t("shop.maxed") if maxed else L.f("shop.buy_fmt", [cost]), 16, "dark")

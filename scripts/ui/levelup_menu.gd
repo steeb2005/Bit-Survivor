@@ -40,7 +40,7 @@ func _ready() -> void:
 	var skip_btn := UiKit.button(L.t("levelup.skip"), 17, "dark")
 	skip_btn.pressed.connect(_on_skip)
 	btn_row.add_child(skip_btn)
-	_rerolls_label = UiText.label("", 14, UiText.COL_DIM, 2)
+	_rerolls_label = UiText.label("", 16, UiText.COL_DIM, 2)
 	box.add_child(_rerolls_label)
 
 

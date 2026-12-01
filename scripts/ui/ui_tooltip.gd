@@ -10,7 +10,7 @@ extends Control
 ## The tooltip is purely decorative: every part of it ignores mouse events so
 ## it can never swallow the click that was meant for the icon underneath.
 
-const WIDTH := 280.0
+const WIDTH := 300.0
 const OFFSET := Vector2(20, 20)
 const MARGIN := 6.0
 
@@ -35,15 +35,15 @@ func _ready() -> void:
 	_panel.add_child(v)
 	_title = _make_label(20, UiText.COL_GOLD, 2)
 	v.add_child(_title)
-	_level = _make_label(15, UiText.COL_XP, 0)
+	_level = _make_label(16, UiText.COL_XP, 2)
 	v.add_child(_level)
-	_desc = _make_label(15, UiText.COL_DIM, 0)
+	_desc = _make_label(16, UiText.COL_DIM, 2)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc.custom_minimum_size = Vector2(WIDTH, 0)
 	v.add_child(_desc)
-	_stats = _make_label(15, UiText.COL_TEXT, 0)
+	_stats = _make_label(16, UiText.COL_TEXT, 2)
 	v.add_child(_stats)
-	_milestones = _make_label(13, UiText.COL_GREEN, 0)
+	_milestones = _make_label(16, UiText.COL_GREEN, 2)
 	_milestones.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_milestones.custom_minimum_size = Vector2(WIDTH, 0)
 	v.add_child(_milestones)
