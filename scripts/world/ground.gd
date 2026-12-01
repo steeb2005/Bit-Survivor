@@ -12,6 +12,7 @@ extends TileMapLayer
 
 const CHUNK := 24          # tiles per chunk side
 const FILL_RADIUS := 2     # chunks filled around the player's chunk
+const CULL_RADIUS := FILL_RADIUS + 1  # chunks beyond this distance are unloaded
 const DECOR_CHANCE := 0.055
 
 # --- Crystal Caves dressing -------------------------------------------------
@@ -67,6 +68,8 @@ var _biome := "Grass"
 var _cave := false
 var _filled: Dictionary = {}
 var _chunk_decor: Dictionary = {}   # Vector2i -> Array of decoration nodes
+var _last_chunk := Vector2i.ZERO
+var _has_last_chunk := false
 var _noise: FastNoiseLite
 var _ground_var_weights := [0.38, 0.30, 0.20, 0.12]
 var _player: Node2D = null
@@ -89,6 +92,7 @@ func setup(map_id: String, p_player: Node2D) -> void:
 	if p_player != null:
 		_decor_z = p_player.z_index
 	_filled.clear()
+	_has_last_chunk = false
 	_clear_all_decor()
 	_noise = FastNoiseLite.new()
 	_noise.seed = randi()
@@ -114,8 +118,10 @@ func _player_chunk() -> Vector2i:
 
 func _update_chunks(force: bool) -> void:
 	var pc := _player_chunk()
-	if not force and _filled.has(pc):
+	if not force and _has_last_chunk and pc == _last_chunk:
 		return
+	_last_chunk = pc
+	_has_last_chunk = true
 	for cy in range(pc.y - FILL_RADIUS, pc.y + FILL_RADIUS + 1):
 		for cx in range(pc.x - FILL_RADIUS, pc.x + FILL_RADIUS + 1):
 			var c := Vector2i(cx, cy)
@@ -123,7 +129,7 @@ func _update_chunks(force: bool) -> void:
 				_fill_chunk(c)
 	# Cull far chunks so roaming for a long time stays bounded.
 	for c in _filled.keys():
-		if absi(c.x - pc.x) > FILL_RADIUS + 3 or absi(c.y - pc.y) > FILL_RADIUS + 3:
+		if absi(c.x - pc.x) > CULL_RADIUS or absi(c.y - pc.y) > CULL_RADIUS:
 			_clear_chunk(c)
 
 
