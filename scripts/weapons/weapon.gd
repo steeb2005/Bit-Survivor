@@ -395,7 +395,7 @@ func _rebuild_aura() -> void:
 
 func _aura_tick(delta: float) -> void:
 	var r := float(stats["radius"]) * float(stats["area"]) * float(G.stats.get("area", 1.0))
-	_aura_sprite.scale = Vector2.ONE * (r * 2.0 / 32.0)
+	_aura_sprite.scale = Vector2.ONE * (r * 2.0 / float(DB.PROJ_SHEETS["aura"][1]))
 	_aura_t -= delta
 	# Holy Pulse (Lv3): a periodic shockwave that shoves everything back,
 	# buying the player breathing room without extra damage.

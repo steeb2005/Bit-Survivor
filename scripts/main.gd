@@ -4,7 +4,6 @@ extends Node2D
 ## routes level-ups/chests, handles win/lose flow and dev hotkeys.
 
 const VIEW_HALF := Vector2(320, 180)  # world-space half view at zoom 2, 1280x720 window
-const AmbientFxScript = preload("res://scripts/world/ambient_fx.gd")
 
 var world: Node2D
 var projectiles: Node2D
@@ -81,11 +80,6 @@ func _ready() -> void:
 	G.player = player
 
 	ground.setup(G.current_map_id(), player)
-
-	var ambient := AmbientFxScript.new()
-	ambient.name = "AmbientFx"
-	add_child(ambient)
-	ambient.setup(G.current_map_id(), player)
 
 	camera = PlayerCamera.new()
 	camera.name = "Camera"
@@ -643,9 +637,9 @@ func _on_choice_made() -> void:
 func _levelup_shockwave() -> void:
 	if player == null or not is_instance_valid(player) or not player.alive:
 		return
-	const WAVE_RADIUS := 140.0
+	const WAVE_RADIUS := 100.0
 	const WAVE_KB := 320.0
-	Fx.shockwave(fx_layer, player.global_position, WAVE_RADIUS, Color(1.0, 0.85, 0.3), 0.36)
+	Fx.shockwave(fx_layer, player.global_position, WAVE_RADIUS, Color(1.0, 1.0, 1.0), 0.36)
 	if camera != null:
 		camera.add_trauma(0.18)
 	_grid_buf.clear()

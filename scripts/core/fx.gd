@@ -55,16 +55,16 @@ static func sparkle(parent: Node, pos: Vector2, fx_scale := 1.0) -> void:
 	spawn(parent, pos, "sparkle", fx_scale)
 
 
-## Expanding aura-ring shockwave (reuses the golden pixel-art Aura spritesheet).
-static func shockwave(parent: Node, pos: Vector2, max_radius := 140.0, color := Color(1.0, 0.92, 0.55), duration := 0.38) -> void:
+## Expanding runic-circle shockwave for level-up knockback.
+static func shockwave(parent: Node, pos: Vector2, max_radius := 100.0, color := Color(1.0, 1.0, 1.0), duration := 0.36) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return
-	var meta: Array = DB.PROJ_SHEETS["aura"]
+	var meta: Array = DB.FX_SHEETS["level_up_wave"]
 	var s := AnimatedSprite2D.new()
-	s.sprite_frames = SpriteLib.strip_frames("aura", meta[0], meta[1], meta[2], meta[3], meta[4], true)
+	s.sprite_frames = SpriteLib.strip_frames("level_up_wave", meta[0], meta[1], meta[2], meta[3], meta[4], true)
 	s.position = pos
 	s.z_index = 7
-	s.scale = Vector2.ONE * 0.6
+	s.scale = Vector2.ONE * 0.35
 	s.modulate = Color(color.r, color.g, color.b, 0.95)
 	parent.add_child(s)
 	s.play("fx")

@@ -59,3 +59,7 @@ temp*/
 __pycache__/
 *.pyc
 tools/__pycache__/
+
+# Proposed
+
+proposed_enemies

@@ -151,8 +151,8 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ### 2026-12-01 — Custom animated Bat spritesheet, 32×32 golden Aura, VFX & UI polish
 
-- **Biome world details, breakables & ambient weather (`ground.gd`,
-  `breakable_prop.gd`, `ambient_fx.gd`, `assets/sprites/Props/`)**:
+- **Biome world details & breakables (`ground.gd`, `breakable_prop.gd`,
+  `assets/sprites/Props/`)**:
   - Added gently curving trails (`frequency = 0.0085`, `octaves = 1`) and
     subtle floor patches on a dedicated `_trail_layer` (`TileMapLayer`) using a
     16-tile rounded-edge autotile with alpha-feathered edges so paths blend
@@ -164,14 +164,21 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
   - Added sparse breakable props (0–1 per chunk: lantern posts, braziers, ice
     crystals, sand urns, crystal caches) that break on weapon hits to drop coins,
     heals, or rare pickups.
-  - Added `AmbientFx` (20 subtle per-biome motes/snowflakes/embers/spores)
-    drawn in a single pass around the player.
-- **Gold pixel-art Aura ring & matching level-up shockwave (`Proj_Aura.png`,
-  `scripts/core/fx.gd`, `scripts/main.gd`)**: Redrew `Proj_Aura.png` (`128×32`,
-  4 frames of `32×32`) as a crisp open-center golden magic ring with 8-point
-  sparkle stars and rim wisps; updated `Fx.shockwave()` on level-up to expand a
-  copy of the golden aura sprite out to `140 px` while pushing nearby enemies
-  back (`320` knockback).
+- **Orbit Orb sprite & icon (`Proj_Orbit_Orb.png`, `Icon_Orbit_Orb.png`,
+  `Icons_All_16px.png`)**: Replaced the `64×16` (4 frames of `16×16`) orbiting
+  orb spritesheet with a deeper-toned purple-violet runic orb design (dark
+  indigo-purple sphere, muted lavender rim, top-left specular highlight, and
+  shimmering white center rune), and updated `Icon_Orbit_Orb.png` plus the
+  matching `orbit` cell in `Icons_All_16px.png`.
+- **Gold runic Aura circle & level-up shockwave (`Proj_Aura.png`,
+  `FX_Level_Up_Wave.png`, `scripts/data/db.gd`, `scripts/weapons/weapon.gd`,
+  `scripts/core/fx.gd`, `scripts/main.gd`)**: Redrew `Proj_Aura.png` (`384×96`,
+  4 frames of `96×96`) as a crisp pixel-art 4-band concentric golden runic
+  magic circle with thinner rings (keeping the `#d4780e`–`#fffac3` gold
+  palette) scaled to `DB.PROJ_SHEETS["aura"][1]`; added a dedicated `FX_Level_Up_Wave.png` (`256×64`, 4 frames of
+  `64×64`) runic magic-circle spritesheet matching `FX_Level_Up.png`'s `#ffe25a`
+  / `#ffffff` palette, and updated `Fx.shockwave()` on level-up to expand it to
+  a tighter `100 px` radius while pushing nearby enemies back (`320` knockback).
 - **Player i-frames reduced (`scripts/entities/player.gd`)**: Lowered post-hit
   invulnerability from `0.45s` to `0.18s` (with a tighter `0.10s` flicker cycle)
   so enemy swarms and bosses punish contact more decisively.
@@ -444,22 +451,22 @@ lagged harder than the table shows.
    | **endgame** | 13+ | Crystal_Golem, Magma_Slime, Mummy, Mimic, Biter_Plant, Beetle | 0.75 s × 4 | 5.33/s | 1.50 | 1.25 | 1.05 | 4.0 | every 35 s, hp ×4 |
 
    - The **weakest ids phase out**: Bat/Rat stop at minute 3, Slime/Skull/Shroom
-     at minute 5, every weak id is gone by minute 8. The late game is only
-     tough enemies; the endgame only the strongest.
+	 at minute 5, every weak id is gone by minute 8. The late game is only
+	 tough enemies; the endgame only the strongest.
    - **Returning ids scale up**: the tier multipliers stack on the existing
-     global curve (`DB.difficulty()`), so a Mummy seen in `late_a` and again in
-     `endgame` comes back with more HP/damage/speed. Carry-over ids (the
+	 global curve (`DB.difficulty()`), so a Mummy seen in `late_a` and again in
+	 `endgame` comes back with more HP/damage/speed. Carry-over ids (the
 	 previous era's leftovers during the first 60 s of `mid_a`) are spawned
 	 with the **new** era's multipliers.
    - Spawn rate target: **1.33/s → 5.33/s** (the old stacked timeline reached
-     36/s). The interval also tightens by up to 15 % inside an era so the
-     pressure keeps rising. *(These rates were doubled again in the
-     "Spawn density rebalance" entry above — 1.33/s turned out to be too
-     thin.)*
+	 36/s). The interval also tightens by up to 15 % inside an era so the
+	 pressure keeps rising. *(These rates were doubled again in the
+	 "Spawn density rebalance" entry above — 1.33/s turned out to be too
+	 thin.)*
    - **XP per kill scales with the era** (×1 → ×4): with ~10× fewer enemies
-     the raw XP income would collapse and the level-up curve would stall, so
-     every later era pays out more per kill. *(Later lowered to ×2.5 once the
-     enemy count went back up.)*
+	 the raw XP income would collapse and the level-up curve would stall, so
+	 every later era pays out more per kill. *(Later lowered to ×2.5 once the
+	 enemy count went back up.)*
 
 2. **Vampire-Survivors-style waves** — one wave line per era (the 4-line
    stacking is gone); each wave enters from **one side of the screen**, spread
@@ -470,10 +477,10 @@ lagged harder than the table shows.
 3. **Lag budget**
    - `MAX_ENEMIES` 420 → **180**, `GEM_SOFT_CAP` 340 → **220**.
    - Separation steering is refreshed at ~8 Hz (staggered per enemy, 3 Hz for
-     enemies far off-screen) instead of every tick; the steering vector is
-     reused between refreshes, so the crowd still spreads out.
+	 enemies far off-screen) instead of every tick; the steering vector is
+	 reused between refreshes, so the crowd still spreads out.
    - Grid queries reuse buffers instead of allocating an `Array` per query
-     per frame (projectiles, weapons, lightning, bomb, nearest-target lookups).
+	 per frame (projectiles, weapons, lightning, bomb, nearest-target lookups).
 
 4. **Events re-tiered** so an event never introduces a mob from another era
    (ring/rush/swarm ids and counts follow the roster; elite waves use the

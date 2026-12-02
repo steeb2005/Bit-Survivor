@@ -44,7 +44,7 @@ const PROJ_SHEETS := {
 	"whip": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Whip.png", 96, 32, 8, 28.0],
 	"orbit": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Orbit_Orb.png", 16, 16, 4, 10],
 	"bolt": [SPRITES_DIR + "/Effects/pvfx/magic_missile.png", 156, 60, 28, 14.3],
-	"aura": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Aura.png", 32, 32, 4, 8],
+	"aura": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Aura.png", 96, 96, 4, 8],
 	"fireball": [SPRITES_DIR + "/Effects/pvfx/fireball_flight.png", 72, 32, 6, 14.3],
 }
 
@@ -53,6 +53,7 @@ const FX_SHEETS := {
 	"poof": [SPRITES_DIR + "/Effects/FX_Poof.png", 16, 16, 5, 12],
 	"explosion": [SPRITES_DIR + "/Effects/FX_Explosion.png", 32, 32, 6, 12],
 	"level_up": [SPRITES_DIR + "/Effects/FX_Level_Up.png", 32, 32, 6, 12],
+	"level_up_wave": [SPRITES_DIR + "/Effects/FX_Level_Up_Wave.png", 64, 64, 4, 10],
 	"heal": [SPRITES_DIR + "/Effects/FX_Heal.png", 16, 16, 4, 12],
 	"sparkle": [SPRITES_DIR + "/Effects/FX_Sparkle.png", 16, 16, 4, 12],
 	"big_explosion": [SPRITES_DIR + "/Effects/pvfx/big_explosion.png", 128, 128, 18, 14.3],
