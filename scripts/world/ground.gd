@@ -138,7 +138,8 @@ func setup(map_id: String, p_player: Node2D) -> void:
 	else:
 		_build_biome_tileset()
 	_build_trail_tileset()
-	z_index = 0
+	# z -2 sits below the Aura overlay (-1) and World entities (0+).
+	z_index = -2
 	_update_chunks(true)
 
 

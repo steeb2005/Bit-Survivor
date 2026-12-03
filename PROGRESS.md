@@ -10,7 +10,7 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 | Assets | Survivors Starter Kit v1.0 (sprites) · 10 8 Bit Music Loops (soundtrack) |
 | Icon | `assets/sprites/Weapons/Icons/Icon_Might.png` |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-12-01 — custom animated Bat spritesheet, 32×32 golden Aura, UI & VFX polish |
+| Last updated | 2026-12-03 — Javelin weapon added, Fireball milestone rebalance, Aura rework & rarer health drops |
 
 ---
 
@@ -116,7 +116,7 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 	  death path. **Verified: SMOKE_OK, exit 0.**
 - [x] Weapon-mechanic test (`-- --weapontest`): every weapon's level-specific
       mechanic is checked for stats, level-up card text and live gameplay.
-      **Verified: WEAPON_OK (118 checks).**
+      **Verified: WEAPON_OK (136 checks).**
 - [x] Enemy-spawn test (`-- --enemytest`): spawn-era rosters, weak-id phase-out,
       tier scaling of returning ids, spawn-rate targets, the enemy cap, the
       capacity curve and a frame-budget guard.
@@ -125,7 +125,7 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
       must not crash), map-card sizing (every card identical and stable when a
       map is selected) and the hover-tooltip content (level, description,
       live stats, unlocked milestones).
-      **Verified: UI_OK (46 checks).**
+      **Verified: UI_OK (50 checks).**
 - [x] Dev hotkeys (F1–F8) for testing: grant weapons, level up, spawn per-map boss (F3), nuke, bomb, +2:00 time skip (F6), god mode, gold.
 - [x] Export presets for **Windows** (x86_64, embedded PCK) and **Linux** (x86_64)
       in `export_presets.cfg`
@@ -148,6 +148,24 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-12-03 — Javelin weapon added & Fireball Lv4/Lv7 milestone swap
+
+- **Fireball milestone rebalance (`scripts/data/db.gd`)**: Swapped **Explosive Impact** (`aoe: 60`) from Lv 6 to **Lv 4**, shifted `area ×1.3` to **Lv 6**, and pushed **Burning Trail** (`trail`) back from Lv 4 to **Lv 7**.
+- **Javelin weapon ported from Survivors Clone (`scripts/data/db.gd`, `scripts/weapons/weapon.gd`, `assets/sprites/Weapons/`)**:
+  - Imported both 32×32 phase sprites (`Proj_Javelin.png` idle/follow and `Proj_Javelin_Attack.png` glowing cyan attack) and created a matching 16×16 pixel-art HUD/menu icon (`Icon_Javelin.png`).
+  - Implemented persistent two-phase hover-and-dash behavior (`behavior: "javelin"`): hovers around the player in idle phase, then switches to its glowing attack phase to dash in straight piercing lines through `paths` on-screen targets before returning.
+  - Balanced Lv 1–8 progression (`18 dmg`, `3.8s cd`, `260 speed`, `100 kb`; Lv2/Lv3/Lv7 `+1 dash`, Lv4 `speed ×1.2`, Lv5 `+1 javelin`, Lv6 `jav_burst` shockwave when changing targets, Lv8 `damage ×1.25`) + **Valkyrie Lance** evolution (Move Speed passive: `dmg ×1.4`, `+1 javelin`, `+2 dashes`, `speed ×1.25`).
+  - Wired into HUD top-left loadout icons, hover tooltips (`Javelins`, `Dashes`, `Speed`, `Knockback`), and level-up cards.
+- **Verification**: `--weapontest` → `WEAPON_OK (136 checks)`, `--uitest` → `UI_OK (50 checks)`, `--smoketest` → `SMOKE_OK`.
+
+### 2026-12-03 — Aura rework (Holy Burst, compact sizing, layering) & rarer health drops
+
+- **Aura Lv3 mechanic replaced (`scripts/data/db.gd`, `scripts/weapons/weapon.gd`)**: Removed the `pulse_kb` knockback shockwave and replaced it with **Holy Burst** (`holy_burst`: `"Unleashes periodic holy bursts"`), dealing `1.6×` Aura damage every `2.0s` to all foes (and breakables) inside the field with sparkle FX and holy chime SFX — no knockback, pairing cleanly with Lv5 slow and Sanctuary.
+- **Compact Aura & 3-step growth cap (`scripts/data/db.gd`)**: Reduced Aura base `radius` from `52` to `38`, disabled generic `+6%/lvl` automatic area scaling for Aura in `DB.weapon_stats()` (and updated `DB.weapon_upgrade_desc()` and `DB.weapon_stat_lines()` accordingly), tuned its 3 area milestones (Lv2/Lv4/Lv8) from `×1.2` to `×1.12` (max 3 size growths across Lv1–8: `38 → 42.6 → 47.7 → 53.4 px`), and reduced Sanctuary's area multiplier from `×1.6` to `×1.25` (`66.7 px`).
+- **Aura layering (`scripts/weapons/weapon.gd`, `scripts/world/ground.gd`)**: Set `Ground.z_index = -2` and `_aura_sprite.z_as_relative = false` with `_aura_sprite.z_index = -1`, ensuring the Aura renders strictly above ground/trail tiles and strictly beneath enemies (`z = 0`), pickups (`z = 1`), and the player/bosses/props (`z = 2`).
+- **Rarer health pickups (`scripts/main.gd`)**: Lowered enemy drop rates for `heart` (`1.2% + 0.4%/Luck` → `0.4% + 0.12%/Luck`) and `meat` (`0.8% + 0.2%/Luck` → `0.2% + 0.06%/Luck`), and cut breakable-prop healing drops from `15%` to `6%` (70% heart / 30% meat).
+- **Tests & docs (`scripts/tools/weapon_mechanic_test.gd`, `GAMEDATA.md`, `PROGRESS.md`)**: Updated `--weapontest` for `holy_burst`, the 3-step Aura growth cap, and z-layering; verified `--weapontest` (`WEAPON_OK`, 124 checks), `--uitest` (`UI_OK`, 46 checks), and `--smoketest` (`SMOKE_OK`).
 
 ### 2026-12-03 — Per-map F3 boss summon & repeatable F6 +2:00 time skip
 

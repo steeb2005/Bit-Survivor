@@ -8,7 +8,7 @@ upgrades, pickups, drops and all the numbers in between.
 | Game | Bit Survivor (folder: `Bit Survivor`) |
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Source of truth | `scripts/data/db.gd` (this doc transcribes it 1:1) |
-| Last updated | 2026-11-29 — matches the sectioned spawn eras of 2026-11-29 |
+| Last updated | 2026-12-03 — Javelin weapon added, Fireball Lv4/Lv7 swap, Aura rework & rarer health drops |
 
 > Every value below is read straight from `scripts/data/db.gd` and the systems
 > that consume it (`enemy_spawner.gd`, `main.gd`, `game.gd`, `boss.gd`,
@@ -242,10 +242,12 @@ boss music crossfade.
 
 ## 8. Weapons & evolutions
 
-10 weapons, max **level 8**, max **6 slots**. All fire automatically.
+11 weapons, max **level 8**, max **6 slots**. All fire automatically.
 
 **Per-level scaling (every weapon):** damage **+18%/lvl**, cooldown **−5%/lvl**,
-area **+6%/lvl**. At level 8: ×2.26 damage, ×0.65 cooldown, ×1.42 area.
+area **+6%/lvl** (except **Aura**, which skips automatic per-level area scaling
+and only grows on its 3 explicit area milestones). At level 8: ×2.26 damage,
+×0.65 cooldown, ×1.42 area (Aura: ×1.405 area).
 On top of that, each weapon has fixed level milestones (count/pierce are
 **added**, duration **added**, everything else **multiplies**). A milestone can
 also unlock a **behaviour flag** (a new mechanic rather than a number) — those
@@ -265,8 +267,9 @@ the next level-up can offer the evolution (high weight). Evolving applies the
 | 6 | **Boomerang** | Out and back, re-hits | 13 | 1.50 | speed 460, pierce 99, life 3.0s, re-hit 0.45s | L3 +1 count · L5 +1 count · L6 **area ×1.3 + re-hit interval ×0.75** · L8 +1 count |
 | 7 | **Sacred Orb** | Permanent orbiting orbs | 11 / contact | — | 2 orbs, orbit r 56, spin 2.4, re-hit 0.55s | L2/L4/L6/L8 each +1 orb (→ 6 total) · L5 radius ×1.2 · L7 **orbs emit periodic nova pulses** |
 | 8 | **Magic Bolt** | Homing bolts | 12 | 1.10 | 2 bolts, speed 330, pierce 1, life 2.2s | L2 +1 count · L4 +1 count · L5 **splits into shards on the first hit** · L6 +1 pierce · L8 +1 count |
-| 9 | **Aura** | Damaging field around you | 6.5 / tick | — | radius 52, tick 0.55s | L2/L4/L8 area ×1.2 · L3 **pulses knock foes back** · L5 **slows foes inside to 70%** · L6 tick ×0.85 |
-| 10 | **Fireball** | Piercing flame bolt | 32 | 2.00 | speed 380, pierce 2, life 1.6s, kb 110 | L3 +1 count · L4 **leaves a burning trail behind it** · L5 +1 pierce · L6 **explodes on impact (60px)** · L7 area ×1.3 |
+| 9 | **Aura** | Damaging field around you | 6.5 / tick | — | radius 38, tick 0.55s (no auto +6%/lvl area) | L2/L4/L8 area ×1.12 (max 3 size steps) · L3 **unleashes periodic holy bursts** (1.6× dmg every 2s) · L5 **slows foes inside to 70%** · L6 tick ×0.85 |
+| 10 | **Fireball** | Piercing flame bolt | 32 | 2.00 | speed 380, pierce 2, life 1.6s, kb 110 | L3 +1 count · L4 **explodes on impact (60px)** · L5 +1 pierce · L6 area ×1.3 · L7 **leaves a burning trail behind it** |
+| 11 | **Javelin** | Hovers nearby, then dashes through foes | 18 | 3.80 | 1 dash, speed 260, kb 100 | L2 +1 dash · L3 +1 dash · L4 speed ×1.2 · L5 +1 javelin · L6 **emits a shockwave when changing targets** · L7 +1 dash · L8 dmg ×1.25 |
 
 ### Evolutions (level 8 + linked passive)
 
@@ -280,8 +283,9 @@ the next level-up can offer the evolution (high weight). Evolving applies the
 | Boomerang → **Twin Fangs** | Move Speed | dmg ×1.4, +3 count | — |
 | Sacred Orb → **Guardian Angels** | Magnet | +2 orbs, area ×1.4, spin ×1.4 | — |
 | Magic Bolt → **Arcane Torrent** | Growth | dmg ×1.4, +2 count, +2 pierce | — |
-| Aura → **Sanctuary** | Regen | area ×1.6, dmg ×1.4 | **slows enemies to 45%** |
+| Aura → **Sanctuary** | Regen | area ×1.25, dmg ×1.4 | **slows enemies to 45%** |
 | Fireball → **Inferno** | Area | dmg ×1.3, area ×1.3, +2 pierce | **70 px explosion AoE** |
+| Javelin → **Valkyrie Lance** | Move Speed | dmg ×1.4, +1 javelin, +2 dashes, speed ×1.25 | — |
 
 ---
 
@@ -372,15 +376,16 @@ yanks every gem on the field.
 |---|---|---|
 | Coin | +1–3 gold | 8% + 2% per Luck rank |
 | Coin Bag | +25 gold | from bosses/goblin |
-| Heart | +30 HP | 1.2% + 0.4% per Luck rank |
-| Meat | +60 HP | 0.8% + 0.2% per Luck rank |
+| Heart | +30 HP | 0.4% + 0.12% per Luck rank |
+| Meat | +60 HP | 0.2% + 0.06% per Luck rank |
 | Magnet | Pull all gems | 0.1% each (shared pool, see below) |
 | Bomb | 250 damage in 420 px + knockback | ″ |
 | Clock | Freeze all enemies 5s | ″ |
 
 The three specials share one 0.3% roll (`magnet` / `bomb` / `clock` chosen
-evenly). **Elites** always drop a **Chest** (instant upgrade). **Bosses** drop
-gems + chest + coin bag.
+evenly). **Breakable props** drop 5% (+1%/Luck) special, 6% heal (70% Heart /
+30% Meat), 15% Coin Bag, or a Coin otherwise. **Elites** always drop a **Chest**
+(instant upgrade). **Bosses** drop gems + chest + coin bag.
 
 ### Secret pickups (rare, Luck-boosted)
 | Pickup | Effect | Drop chance |
@@ -431,6 +436,7 @@ All horizontal strips, 4 frames @ 10 fps (FX @ 12 fps), from
 | bolt | `Proj_Magic_Bolt.png` | 16×16 | Magic Bolt |
 | aura | `Proj_Aura.png` | 32×32 | Aura field |
 | fireball | `Proj_Fireball.png` | 14×12 | Fireball |
+| javelin / javelin_attack | `Proj_Javelin.png` / `Proj_Javelin_Attack.png` | 32×32 | Javelin (idle / attack phases) |
 
 FX: `hit_spark` (16²), `poof` (16²), `explosion` (32²), `level_up` (32²),
 `heal` (16²), `sparkle` (16²). Character sheets are 16×16 cells for

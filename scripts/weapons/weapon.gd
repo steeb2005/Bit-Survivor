@@ -21,6 +21,9 @@ var _orb_nova_t := 2.5
 var _aura_sprite: AnimatedSprite2D = null
 var _aura_t := 0.0
 var _aura_pulse_t := 2.0
+var _javelins: Array = []
+var _jav_tex_idle: Texture2D = null
+var _jav_tex_atk: Texture2D = null
 # Reusable grid-query buffers (the weapon used to allocate a fresh Array
 # for every query, several times per frame).
 var _buf: Array = []
@@ -51,6 +54,8 @@ func refresh() -> void:
 			_rebuild_orbs()
 		"aura":
 			_rebuild_aura()
+		"javelin":
+			_rebuild_javelins()
 
 
 func _physics_process(delta: float) -> void:
@@ -63,6 +68,8 @@ func _physics_process(delta: float) -> void:
 			_orbit_tick(delta)
 		"aura":
 			_aura_tick(delta)
+		"javelin":
+			_javelin_tick(delta)
 		_:
 			_t -= delta
 			if _t <= 0.0:
@@ -389,6 +396,9 @@ func _rebuild_aura() -> void:
 		_aura_sprite.sprite_frames = SpriteLib.strip_frames("aura", meta[0], meta[1], meta[2], meta[3], meta[4], true)
 		_aura_sprite.play("fx")
 		_aura_sprite.modulate = Color(1, 1, 1, 0.55)
+		# Absolute z -1 sits strictly above Ground (-2) and below World entities
+		# (enemies at 0, pickups at 1, player/boss/props at 2).
+		_aura_sprite.z_as_relative = false
 		_aura_sprite.z_index = -1
 		add_child(_aura_sprite)
 
@@ -397,26 +407,23 @@ func _aura_tick(delta: float) -> void:
 	var r := float(stats["radius"]) * float(stats["area"]) * float(G.stats.get("area", 1.0))
 	_aura_sprite.scale = Vector2.ONE * (r * 2.0 / float(DB.PROJ_SHEETS["aura"][1]))
 	_aura_t -= delta
-	# Holy Pulse (Lv3): a periodic shockwave that shoves everything back,
-	# buying the player breathing room without extra damage.
-	if stats.has("pulse_kb"):
+	# Holy Burst (Lv3): periodic radiant burst dealing bonus holy damage to
+	# every foe inside the field (no knockback).
+	if stats.has("holy_burst"):
 		_aura_pulse_t -= delta
 		if _aura_pulse_t <= 0.0:
 			_aura_pulse_t = 2.0
-			# The aura deals no knockback of its own (its `knockback` stat is
-			# 0), so the pulse needs its own shove value -- reusing the damage
-			# stat made Holy Pulse push nothing at all.
-			var pulse_kb := 220.0 * float(stats["area"]) * float(G.stats.get("area", 1.0))
-			var push: Array = _buf
-			push.clear()
-			main.grid.query_circle(player.global_position, r, push)
-			for e in push:
+			var burst_dmg := float(stats["damage"]) * 1.6
+			var burst: Array = _buf
+			burst.clear()
+			main.grid.query_circle(player.global_position, r, burst)
+			main.hit_breakables_circle(player.global_position, r, burst_dmg)
+			for e in burst:
 				if e == null or not is_instance_valid(e) or not e.alive:
 					continue
-				if e.has_method("apply_knockback"):
-					e.apply_knockback(player.global_position, pulse_kb)
-			Fx.sparkle(main.fx_layer, player.global_position, r / 30.0)
-			Sfx.play("hit", -18.0, 0.3)
+				Combat.hit(main, e, burst_dmg, player.global_position, 0.0, 2.0, id)
+			Fx.sparkle(main.fx_layer, player.global_position, clampf(r / 30.0, 0.8, 2.0))
+			Sfx.play("holy", -14.0, 0.25)
 	if _aura_t > 0.0:
 		return
 	_aura_t = float(stats["interval"])
@@ -434,3 +441,180 @@ func _aura_tick(delta: float) -> void:
 	# Gentle pulse so the field reads as active.
 	var pulse := 0.45 + 0.15 * absf(sin(G.run_time * 3.0))
 	_aura_sprite.modulate = Color(1, 1, 1, pulse)
+
+
+# ---------------------------------------------------------------------------
+# Javelin (persistent two-phase hover + straight-line dash attacker)
+# ---------------------------------------------------------------------------
+func _rebuild_javelins() -> void:
+	if _jav_tex_idle == null:
+		_jav_tex_idle = load(str(DB.PROJ_SHEETS["javelin"][0]))
+	if _jav_tex_atk == null:
+		_jav_tex_atk = load(str(DB.PROJ_SHEETS["javelin_attack"][0]))
+	var target_n := int(stats["count"])
+	var sc := float(stats["area"]) * float(G.stats.get("area", 1.0))
+	# Trim excess javelins if level was lowered (e.g. during tests).
+	while _javelins.size() > target_n:
+		var old: Dictionary = _javelins.pop_back()
+		var sp: Sprite2D = old.get("sprite")
+		if sp != null and is_instance_valid(sp):
+			sp.queue_free()
+	# Add new javelins until we reach count.
+	var base_pos := player.global_position if player != null else global_position
+	while _javelins.size() < target_n:
+		var idx := _javelins.size()
+		var sp := Sprite2D.new()
+		sp.texture = _jav_tex_idle
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp.top_level = true
+		sp.z_as_relative = false
+		sp.z_index = 5
+		var off := _javelin_reset_offset(idx)
+		sp.global_position = base_pos + off
+		sp.scale = Vector2.ONE * sc
+		add_child(sp)
+		_javelins.append({
+			"sprite": sp,
+			"attacking": false,
+			"targets": [],
+			"angle": Vector2.RIGHT,
+			"reset_pos": base_pos + off,
+			"attack_t": 0.45 + float(idx) * 0.55,
+			"dash_t": 0.0,
+			"reset_t": 3.0,
+			"hit_ids": {},
+			"tween": null,
+		})
+	# Keep scale in sync for existing javelins.
+	for j in _javelins:
+		var sp: Sprite2D = j["sprite"]
+		if sp != null and is_instance_valid(sp):
+			sp.scale = Vector2.ONE * sc
+
+
+func _javelin_reset_offset(idx: int) -> Vector2:
+	var dirs := [Vector2(50.0, 0.0), Vector2(-50.0, 0.0), Vector2(0.0, 50.0), Vector2(0.0, -50.0)]
+	return dirs[(randi() + idx) % 4]
+
+
+func _javelin_tick(delta: float) -> void:
+	if _javelins.is_empty():
+		return
+	var area := float(stats["area"]) * float(G.stats.get("area", 1.0))
+	var spd := float(stats["speed"])
+	var hit_r := 12.0 * area
+	for i in _javelins.size():
+		var j: Dictionary = _javelins[i]
+		var sp: Sprite2D = j["sprite"]
+		if sp == null or not is_instance_valid(sp):
+			continue
+		sp.scale = Vector2.ONE * area
+		if bool(j["attacking"]):
+			# Attack phase: dash in a straight line piercing every enemy hit.
+			var ang: Vector2 = j["angle"]
+			sp.global_position += ang * spd * delta
+			var found: Array = _buf
+			found.clear()
+			main.grid.query_circle(sp.global_position, hit_r, found)
+			main.hit_breakables_circle(sp.global_position, hit_r, float(stats["damage"]))
+			var hit_ids: Dictionary = j["hit_ids"]
+			for e in found:
+				if e == null or not is_instance_valid(e) or not e.alive:
+					continue
+				var eid: int = e.get_instance_id()
+				if hit_ids.has(eid):
+					continue
+				hit_ids[eid] = true
+				Combat.hit(main, e, float(stats["damage"]), sp.global_position, float(stats["knockback"]), 2.0, id)
+			j["dash_t"] = float(j["dash_t"]) - delta
+			if float(j["dash_t"]) <= 0.0:
+				var targets: Array = j["targets"]
+				if not targets.is_empty():
+					targets.remove_at(0)
+				if not targets.is_empty():
+					if stats.has("jav_burst"):
+						_javelin_turn_burst(sp.global_position, area)
+					_javelin_begin_dash(j)
+				else:
+					_javelin_end_attack(j)
+		else:
+			# Idle / follow phase: hover around the player and wait for cooldown.
+			j["reset_t"] = float(j["reset_t"]) - delta
+			if float(j["reset_t"]) <= 0.0:
+				j["reset_t"] = 3.0
+				j["reset_pos"] = player.global_position + _javelin_reset_offset(i)
+			var reset_pos: Vector2 = j["reset_pos"]
+			var dist_from_player := sp.global_position.distance_to(player.global_position)
+			var ret_spd := spd if dist_from_player > 260.0 else 35.0
+			if sp.global_position.distance_to(reset_pos) > 2.0:
+				sp.global_position += sp.global_position.direction_to(reset_pos) * ret_spd * delta
+			if dist_from_player > 1.0:
+				sp.rotation = sp.global_position.direction_to(player.global_position).angle() + deg_to_rad(135.0)
+			j["attack_t"] = float(j["attack_t"]) - delta
+			if float(j["attack_t"]) <= 0.0:
+				_javelin_start_attack(j)
+
+
+func _javelin_start_attack(j: Dictionary) -> void:
+	var on_screen: Array = main.enemies_on_screen(40)
+	if on_screen.is_empty():
+		j["attack_t"] = 0.4
+		return
+	var targets: Array = j["targets"]
+	targets.clear()
+	var n_paths := maxi(1, int(stats["paths"]))
+	var last_e: Node2D = null
+	for _k in n_paths:
+		var pick: Node2D = on_screen[randi() % on_screen.size()]
+		if on_screen.size() > 1 and pick == last_e:
+			pick = on_screen[(on_screen.find(pick) + 1) % on_screen.size()]
+		last_e = pick
+		targets.append(pick.global_position)
+	j["attacking"] = true
+	var sp: Sprite2D = j["sprite"]
+	sp.texture = _jav_tex_atk
+	_javelin_begin_dash(j)
+
+
+func _javelin_begin_dash(j: Dictionary) -> void:
+	var sp: Sprite2D = j["sprite"]
+	var targets: Array = j["targets"]
+	var tgt: Vector2 = targets[0]
+	var ang := sp.global_position.direction_to(tgt)
+	if ang.length_squared() < 0.001:
+		ang = Vector2.RIGHT
+	j["angle"] = ang
+	j["dash_t"] = 0.85
+	(j["hit_ids"] as Dictionary).clear()
+	var prev_tw = j.get("tween")
+	if prev_tw is Tween and prev_tw.is_valid():
+		prev_tw.kill()
+	var tw := create_tween()
+	var target_rot := ang.angle() + deg_to_rad(135.0)
+	tw.tween_property(sp, "rotation", target_rot, 0.2).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	j["tween"] = tw
+	Sfx.play("shoot", -10.0, 0.25)
+
+
+func _javelin_end_attack(j: Dictionary) -> void:
+	j["attacking"] = false
+	var sp: Sprite2D = j["sprite"]
+	if sp != null and is_instance_valid(sp):
+		sp.texture = _jav_tex_idle
+	j["attack_t"] = float(stats["cooldown"]) * float(G.stats.get("cooldown", 1.0))
+
+
+## Lv6 shockwave emitted when a javelin snaps to its next target.
+func _javelin_turn_burst(pos: Vector2, area: float) -> void:
+	var burst_r := 42.0 * area
+	var burst_dmg := float(stats["damage"]) * 0.75
+	Fx.sparkle(main.fx_layer, pos, clampf(area, 0.9, 1.8))
+	var found: Array = _buf
+	found.clear()
+	main.grid.query_circle(pos, burst_r, found)
+	main.hit_breakables_circle(pos, burst_r, burst_dmg)
+	for e in found:
+		if e == null or not is_instance_valid(e) or not e.alive:
+			continue
+		Combat.hit(main, e, burst_dmg, pos, float(stats["knockback"]) * 0.5, 2.0, id)
+	Sfx.play("hit", -14.0, 0.3)

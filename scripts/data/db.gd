@@ -46,6 +46,8 @@ const PROJ_SHEETS := {
 	"bolt": [SPRITES_DIR + "/Effects/pvfx/magic_missile.png", 156, 60, 28, 14.3],
 	"aura": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Aura.png", 96, 96, 4, 8],
 	"fireball": [SPRITES_DIR + "/Effects/pvfx/fireball_flight.png", 72, 32, 6, 14.3],
+	"javelin": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Javelin.png", 32, 32, 1, 1],
+	"javelin_attack": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Javelin_Attack.png", 32, 32, 1, 1],
 }
 
 const FX_SHEETS := {
@@ -102,6 +104,7 @@ const WEAPON_ICON_FILES := {
 	"bolt": ICON_DIR + "/Icon_Magic_Bolt.png",
 	"aura": ICON_DIR + "/Icon_Aura.png",
 	"fireball": ICON_DIR + "/Icon_Fireball.png",
+	"javelin": ICON_DIR + "/Icon_Javelin.png",
 }
 const PASSIVE_ICON_FILES := {
 	"might": ICON_DIR + "/Icon_Might.png",
@@ -826,20 +829,29 @@ const WEAPONS := {
 	"aura": {
 		"name": "Aura", "desc": "A holy field burns nearby foes.",
 		"behavior": "aura", "damage": 6.5, "cooldown": 0.0, "count": 1,
-		"area": 1.0, "interval": 0.55, "radius": 52.0, "knockback": 0.0,
-		"levels": {2: {"area": 1.2}, 3: {"flags": {"pulse_kb": 1}}, 4: {"area": 1.2},
-			5: {"flags": {"slow": 0.7}}, 6: {"interval": 0.85}, 8: {"area": 1.2}},
+		"area": 1.0, "interval": 0.55, "radius": 38.0, "knockback": 0.0,
+		"levels": {2: {"area": 1.12}, 3: {"flags": {"holy_burst": 1}}, 4: {"area": 1.12},
+			5: {"flags": {"slow": 0.7}}, 6: {"interval": 0.85}, 8: {"area": 1.12}},
 		"evo": {"passive": "regen", "name": "Sanctuary", "desc": "Hallowed ground that slows the wicked.",
-			"mult": {"area": 1.6, "damage": 1.4}, "flags": {"slow": 0.45}},
+			"mult": {"area": 1.25, "damage": 1.4}, "flags": {"slow": 0.45}},
 	},
 	"fireball": {
 		"name": "Fireball", "desc": "A roaring bolt of flame that pierces.",
 		"behavior": "linear", "damage": 32.0, "cooldown": 2.0, "count": 1,
 		"speed": 380.0, "pierce": 2, "lifetime": 1.6, "area": 1.0, "knockback": 110.0, "aoe": 0.0,
-		"levels": {3: {"count": 1}, 4: {"flags": {"trail": 1}}, 5: {"pierce": 1},
-			6: {"flags": {"aoe": 60.0}}, 7: {"area": 1.3}},
+		"levels": {3: {"count": 1}, 4: {"flags": {"aoe": 60.0}}, 5: {"pierce": 1},
+			6: {"area": 1.3}, 7: {"flags": {"trail": 1}}},
 		"evo": {"passive": "area", "name": "Inferno", "desc": "Every hit is an eruption.",
 			"mult": {"damage": 1.3, "area": 1.3, "pierce": 2}, "flags": {"aoe": 70.0}},
+	},
+	"javelin": {
+		"name": "Javelin", "desc": "A magic javelin hovers nearby, then dashes through foes.",
+		"behavior": "javelin", "damage": 18.0, "cooldown": 3.8, "count": 1,
+		"paths": 1, "speed": 260.0, "area": 1.0, "knockback": 100.0,
+		"levels": {2: {"paths": 1}, 3: {"paths": 1}, 4: {"speed": 1.2},
+			5: {"count": 1}, 6: {"flags": {"jav_burst": 1}}, 7: {"paths": 1}, 8: {"damage": 1.25}},
+		"evo": {"passive": "move_speed", "name": "Valkyrie Lance", "desc": "Relentless lances that never stop hunting.",
+			"mult": {"damage": 1.4, "count": 1, "paths": 2, "speed": 1.25}},
 	},
 }
 
@@ -847,7 +859,7 @@ const WEAPONS := {
 const WEAPON_SHEET := {
 	"knife": "knife", "axe": "axe", "lightning": "lightning", "whip": "whip",
 	"holy_water": "flask", "boomerang": "boomerang", "orbit": "orbit",
-	"bolt": "bolt", "aura": "aura", "fireball": "fireball",
+	"bolt": "bolt", "aura": "aura", "fireball": "fireball", "javelin": "javelin",
 }
 
 # Human-readable text for behaviour flags, shown on level-up cards so the
@@ -862,7 +874,8 @@ const FLAG_DESC := {
 	"splash_ignite": "Bursts on impact before the pool forms",
 	"split": "Splits into shards on the first hit",
 	"nova": "Orbs emit periodic nova pulses",
-	"pulse_kb": "Pulses knock foes back",
+	"holy_burst": "Unleashes periodic holy bursts",
+	"jav_burst": "Emits a shockwave when changing targets",
 	"trail": "Leaves a burning trail behind it",
 	"slow": "Slows foes inside",
 	"aoe": "Explodes on impact",
@@ -983,12 +996,16 @@ static func passive_icon_path(id: String) -> String:
 ## Level scaling: +18% damage, -5% cooldown, +6% area per level beyond 1.
 static func weapon_stats(id: String, lvl: int, evo: bool) -> Dictionary:
 	var w: Dictionary = WEAPONS[id]
+	# Aura grows only on its explicit area milestones (at most 3 steps while
+	# leveling) so the field stays compact and readable.
+	var auto_area := 1.0 if str(w["behavior"]) == "aura" else (1.0 + 0.06 * float(lvl - 1))
 	var s := {
 		"behavior": w["behavior"],
 		"damage": float(w["damage"]) * (1.0 + 0.18 * float(lvl - 1)),
 		"cooldown": float(w["cooldown"]) * (1.0 - 0.05 * float(lvl - 1)),
 		"count": int(w.get("count", 1)),
-		"area": float(w.get("area", 1.0)) * (1.0 + 0.06 * float(lvl - 1)),
+		"paths": int(w.get("paths", 1)),
+		"area": float(w.get("area", 1.0)) * auto_area,
 		"speed": float(w.get("speed", 400.0)),
 		"pierce": int(w.get("pierce", 1)),
 		"knockback": float(w.get("knockback", 60.0)),
@@ -1005,7 +1022,7 @@ static func weapon_stats(id: String, lvl: int, evo: bool) -> Dictionary:
 			for k in bonus:
 				var v = bonus[k]
 				match k:
-					"count", "pierce":
+					"count", "pierce", "paths":
 						s[k] = int(s[k]) + int(v)
 					"duration":
 						s[k] = float(s[k]) + float(v)
@@ -1023,7 +1040,7 @@ static func weapon_stats(id: String, lvl: int, evo: bool) -> Dictionary:
 		for k in e.get("mult", {}):
 			var v = e["mult"][k]
 			match k:
-				"count", "pierce":
+				"count", "pierce", "paths":
 					s[k] = int(s[k]) + int(v)
 				"duration":
 					s[k] = float(s[k]) + float(v)
@@ -1043,13 +1060,17 @@ static func weapon_upgrade_desc(id: String, from_lvl: int) -> String:
 	var to_lvl := from_lvl + 1
 	var parts := PackedStringArray()
 	if to_lvl >= 2:
-		parts.append("Damage +18%, cooldown -5%, area +6%")
+		if str(w["behavior"]) == "aura":
+			parts.append("Damage +18%")
+		else:
+			parts.append("Damage +18%, cooldown -5%, area +6%")
 	var bonus := _level_bonus(w, to_lvl)
 	for k in bonus:
 		var v = bonus[k]
 		match k:
 			"count": parts.append("Count +%d" % v)
 			"pierce": parts.append("Pierce +%d" % v)
+			"paths": parts.append("Dashes +%d" % v)
 			"duration": parts.append("Duration +%ss" % _fmt_secs(v))
 			"area": parts.append("Attack area ×%s" % _fmt_mult(v))
 			"damage": parts.append("Damage ×%s" % _fmt_mult(v))
@@ -1081,6 +1102,7 @@ const BEHAVIOR_DESC := {
 	"homing": "Homing bolts",
 	"aura": "Damage field around you",
 	"linear": "Piercing bolt",
+	"javelin": "Hovers nearby, then dashes through foes",
 }
 
 
@@ -1131,8 +1153,13 @@ static func weapon_stat_lines(id: String, lvl: int, evo: bool) -> Array:
 			lines.append("Pierce: %d" % int(s["pierce"]))
 			lines.append("Lifetime: %ss" % _fmt_secs(s["lifetime"]))
 		"aura":
-			lines.append("Radius: %dpx" % int(s["radius"]))
+			lines.append("Radius: %dpx" % int(round(float(s["radius"]) * float(s["area"]))))
 			lines.append("Tick interval: %ss" % _fmt_secs(s["interval"]))
+		"javelin":
+			lines.append("Javelins: %d" % int(s["count"]))
+			lines.append("Dashes: %d" % int(s["paths"]))
+			lines.append("Speed: %d" % int(s["speed"]))
+			lines.append("Knockback: %d" % int(s["knockback"]))
 
 	# Behaviour flags (ricochet, chain, lifesteal, ...). A flag that is
 	# present but zero (the base `aoe` slot, an unset slow) is not a
@@ -1168,6 +1195,8 @@ static func weapon_milestone_lines(id: String, lvl: int) -> Array:
 					lines.append("Lv%d: Count +%d" % [l, int(v)])
 				"pierce":
 					lines.append("Lv%d: Pierce +%d" % [l, int(v)])
+				"paths":
+					lines.append("Lv%d: Dashes +%d" % [l, int(v)])
 				"duration":
 					lines.append("Lv%d: Duration +%ss" % [l, _fmt_secs(v)])
 				"flags":

@@ -342,9 +342,9 @@ func spawn_drops(e: Enemy) -> void:
 	if e.elite:
 		spawn_pickup("chest", 0, pos + Vector2(randf_range(-8, 8), randf_range(-8, 8)))
 		return
-	if randf() < 0.012 + luck * 0.004:
+	if randf() < 0.004 + luck * 0.0012:
 		spawn_pickup("heart", 0, pos)
-	elif randf() < 0.008 + luck * 0.002:
+	elif randf() < 0.002 + luck * 0.0006:
 		spawn_pickup("meat", 0, pos)
 	elif randf() < 0.002 + luck * 0.0005:
 		spawn_pickup("idol", 0, pos)   # secret: Golden Idol, +150 gold
@@ -442,12 +442,13 @@ func hit_breakables_rect(rect: Rect2, dmg: float) -> void:
 func spawn_breakable_drop(pos: Vector2) -> void:
 	var roll := randf()
 	var luck := float(G.stats.get("luck", 0.0))
-	if roll < 0.05 + luck * 0.01:
+	var special_ch := 0.05 + luck * 0.01
+	if roll < special_ch:
 		var special: String = ["magnet", "bomb", "clock"][randi() % 3]
 		spawn_pickup(special, 0, pos)
-	elif roll < 0.20:
-		spawn_pickup("heart" if randf() < 0.65 else "meat", 0, pos)
-	elif roll < 0.35:
+	elif roll < special_ch + 0.06:
+		spawn_pickup("heart" if randf() < 0.70 else "meat", 0, pos)
+	elif roll < special_ch + 0.21:
 		spawn_pickup("coin_bag", 0, pos)
 	else:
 		spawn_pickup("coin", 0, pos)

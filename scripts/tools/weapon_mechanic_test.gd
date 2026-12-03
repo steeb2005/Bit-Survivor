@@ -26,7 +26,7 @@ const MECHANICS := {
 		{"lvl": 5, "flag": "chain", "value": 1.0, "phrase": "Chains to a 2nd nearby foe"},
 	],
 	"aura": [
-		{"lvl": 3, "flag": "pulse_kb", "value": 1.0, "phrase": "Pulses knock foes back"},
+		{"lvl": 3, "flag": "holy_burst", "value": 1.0, "phrase": "Unleashes periodic holy bursts"},
 		{"lvl": 5, "flag": "slow", "value": 0.7, "phrase": "Slows foes inside"},
 	],
 	"orbit": [
@@ -49,8 +49,11 @@ const MECHANICS := {
 		{"lvl": 5, "flag": "split", "value": 1.0, "phrase": "Splits into shards on the first hit"},
 	],
 	"fireball": [
-		{"lvl": 4, "flag": "trail", "value": 1.0, "phrase": "Leaves a burning trail behind it"},
-		{"lvl": 6, "flag": "aoe", "value": 60.0, "phrase": "Explodes on impact"},
+		{"lvl": 4, "flag": "aoe", "value": 60.0, "phrase": "Explodes on impact"},
+		{"lvl": 7, "flag": "trail", "value": 1.0, "phrase": "Leaves a burning trail behind it"},
+	],
+	"javelin": [
+		{"lvl": 6, "flag": "jav_burst", "value": 1.0, "phrase": "Emits a shockwave when changing targets"},
 	],
 }
 
@@ -134,6 +137,18 @@ func _check_data_layer() -> void:
 	_check(float(b6["area"]) > float(b5["area"]), "boomerang Lv6 must widen its arc")
 	_check(float(b6["interval"]) < float(b5["interval"]), "boomerang Lv6 must re-hit faster")
 
+	# Aura grows in size at most 3 times across Lv1..8 (no silent per-level area growth).
+	var aura_growths := 0
+	var prev_r := 0.0
+	for l in range(1, 9):
+		var st: Dictionary = DB.weapon_stats("aura", l, false)
+		var cur_r := float(st["radius"]) * float(st["area"])
+		if l > 1 and cur_r > prev_r + 0.001:
+			aura_growths += 1
+		prev_r = cur_r
+	_check(aura_growths <= 3 and aura_growths > 0,
+			"aura must grow in size at most 3 times while leveling (grew %d times)" % aura_growths)
+
 
 # ---------------------------------------------------------------------------
 # Layer 1b: the production level-up path
@@ -165,7 +180,7 @@ func _check_gameplay_layer() -> void:
 	await _test_whip_lifesteal()
 	await _test_lightning_double_strike()
 	await _test_lightning_chain()
-	await _test_aura_pulse()
+	await _test_aura_holy_burst()
 	await _test_aura_slow()
 	await _test_orb_nova()
 	await _test_knife_ricochet()
@@ -174,8 +189,9 @@ func _check_gameplay_layer() -> void:
 	await _test_holy_water_splash()
 	await _test_boomerang_arc()
 	await _test_bolt_split()
-	await _test_fireball_trail()
 	await _test_fireball_aoe()
+	await _test_fireball_trail()
+	await _test_javelin()
 
 
 ## Whip Lv4 "Two-Way Lash": one shot must slash the aimed side AND the
@@ -250,18 +266,30 @@ func _test_lightning_chain() -> void:
 	_check(a.hp < hp_a or b.hp < hp_b, "lightning Lv5: must chain to a second foe")
 
 
-## Aura Lv3 "Holy Pulse": the pulse shoves nearby foes away.
-func _test_aura_pulse() -> void:
+## Aura Lv3 "Holy Burst": periodic burst deals bonus holy damage without knockback,
+## and the aura sprite renders strictly above Ground and below enemies/player.
+func _test_aura_holy_burst() -> void:
 	await _clear_field()
 	var w := _set_level("aura", 3)
 	if w == null:
 		return
-	var e := await _spawn_at("Slime", main.player.global_position + Vector2(40.0, 0.0))
+	_check(w._aura_sprite != null, "aura Lv3: aura sprite must exist")
+	if w._aura_sprite != null:
+		_check(not w._aura_sprite.z_as_relative, "aura: sprite must use absolute z_index")
+		_check(w._aura_sprite.z_index > main.ground.z_index,
+				"aura: sprite z (%d) must be above Ground (%d)" % [w._aura_sprite.z_index, main.ground.z_index])
+		_check(w._aura_sprite.z_index < 0 and w._aura_sprite.z_index < main.player.z_index,
+				"aura: sprite z (%d) must be below enemies (0) and player (%d)" % [w._aura_sprite.z_index, main.player.z_index])
+	var e := await _spawn_at("Slime", main.player.global_position + Vector2(24.0, 0.0))
+	var hp_before := e.hp
+	# Suppress the regular aura tick so only Holy Burst fires.
+	w._aura_t = 10.0
 	w._aura_pulse_t = 0.0
 	w._aura_tick(0.1)
+	_check(e.hp < hp_before, "aura Lv3: Holy Burst must deal bonus damage inside the field")
 	var kb = e.get("_kb")
-	_check(kb is Vector2 and (kb as Vector2).length() > 0.0,
-			"aura Lv3: Holy Pulse must knock foes back")
+	_check(kb is Vector2 and is_zero_approx((kb as Vector2).length()),
+			"aura Lv3: Holy Burst must not knock foes back")
 
 
 ## Aura Lv5 "Holy Ground": foes inside the field are slowed.
@@ -412,29 +440,29 @@ func _test_bolt_split() -> void:
 	_check(shards >= 2, "magic bolt Lv5: must split into two shards (got %d)" % shards)
 
 
-## Fireball Lv4 "Burning Trail": the bolt leaves burning ground behind it.
+## Fireball Lv7 "Burning Trail": the bolt leaves burning ground behind it.
 func _test_fireball_trail() -> void:
 	await _clear_field()
-	var w := _set_level("fireball", 4)
+	var w := _set_level("fireball", 7)
 	if w == null:
 		return
 	var pools_before := _count_pools()
 	w._fire_fireball()
 	var p := _newest_projectile()
 	if p == null:
-		_check(false, "fireball Lv4: no projectile was fired")
+		_check(false, "fireball Lv7: no projectile was fired")
 		return
-	_check(p.trail, "fireball Lv4: projectiles must carry the trail flag")
+	_check(p.trail, "fireball Lv7: projectiles must carry the trail flag")
 	p.vel = Vector2(300.0, 0.0)
 	for i in 6:
 		p._physics_process(0.05)
-	_check(_count_pools() > pools_before, "fireball Lv4: must leave a burning trail behind it")
+	_check(_count_pools() > pools_before, "fireball Lv7: must leave a burning trail behind it")
 
 
-## Fireball Lv6 "Explosive Impact": the bolt bursts for 60px of AoE.
+## Fireball Lv4 "Explosive Impact": the bolt bursts for 60px of AoE.
 func _test_fireball_aoe() -> void:
 	await _clear_field()
-	var w := _set_level("fireball", 6)
+	var w := _set_level("fireball", 4)
 	if w == null:
 		return
 	var hit := await _spawn_at("Toad", main.player.global_position)
@@ -442,16 +470,47 @@ func _test_fireball_aoe() -> void:
 	w._fire_fireball()
 	var p := _newest_projectile()
 	if p == null:
-		_check(false, "fireball Lv6: no projectile was fired")
+		_check(false, "fireball Lv4: no projectile was fired")
 		return
 	_check(is_equal_approx(float(p.explode_radius), 60.0),
-			"fireball Lv6: explosion radius must be 60px (got %s)" % str(p.explode_radius))
+			"fireball Lv4: explosion radius must be 60px (got %s)" % str(p.explode_radius))
 	p.global_position = hit.global_position
 	var hp_hit := hit.hp
 	var hp_splash := splash.hp
 	p._check_hits()
-	_check(hit.hp < hp_hit, "fireball Lv6: must damage the foe it hits")
-	_check(splash.hp < hp_splash, "fireball Lv6: must damage nearby foes with the explosion")
+	_check(hit.hp < hp_hit, "fireball Lv4: must damage the foe it hits")
+	_check(splash.hp < hp_splash, "fireball Lv4: must damage nearby foes with the explosion")
+
+
+## Javelin: two-phase hover/dash sprites, count scaling, piercing dash damage,
+## and Lv6 shockwave when changing targets.
+func _test_javelin() -> void:
+	await _clear_field()
+	var w := _set_level("javelin", 6)
+	if w == null:
+		return
+	_check(w._javelins.size() == 2, "javelin Lv6: must have 2 hovering javelins (got %d)" % w._javelins.size())
+	if w._javelins.is_empty():
+		return
+	var j: Dictionary = w._javelins[0]
+	var sp: Sprite2D = j["sprite"]
+	w._javelin_end_attack(j)
+	_check(sp.texture == w._jav_tex_idle, "javelin: idle phase must use idle texture")
+	var e := await _spawn_at("Toad", main.player.global_position + Vector2(40.0, 0.0))
+	sp.global_position = e.global_position
+	var hp_before := e.hp
+	w._javelin_start_attack(j)
+	_check(bool(j["attacking"]), "javelin: must enter attack phase when enemies are on screen")
+	_check(sp.texture == w._jav_tex_atk, "javelin: attack phase must use glowing attack texture")
+	w._javelin_tick(0.05)
+	_check(e.hp < hp_before, "javelin: dash phase must deal damage to enemies in its path")
+	# Force target turn to verify Lv6 shockwave damages nearby foe.
+	var near := await _spawn_at("Toad", sp.global_position + Vector2(20.0, 0.0))
+	var near_hp := near.hp
+	j["targets"] = [sp.global_position, sp.global_position + Vector2(120.0, 0.0)]
+	j["dash_t"] = 0.0
+	w._javelin_tick(0.05)
+	_check(near.hp < near_hp, "javelin Lv6: changing targets must emit a damaging shockwave")
 
 
 # ---------------------------------------------------------------------------
