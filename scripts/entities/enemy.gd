@@ -14,6 +14,7 @@ var alive := false
 var dying := false
 var elite := false
 var goblin := false             # treasure goblin: flees, harmless, gold on kill
+var _pooled := false
 var sprite: AnimatedSprite2D
 var main: Node = null
 
@@ -61,6 +62,9 @@ func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mul
 	alive = true
 	dying = false
 	goblin = false
+	_pooled = false
+	set_physics_process(true)
+	show()
 	_kb_resist = 1.0
 	_goblin_escape = 0.0
 	position = pos
@@ -162,7 +166,9 @@ func _update_separation() -> void:
 	if main == null:
 		return
 	_sep_buf.clear()
-	main.grid.query_circle(global_position, radius + 12.0, _sep_buf)
+	# Cap neighbor results at 6 so tightly bunched clumps never turn separation
+	# into an O(N^2) copy.
+	main.grid.query_circle(global_position, radius + 12.0, _sep_buf, 6)
 	var sep := Vector2.ZERO
 	var pushes := 0
 	for e in _sep_buf:
@@ -224,6 +230,13 @@ func _physics_process(delta: float) -> void:
 	# path of the whole game.
 	_sep_t -= delta
 	if _sep_t <= 0.0:
+		# Wrap far off-screen stragglers back to the edge ahead of the player
+		# so slow mobs left behind never clog MAX_ENEMIES and stall spawns.
+		if dist > 560.0:
+			global_position = main.wrap_enemy_pos()
+			_sep_vec = Vector2.ZERO
+			_sep_t = SEP_INTERVAL_FAR
+			return
 		_sep_t = SEP_INTERVAL if dist < SEP_FAR_DIST else SEP_INTERVAL_FAR
 		_update_separation()
 	global_position += (dir * speed * _slow_mult + _kb + _sep_vec) * delta

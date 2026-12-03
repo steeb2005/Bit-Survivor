@@ -11,6 +11,7 @@ var sprite: AnimatedSprite2D
 var attracted := false
 var stationary := false        # sits in place (fountain); not magnet-attracted
 var life_time := 0.0           # >0: despawns after this many seconds
+var _pooled := false
 var _vel := Vector2.ZERO
 var _age := 0.0
 
@@ -23,7 +24,10 @@ func setup(p_main: Node, p_type: String, p_value: int, pos: Vector2, scatter := 
 	attracted = false
 	stationary = false
 	life_time = 0.0
+	_pooled = false
 	_age = 0.0
+	set_physics_process(true)
+	show()
 	if scatter:
 		_vel = Vector2.from_angle(randf() * TAU) * randf_range(30.0, 90.0)
 	else:
@@ -86,6 +90,20 @@ func _physics_process(delta: float) -> void:
 	global_position += _vel * delta
 	if dist < 12.0:
 		_collect(pl)
+
+
+## Fold additional XP into this gem and upgrade its tier visual if crossed.
+func upgrade_gem(add_val: int) -> void:
+	value += add_val
+	var new_type := DB.gem_tier_for(value)
+	if new_type != type:
+		type = new_type
+		if sprite != null:
+			var meta: Array = DB.PICKUP_SHEETS[type]
+			sprite.sprite_frames = SpriteLib.strip_frames(type, meta[0], meta[1], meta[2], meta[3], meta[4], true)
+			sprite.play("fx")
+			var s := 1.5 if type == "gem_purple" else 1.25
+			sprite.scale = Vector2.ONE * s
 
 
 func pull_all() -> void:

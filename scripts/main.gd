@@ -163,13 +163,25 @@ func ring_pos(dist := 0.0) -> Vector2:
 	return player.global_position + Vector2.from_angle(randf() * TAU) * d
 
 
+## Reposition an off-screen straggler just outside the visible screen edge,
+## biased ahead of the player's movement direction (Vampire Survivors style)
+## so slow enemies left behind never clog MAX_ENEMIES and stall spawning.
+func wrap_enemy_pos() -> Vector2:
+	var base_ang := player.aim_dir.angle() if player.aim_dir.length_squared() > 0.001 else randf() * TAU
+	var angle := base_ang + randf_range(-1.9, 1.9)
+	var dir := Vector2.from_angle(angle)
+	var tx := VIEW_HALF.x / maxf(0.001, absf(dir.x))
+	var ty := VIEW_HALF.y / maxf(0.001, absf(dir.y))
+	var t := minf(tx, ty) + 38.0
+	return player.global_position + dir * t
+
+
 ## Spawn a normal enemy.
 ##   scale      — per-tier multipliers from the spawn section (hp/dmg/spd),
 ##                applied on top of the global difficulty curve.
 ##   elite_scale — hp/dmg multipliers used when `is_elite` is true.
 func spawn_enemy(id: String, pos: Vector2, is_elite := false, warmup := 0.0, scale := {}, elite_scale := {}) -> Enemy:
 	var e: Enemy = _acquire_enemy()
-	world.add_child(e)
 	var data: Dictionary = DB.enemy_data(id)
 	data["_id"] = id
 	var diff: Dictionary = DB.difficulty(float(G.run_time) / 60.0)
@@ -334,8 +346,8 @@ func spawn_drops(e: Enemy) -> void:
 		spawn_pickup("coin_bag", 0, pos + Vector2(-12, -8))
 		Fx.sparkle(fx_layer, pos, 1.6)
 		return
-	for type in DB.split_gems(e.xp_value):
-		spawn_pickup(type, DB.gem_value_of(type), pos)
+	if e.xp_value > 0:
+		_spawn_clustered_gems(e.xp_value, pos)
 	var luck := float(G.stats.get("luck", 0.0))
 	if randf() < 0.08 + luck * 0.02:
 		spawn_pickup("coin", 0, pos)
@@ -355,9 +367,23 @@ func spawn_drops(e: Enemy) -> void:
 		spawn_pickup(special, 0, pos)
 
 
+func _spawn_clustered_gems(xp_val: int, pos: Vector2) -> void:
+	# If a recent loose gem sits right here (e.g. a dense clump dying on the
+	# same Aura tick), fold the XP into it instead of stacking dozens of blue
+	# gem nodes on the same pixel.
+	var merge_r2 := 26.0 * 26.0
+	var tail_start := maxi(0, gems.size() - 16)
+	for i in range(gems.size() - 1, tail_start - 1, -1):
+		var g: PickupEnt = gems[i]
+		if is_instance_valid(g) and not g._pooled and g.position.distance_squared_to(pos) <= merge_r2:
+			g.upgrade_gem(xp_val)
+			return
+	for type in DB.split_gems(xp_val):
+		spawn_pickup(type, DB.gem_value_of(type), pos)
+
+
 func spawn_pickup(type: String, value: int, pos: Vector2) -> PickupEnt:
 	var p: PickupEnt = _acquire_pickup()
-	world.add_child(p)
 	p.setup(self, type, value, pos)
 	if type.begins_with("gem"):
 		gems.append(p)
@@ -459,8 +485,9 @@ func spawn_pool(pos: Vector2, weapon_id: String, wstats: Dictionary, _lvl: int, 
 	world.add_child(pool)
 	var area := float(wstats["area"]) * float(G.stats.get("area", 1.0))
 	var slow := float(wstats.get("slow", 0.0)) if evo else 0.0
+	var creep := 32.0 if wstats.has("pool_creep") else 0.0
 	pool.weapon_id = weapon_id
-	pool.setup(self, pos, 34.0 * area, float(wstats["damage"]), float(wstats["interval"]), float(wstats["duration"]), float(wstats["knockback"]), slow)
+	pool.setup(self, pos, 34.0 * area, float(wstats["damage"]), float(wstats["interval"]), float(wstats["duration"]), float(wstats["knockback"]), slow, creep)
 
 
 func enemies_on_screen(max_n: int) -> Array:
@@ -475,20 +502,38 @@ func enemies_on_screen(max_n: int) -> Array:
 # ---------------------------------------------------------------------------
 # Pools
 # ---------------------------------------------------------------------------
+func _swap_pop(arr: Array, item) -> void:
+	var idx := arr.find(item)
+	if idx < 0:
+		return
+	var last := arr.size() - 1
+	if idx != last:
+		arr[idx] = arr[last]
+	arr.pop_back()
+
+
 func _acquire_enemy() -> Enemy:
 	if not _enemy_pool.is_empty():
 		var e: Enemy = _enemy_pool.pop_back()
+		e._pooled = false
 		e.show()
+		e.set_physics_process(true)
 		return e
 	var e := Enemy.new()
+	world.add_child(e)
 	return e
 
 
 func release_enemy(e: Enemy) -> void:
-	enemies.erase(e)
-	if e.get_parent() != null:
-		world.remove_child(e)
+	if e._pooled:
+		return
+	e._pooled = true
+	e.alive = false
+	_swap_pop(enemies, e)
 	e.hide()
+	e.set_physics_process(false)
+	if e.sprite != null:
+		e.sprite.stop()
 	_enemy_pool.append(e)
 
 
@@ -511,18 +556,25 @@ func release_proj(p: Projectile) -> void:
 func _acquire_pickup() -> PickupEnt:
 	if not _pickup_pool.is_empty():
 		var p: PickupEnt = _pickup_pool.pop_back()
+		p._pooled = false
 		p.show()
+		p.set_physics_process(true)
 		return p
 	var p := PickupEnt.new()
+	world.add_child(p)
 	return p
 
 
 func release_pickup(p: PickupEnt) -> void:
+	if p._pooled:
+		return
+	p._pooled = true
 	if p.type.begins_with("gem"):
-		gems.erase(p)
-	if p.get_parent() != null:
-		world.remove_child(p)
+		_swap_pop(gems, p)
 	p.hide()
+	p.set_physics_process(false)
+	if p.sprite != null:
+		p.sprite.stop()
 	_pickup_pool.append(p)
 
 

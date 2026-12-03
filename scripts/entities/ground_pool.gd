@@ -9,14 +9,19 @@ var interval := 0.4
 var duration := 3.5
 var knockback := 0.0
 var slow := 0.0
+var creep_speed := 0.0
 var weapon_id := ""
 
 var _t := 0.5  # first tick quickly
 var _life := 0.0
+var _creep_t := 0.0
+var _creep_dir := Vector2.ZERO
+var _hit_buf: Array = []
+var _near_buf: Array = []
 var flames: Array = []
 
 
-func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_interval: float, p_duration: float, kb: float, p_slow := 0.0) -> void:
+func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_interval: float, p_duration: float, kb: float, p_slow := 0.0, p_creep := 0.0) -> void:
 	main = p_main
 	position = pos
 	radius = p_radius
@@ -25,8 +30,11 @@ func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_inter
 	duration = p_duration
 	knockback = kb
 	slow = p_slow
+	creep_speed = p_creep
 	_life = 0.0
 	_t = 0.35
+	_creep_t = 0.0
+	_creep_dir = Vector2.ZERO
 	for f in flames:
 		f.queue_free()
 	flames.clear()
@@ -88,14 +96,26 @@ func _physics_process(delta: float) -> void:
 		Fx.poof(main.fx_layer, global_position, 0.9)
 		queue_free()
 		return
+	if creep_speed > 0.0 and main != null and not main.is_frozen():
+		_creep_t -= delta
+		if _creep_t <= 0.0:
+			_creep_t = 0.25
+			var target: Node2D = main.grid.nearest_into(global_position, 220.0, _near_buf)
+			if target != null and is_instance_valid(target):
+				var to_t := target.global_position - global_position
+				_creep_dir = to_t.normalized() if to_t.length_squared() > 16.0 else Vector2.ZERO
+			else:
+				_creep_dir = Vector2.ZERO
+		if _creep_dir != Vector2.ZERO:
+			position += _creep_dir * creep_speed * delta
 	_t -= delta
 	if _t > 0.0 or main == null:
 		return
 	_t = interval
-	var found: Array = []
-	main.grid.query_circle(global_position, radius, found)
+	_hit_buf.clear()
+	main.grid.query_circle(global_position, radius, _hit_buf)
 	main.hit_breakables_circle(global_position, radius, damage)
-	for e in found:
+	for e in _hit_buf:
 		if e != null and is_instance_valid(e) and e.alive:
 			Combat.hit(main, e, damage, global_position, knockback, 2.0, weapon_id)
 			if slow > 0.0:

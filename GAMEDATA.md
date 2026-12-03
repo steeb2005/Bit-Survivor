@@ -263,7 +263,7 @@ the next level-up can offer the evolution (high weight). Evolving applies the
 | 2 | **Axe** | Lobbed arc | 24 | 1.75 | speed 360, pierce 3, life 2.4s, kb 130 | L3 +1 count · L5 **flies back to you after the apex** · L6 **explodes on impact (60px)** · L8 area ×1.4, +2 pierce |
 | 3 | **Lightning** | Random strikes on-screen | 34 | 2.15 | area 1.0, kb 100 | L4 **each bolt strikes twice** · L5 **chains to a 2nd nearby foe** · L6 +1 count · L8 +1 count |
 | 4 | **Whip** | Melee slash beside you | 13 | 1.25 | area 1.0, kb 160 | L2 area ×1.2 · L4 **strikes both sides at once** · L5 area ×1.3 · L6 **8% lifesteal** · L7 area ×1.3 |
-| 5 | **Holy Water** | Lobbed flask → burning pool | 8 / tick | 2.80 | area 1.0, pool 3.5s, tick 0.45s, kb 0 | L3 +1 count · L5 +1.5s duration · L6 **bursts on impact before the pool forms** · L7 area ×1.35 |
+| 5 | **Holy Water** | Lobbed flask → burning pool | 8 / tick | 2.80 | area 1.0, pool 3.5s, tick 0.45s, kb 0 | L3 +1 count · L5 +1.5s duration · L6 **burning pools creep toward nearby foes** · L7 area ×1.35 |
 | 6 | **Boomerang** | Out and back, re-hits | 13 | 1.65 | speed 390, pierce 99, life 3.3s, re-hit 0.50s | L3 +1 count · L5 +1 count · L6 **area ×1.3 + re-hit interval ×0.75** · L8 +1 count |
 | 7 | **Sacred Orb** | Permanent orbiting orbs | 11 / contact | — | 2 orbs, orbit r 56, spin 2.05, re-hit 0.60s | L2/L4/L6/L8 each +1 orb (→ 6 total) · L5 radius ×1.2 · L7 **orbs emit periodic nova pulses** |
 | 8 | **Magic Bolt** | Homing bolts | 12 | 1.20 | 2 bolts, speed 285, pierce 1, life 2.5s | L2 +1 count · L4 +1 count · L5 **splits into shards on the first hit** · L6 +1 pierce · L8 +1 count |

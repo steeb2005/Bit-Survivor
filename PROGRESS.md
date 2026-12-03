@@ -149,6 +149,14 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ## Changelog
 
+### 2026-12-03 — Holy Water Lv6 rework (Creeping Flames) & clump/Aura performance fixes
+
+- **Holy Water Lv6 replaced (`scripts/data/db.gd`, `scripts/entities/projectile.gd`, `scripts/entities/ground_pool.gd`, `scripts/main.gd`)**: Removed the `splash_ignite` explosion on flask landing (no more bomb SFX/explosion FX/camera shake) and replaced it with **Creeping Flames** (`pool_creep`: `"Burning pools creep toward nearby foes"`), causing burning pools to slowly glide toward nearby enemies (`32 px/s`, `220 px` seek range) while they burn.
+- **Clump & Aura performance pass (`scripts/core/spatial_grid.gd`, `scripts/entities/enemy.gd`, `scripts/entities/pickup.gd`, `scripts/core/damage_number.gd`, `scripts/main.gd`)**:
+  - Reused `SpatialGrid` cell arrays with packed `int` keys, capped separation queries at `6` neighbors (`O(1)` inside dense clumps), and updated `nearest_into()` to scan only occupied buckets.
+  - Kept pooled `Enemy`, `PickupEnt`, and `DamageNumber` nodes in-tree (`hide()` + disabled processing) with `O(1)` swap-and-pop removals, throttled normal/crit `DamageNumber` spawns to `8/frame`, and merged clustered XP gem drops (`<= 26 px`) on spawn.
+- **Verification**: `--weapontest` → `WEAPON_OK (138 checks)`, `--enemytest` → `ENEMY_OK (283 checks)`, `--uitest` → `UI_OK (50 checks)`, `--smoketest` → `SMOKE_OK`.
+
 ### 2026-12-03 — Vampire Survivors–style game pacing pass
 
 - **Player movement speed (`scripts/autoload/game.gd`, `scripts/entities/player.gd`)**: Lowered base player speed from `130` to `108` (~17% reduction). Percentage-based modifiers (`Move Speed` passive `+8%/rank`, Ranger `+10%`, `Swiftness` meta `+3%/rank`) remain proportional.

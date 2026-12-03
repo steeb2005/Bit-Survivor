@@ -40,7 +40,7 @@ const MECHANICS := {
 		{"lvl": 6, "flag": "aoe", "value": 60.0, "phrase": "Explodes on impact"},
 	],
 	"holy_water": [
-		{"lvl": 6, "flag": "splash_ignite", "value": 1.0, "phrase": "Bursts on impact before the pool forms"},
+		{"lvl": 6, "flag": "pool_creep", "value": 1.0, "phrase": "Burning pools creep toward nearby foes"},
 	],
 	"boomerang": [
 		{"lvl": 6, "flag": "", "value": 0.0, "phrase": "Re-hit interval"},
@@ -186,7 +186,7 @@ func _check_gameplay_layer() -> void:
 	await _test_knife_ricochet()
 	await _test_axe_lob_return()
 	await _test_axe_aoe()
-	await _test_holy_water_splash()
+	await _test_holy_water_creep()
 	await _test_boomerang_arc()
 	await _test_bolt_split()
 	await _test_fireball_aoe()
@@ -384,22 +384,36 @@ func _test_axe_aoe() -> void:
 	_check(splash.hp < hp_splash, "axe Lv6: must damage nearby foes with the explosion")
 
 
-## Holy Water Lv6 "Splash Ignition": the flask scorches the landing spot
-## before the pool forms.
-func _test_holy_water_splash() -> void:
+## Holy Water Lv6 "Creeping Flames": the flask forms a burning pool without
+## exploding on impact, and the pool creeps toward nearby foes.
+func _test_holy_water_creep() -> void:
 	await _clear_field()
 	var w := _set_level("holy_water", 6)
 	if w == null:
 		return
-	var e := await _spawn_at("Toad", main.player.global_position + Vector2(40.0, 0.0))
+	var start_pos: Vector2 = main.player.global_position
+	var e := await _spawn_at("Toad", start_pos + Vector2(90.0, 0.0))
+	var hp_before := e.hp
 	var p: Projectile = main.acquire_proj()
 	main.projectiles.add_child(p)
-	p.setup_proj(main, "flask", e.global_position)
+	p.setup_proj(main, "flask", start_pos)
 	p.behavior = "flask"
 	p.weapon = w
-	var hp_before := e.hp
 	p._land_flask()
-	_check(e.hp < hp_before, "holy water Lv6: the flask must splash-ignite on landing")
+	_check(is_equal_approx(e.hp, hp_before), "holy water Lv6: landing must not explode on impact")
+	var pool: GroundPool = null
+	for c in main.world.get_children():
+		if c is GroundPool:
+			pool = c as GroundPool
+	if pool == null:
+		_check(false, "holy water Lv6: landing must spawn a GroundPool")
+		return
+	_check(pool.creep_speed > 0.0, "holy water Lv6: pool must have positive creep_speed")
+	var x_before := pool.position.x
+	for i in 10:
+		pool._physics_process(0.05)
+	_check(pool.position.x > x_before + 2.0, "holy water Lv6: pool must creep toward nearby foes")
+	pool.queue_free()
 
 
 ## Boomerang Lv6: wider arc, faster re-hit.

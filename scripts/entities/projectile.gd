@@ -277,19 +277,6 @@ func _explode() -> void:
 
 
 func _land_flask() -> void:
-	# Splash Ignition (Holy Water Lv6): the burst scorches the impact point
-	# first, then the burning pool forms underneath it.
-	if main != null and weapon != null and weapon.stats.has("splash_ignite"):
-		var r := 58.0 * float(weapon.stats.get("area", 1.0)) * float(G.stats.get("area", 1.0))
-		Fx.explosion(main.fx_layer, global_position, r / 40.0)
-		Sfx.play("bomb", -8.0)
-		if main.camera != null:
-			main.camera.add_trauma(0.12)
-		var found: Array = []
-		main.grid.query_circle(global_position, r, found)
-		for e in found:
-			if e != null and is_instance_valid(e) and e.alive:
-				Combat.hit(main, e, float(weapon.stats["damage"]) * 0.8, global_position, 40.0, 2.0, weapon_id)
 	if main != null and weapon != null:
 		main.spawn_pool(global_position, weapon.id, weapon.stats, weapon.lvl, weapon.is_evolved)
 	Fx.poof(main.fx_layer if main != null else null, global_position, 0.8)
