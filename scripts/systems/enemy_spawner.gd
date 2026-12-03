@@ -10,6 +10,7 @@ extends Node
 
 var main: Node = null
 
+var _map_id := ""
 var _events: Array = []
 var _sorted_bosses: Array = []
 var _event_idx := 0
@@ -24,8 +25,9 @@ var _final_phase_t := 0.0
 
 func setup(p_main: Node) -> void:
 	main = p_main
-	_events = DB.EVENTS.duplicate(true)
-	_sorted_bosses = DB.BOSS_SCHEDULE.duplicate(true)
+	_map_id = G.current_map_id()
+	_events = DB.events_for_map(_map_id)
+	_sorted_bosses = DB.boss_schedule_for_map(_map_id).duplicate(true)
 	_event_idx = 0
 	_boss_idx = 0
 	_elite_t = 45.0
@@ -40,7 +42,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var t := G.run_time
 	var minute := t / 60.0
-	var section: Dictionary = DB.section_for_minute(minute)
+	var section: Dictionary = DB.section_for_minute(minute, _map_id)
 
 	# Era change: adopt the new roster, give the player a short breather and
 	# tighten the elite cadence to the new section.
@@ -130,14 +132,20 @@ func _edge_pos(angle: float) -> Vector2:
 	return main.player.global_position + dir * t
 
 
-## One elite from the current era's roster, closing in from the edge.
+## One elite from the current era's roster (preferring dedicated map elites
+## when available), closing in from the edge.
 func _spawn_elite(section: Dictionary) -> void:
 	if main.enemies.size() >= DB.MAX_ENEMIES:
 		return
+	var dedicated: Array = section.get("dedicated_elites", [])
 	var roster: Array = DB.section_roster(section)
-	if roster.is_empty():
+	var id := ""
+	if not dedicated.is_empty() and (roster.is_empty() or randf() < 0.65):
+		id = str(dedicated[randi() % dedicated.size()])
+	elif not roster.is_empty():
+		id = str(roster[randi() % roster.size()])
+	if id.is_empty():
 		return
-	var id := str(roster[randi() % roster.size()])
 	var scale: Dictionary = DB.section_scale(section)
 	var elite_scale: Dictionary = DB.section_elite_scale(section)
 	main.spawn_enemy(id, _edge_pos(randf() * TAU), true, 0.0, scale, elite_scale)
@@ -145,9 +153,33 @@ func _spawn_elite(section: Dictionary) -> void:
 
 
 ## Force a wave right now (used by the headless enemy test).
-func debug_spawn_wave() -> void:
-	var section: Dictionary = DB.section_for_minute(float(G.run_time) / 60.0)
+func debug_spawn_wave(map_id := "") -> void:
+	var mid := map_id if not map_id.is_empty() else _map_id
+	var section: Dictionary = DB.section_for_minute(float(G.run_time) / 60.0, mid)
 	_spawn_wave(section, G.run_time)
+
+
+## Sync spawner state after a dev time-skip (F6) so the era, spawn rate,
+## carry-over roster, elite cadence, one-shot events and boss schedule match
+## normal progression at `t` without dumping skipped past events all at once.
+func sync_to_time(t: float) -> void:
+	var minute := t / 60.0
+	var section: Dictionary = DB.section_for_minute(minute, _map_id)
+	_section_id = str(section["id"])
+	_section_start_t = float(section.get("start", 0.0)) * 60.0
+	_wave_t = minf(_wave_t, 0.5)
+	var elite_every := float(section.get("elite_every", 60.0))
+	if elite_every > 0.0:
+		_elite_t = minf(_elite_t, maxf(5.0, elite_every))
+	while _event_idx < _events.size() and float(_events[_event_idx]["t"]) <= t:
+		_event_idx += 1
+	while _boss_idx < _sorted_bosses.size() and float(_sorted_bosses[_boss_idx]["t"]) < t:
+		var b_id := str(_sorted_bosses[_boss_idx]["id"])
+		if bool(DB.BOSSES.get(b_id, {}).get("final", false)):
+			break
+		_boss_idx += 1
+	if t >= 900.0:
+		_final_phase_t = 0.0
 
 
 func _run_event(ev: Dictionary) -> void:

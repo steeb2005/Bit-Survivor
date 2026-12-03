@@ -170,7 +170,7 @@ func ring_pos(dist := 0.0) -> Vector2:
 func spawn_enemy(id: String, pos: Vector2, is_elite := false, warmup := 0.0, scale := {}, elite_scale := {}) -> Enemy:
 	var e: Enemy = _acquire_enemy()
 	world.add_child(e)
-	var data: Dictionary = DB.ENEMIES[id].duplicate()
+	var data: Dictionary = DB.enemy_data(id)
 	data["_id"] = id
 	var diff: Dictionary = DB.difficulty(float(G.run_time) / 60.0)
 	var hp_mult := float(diff["hp"]) * float(scale.get("hp", 1.0))
@@ -190,7 +190,7 @@ func spawn_enemy(id: String, pos: Vector2, is_elite := false, warmup := 0.0, sca
 ## too, so a ring of Mummies in the late game is as tough as the Mummies
 ## that walk in from the edge.
 func current_section_scale() -> Dictionary:
-	return DB.section_scale(DB.section_for_minute(float(G.run_time) / 60.0))
+	return DB.section_scale(DB.section_for_minute(float(G.run_time) / 60.0, G.current_map_id()))
 
 
 func spawn_event_ring(id: String, count: int) -> void:
@@ -253,7 +253,8 @@ func spawn_event_fountain() -> void:
 ## elite is tougher in every way (not just bigger).
 func spawn_event_elite_wave(count: int) -> void:
 	hud.banner(L.t("banner.elite_wave"), UiText.COL_RED)
-	var section: Dictionary = DB.section_for_minute(float(G.run_time) / 60.0)
+	var section: Dictionary = DB.section_for_minute(float(G.run_time) / 60.0, G.current_map_id())
+	var dedicated: Array = section.get("dedicated_elites", [])
 	var pool: Array = DB.section_roster(section)
 	var scale: Dictionary = DB.section_scale(section)
 	var elite_scale: Dictionary = DB.section_elite_scale(section)
@@ -261,7 +262,11 @@ func spawn_event_elite_wave(count: int) -> void:
 		if enemies.size() >= DB.MAX_ENEMIES:
 			return
 		var a := TAU * float(i) / float(count)
-		var id := str(pool[randi() % pool.size()])
+		var id := ""
+		if not dedicated.is_empty() and (i == 0 or pool.is_empty()):
+			id = str(dedicated[randi() % dedicated.size()])
+		else:
+			id = str(pool[randi() % pool.size()])
 		spawn_enemy(id, player.global_position + Vector2.from_angle(a) * 300.0, true, 0.6, scale, elite_scale)
 
 
@@ -303,7 +308,8 @@ func on_boss_died(b: Boss) -> void:
 	spawn_pickup("coin_bag", 0, pos + Vector2(-10, 6))
 	if b.is_final:
 		hud.hide_boss()
-		win_run()
+		var boss_title := str(DB.BOSSES.get(b.id, {}).get("title", b.id))
+		win_run(boss_title)
 	else:
 		hud.banner(L.t("banner.boss_slain"), UiText.COL_GOLD)
 
@@ -671,17 +677,25 @@ func _on_player_died() -> void:
 	end_screen.open(false)
 
 
-func win_run() -> void:
+func win_run(boss_title := "") -> void:
 	if won or game_over:
 		return
 	won = true
+	var title := boss_title
+	if title.is_empty():
+		var sched := DB.boss_schedule_for_map(G.current_map_id())
+		if not sched.is_empty():
+			var last_id := str(sched[sched.size() - 1]["id"])
+			title = str(DB.BOSSES.get(last_id, {}).get("title", last_id))
+		else:
+			title = "FINAL BOSS"
 	Sfx.stop_music()
 	Sfx.play("win", -2.0)
-	hud.banner(L.t("banner.win"), UiText.COL_GOLD)
+	hud.banner(L.f("banner.win_fmt", [title]), UiText.COL_GOLD)
 	await get_tree().create_timer(1.6).timeout
 	G.end_run(true)
 	get_tree().paused = true
-	end_screen.open(true)
+	end_screen.open(true, title)
 
 
 func restart_run() -> void:
@@ -707,9 +721,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F2:
 				G.add_xp(DB.xp_for_level(G.level) * 3)
 			KEY_F3:
-				var ids := DB.BOSSES.keys()
-				debug_spawn_boss(str(ids[_dev_boss_i % ids.size()]))
-				_dev_boss_i += 1
+				var sched := DB.boss_schedule_for_map(G.current_map_id())
+				if not sched.is_empty() and (active_boss == null or not is_instance_valid(active_boss)):
+					var entry: Dictionary = sched[_dev_boss_i % sched.size()]
+					debug_spawn_boss(str(entry["id"]))
+					_dev_boss_i += 1
 			KEY_F4:
 				for e in enemies.duplicate():
 					if is_instance_valid(e) and e.alive:
@@ -717,7 +733,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F5:
 				bomb()
 			KEY_F6:
-				freeze_all(5.0)
+				debug_advance_time(120.0)
 			KEY_F7:
 				player.invulnerable_god = not player.invulnerable_god
 				hud.toast(L.t("toast.god_on") if player.invulnerable_god else L.t("toast.god_off"))
@@ -750,10 +766,11 @@ func debug_grant_all() -> void:
 
 
 func debug_spawn_all_enemies() -> void:
+	var all_ids: Array = DB.ENEMIES.keys() + DB.ELITES.keys()
 	var i := 0
-	for id in DB.ENEMIES:
-		var a := TAU * float(i) / float(DB.ENEMIES.size())
-		spawn_enemy(id, player.global_position + Vector2.from_angle(a) * 260.0, false, 0.4)
+	for id in all_ids:
+		var a := TAU * float(i) / float(all_ids.size())
+		spawn_enemy(str(id), player.global_position + Vector2.from_angle(a) * 260.0, false, 0.4)
 		i += 1
 
 
@@ -781,3 +798,14 @@ func debug_spawn_secret_pickups() -> void:
 ## player to engage it immediately instead of walking in from off-screen.
 func debug_spawn_boss(id: String) -> void:
 	spawn_boss(id, 220.0)
+
+
+## Debug helper (F6): advance the run clock by `seconds` and sync the spawner
+## so spawn rate, era roster, difficulty scaling, events and boss schedule
+## behave just like reaching that timestamp naturally.
+func debug_advance_time(seconds := 120.0) -> void:
+	G.run_time += seconds
+	if spawner != null:
+		spawner.sync_to_time(G.run_time)
+	if hud != null:
+		hud.toast(L.f("toast.time_skip_fmt", [DB.format_time(G.run_time)]))

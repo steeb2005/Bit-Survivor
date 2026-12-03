@@ -50,8 +50,9 @@ func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mul
 	speed = float(data["spd"]) * spd_mult
 	dmg = float(data["dmg"]) * dmg_mult
 	xp_value = int(data["xp"])
-	elite = is_elite
-	if is_elite:
+	var dedicated_elite := bool(data.get("dedicated_elite", false))
+	elite = is_elite or dedicated_elite
+	if is_elite and not dedicated_elite:
 		hp *= float(elite_scale.get("hp", 12.0))
 		max_hp = hp
 		dmg *= float(elite_scale.get("dmg", 1.5))
@@ -70,7 +71,7 @@ func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mul
 	_slow_until = 0.0
 	_sep_vec = Vector2.ZERO
 	_sep_t = randf() * SEP_INTERVAL
-	_base_scale = float(data.get("scale", 1.0)) * (1.45 if is_elite else 1.0)
+	_base_scale = float(data.get("scale", 1.0)) * (1.45 if (is_elite and not dedicated_elite) else 1.0)
 	scale = Vector2.ONE * _base_scale
 	_base_alpha = float(data.get("alpha", 1.0))
 	_warmup = warmup
@@ -79,7 +80,7 @@ func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mul
 		sprite = AnimatedSprite2D.new()
 		add_child(sprite)
 	sprite.sprite_frames = SpriteLib.enemy_frames(id)
-	sprite.modulate = Color(1.0, 0.82, 0.82) if is_elite else Color(1, 1, 1)
+	sprite.modulate = Color(1.0, 0.82, 0.82) if (is_elite and not dedicated_elite) else Color(1, 1, 1)
 	modulate = Color(1, 1, 1, _base_alpha)
 	sprite.play("Move")
 	sprite.frame = randi() % sprite.sprite_frames.get_frame_count("Move")

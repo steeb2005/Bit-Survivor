@@ -12,7 +12,7 @@ func _ready() -> void:
 	visible = false
 
 
-func open(win: bool) -> void:
+func open(win: bool, boss_title := "") -> void:
 	for c in get_children():
 		c.queue_free()
 	add_child(UiText.dim_overlay(0.75 if win else 0.7))
@@ -31,7 +31,11 @@ func open(win: bool) -> void:
 	v.add_child(UiKit.flourish("flourish_dark" if win else "flourish_light"))
 	if win:
 		v.add_child(UiText.label(L.t("end.win_title"), 40, UiKit.COL_INK_GOLD, 0))
-		v.add_child(UiText.label(L.t("end.win_text"), 17, col_text, 0))
+		var clean_name := boss_title.strip_edges()
+		if clean_name.to_upper().begins_with("THE "):
+			clean_name = clean_name.substr(4)
+		var display_name := clean_name.capitalize() if not clean_name.is_empty() else "Final Boss"
+		v.add_child(UiText.label(L.f("end.win_text_fmt", [display_name]), 17, col_text, 0))
 	else:
 		v.add_child(UiText.label(L.t("end.lose_title"), 40, UiText.COL_RED, 6))
 		v.add_child(UiText.label(L.t("end.lose_text"), 17, col_text, 0))

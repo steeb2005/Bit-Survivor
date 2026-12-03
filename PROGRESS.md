@@ -126,7 +126,7 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
       map is selected) and the hover-tooltip content (level, description,
       live stats, unlocked milestones).
       **Verified: UI_OK (46 checks).**
-- [x] Dev hotkeys (F1–F8) for testing: grant weapons, level up, spawn boss, nuke, etc.
+- [x] Dev hotkeys (F1–F8) for testing: grant weapons, level up, spawn per-map boss (F3), nuke, bomb, +2:00 time skip (F6), god mode, gold.
 - [x] Export presets for **Windows** (x86_64, embedded PCK) and **Linux** (x86_64)
       in `export_presets.cfg`
 - [x] Balance pass from playtesting (HP curves, spawn density, boss difficulty —
@@ -149,21 +149,27 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ## Changelog
 
+### 2026-12-03 — Per-map F3 boss summon & repeatable F6 +2:00 time skip
+
+- **Per-map F3 boss hotkey (`scripts/main.gd`)**: `F3` now pulls from `DB.boss_schedule_for_map(G.current_map_id())` instead of cycling all global `DB.BOSSES` keys, so each arena summons only its own scheduled bosses (and only advances the cycle when no boss is currently active).
+- **Repeatable F6 +2:00 time skip (`scripts/main.gd`, `scripts/systems/enemy_spawner.gd`, `scripts/ui/loc.gd`)**: Replaced the F6 5s freeze hotkey with `debug_advance_time(120.0)` + `EnemySpawner.sync_to_time(G.run_time)`. Each press adds 2 minutes to `G.run_time`, shows a `TIME +2:00 (MM:SS)` toast, updates the current spawn era / carry-over elapsed time / wave & elite cadence / global difficulty scaling to match normal progression at that timestamp, fast-forwards past skipped one-shot events and mid-bosses, and keeps the map's final boss eligible when reaching 15:00+.
+- **Docs (`GAMEDATA.md`, `PROGRESS.md`)**: Updated section 15 dev hotkeys table and progress log.
+
 ### 2026-12-01 — Custom animated Bat spritesheet, 32×32 golden Aura, VFX & UI polish
 
 - **Biome world details & breakables (`ground.gd`, `breakable_prop.gd`,
   `assets/sprites/Props/`)**:
   - Added gently curving trails (`frequency = 0.0085`, `octaves = 1`) and
-    subtle floor patches on a dedicated `_trail_layer` (`TileMapLayer`) using a
-    16-tile rounded-edge autotile with alpha-feathered edges so paths blend
-    smoothly over the ground without sharp corners.
+	subtle floor patches on a dedicated `_trail_layer` (`TileMapLayer`) using a
+	16-tile rounded-edge autotile with alpha-feathered edges so paths blend
+	smoothly over the ground without sharp corners.
   - Added 12 crisp pixel-art biome prop sprites and sparse Y-sorted placement
-    (2–3 props per 24×24 chunk, minimum 88 px apart, never on trails): oak trees
-    & bushes (Grass), stone pillars & boulders (Dungeon), snow pines & ice spires
-    (Snow), cacti & sandstone obelisks (Sand).
+	(2–3 props per 24×24 chunk, minimum 88 px apart, never on trails): oak trees
+	& bushes (Grass), stone pillars & boulders (Dungeon), snow pines & ice spires
+	(Snow), cacti & sandstone obelisks (Sand).
   - Added sparse breakable props (0–1 per chunk: lantern posts, braziers, ice
-    crystals, sand urns, crystal caches) that break on weapon hits to drop coins,
-    heals, or rare pickups.
+	crystals, sand urns, crystal caches) that break on weapon hits to drop coins,
+	heals, or rare pickups.
 - **Orbit Orb sprite & icon (`Proj_Orbit_Orb.png`, `Icon_Orbit_Orb.png`,
   `Icons_All_16px.png`)**: Replaced the `64×16` (4 frames of `16×16`) orbiting
   orb spritesheet with a deeper-toned purple-violet runic orb design (dark

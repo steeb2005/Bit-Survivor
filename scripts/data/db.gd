@@ -193,7 +193,8 @@ const MAP_ORDER := ["Grass", "Dungeon", "Snow", "Sand", "CrystalCaves"]
 
 
 # ---------------------------------------------------------------------------
-# Enemies — 34 types, absolute stats. hp/dmg scale with run time in the spawner.
+# Enemies — 34 existing + 21 map-specific types, absolute stats.
+# hp/dmg scale with run time in the spawner.
 # ---------------------------------------------------------------------------
 const ENEMIES := {
 	"Bat": {"hp": 8.0, "spd": 52.5, "dmg": 5.0, "xp": 1},
@@ -230,10 +231,59 @@ const ENEMIES := {
 	"Beetle": {"hp": 84.0, "spd": 30.8, "dmg": 13.0, "xp": 6},
 	"Crystal_Golem": {"hp": 112.0, "spd": 22.4, "dmg": 18.0, "xp": 8},
 	"Magma_Slime": {"hp": 98.0, "spd": 32.2, "dmg": 16.0, "xp": 8},
+	# Grass new
+	"Briar_Boar": {"hp": 68.0, "spd": 44.0, "dmg": 14.0, "xp": 6},
+	"Moss_Golem": {"hp": 105.0, "spd": 23.0, "dmg": 17.0, "xp": 8},
+	# Dungeon new
+	"Gargoyle": {"hp": 78.0, "spd": 35.0, "dmg": 15.0, "xp": 6},
+	"Bone_Hulk": {"hp": 110.0, "spd": 24.0, "dmg": 18.0, "xp": 8},
+	# Snow new
+	"Ice_Mite": {"hp": 5.0, "spd": 62.0, "dmg": 4.0, "xp": 1},
+	"Frost_Wisp": {"hp": 6.0, "spd": 68.0, "dmg": 5.0, "xp": 1},
+	"Rime_Slime": {"hp": 13.0, "spd": 32.0, "dmg": 6.0, "xp": 1},
+	"Frost_Wolf": {"hp": 18.0, "spd": 66.0, "dmg": 9.0, "xp": 2},
+	"Frozen_Draugr": {"hp": 26.0, "spd": 42.0, "dmg": 10.0, "xp": 3},
+	"Ice_Banshee": {"hp": 22.0, "spd": 48.0, "dmg": 11.0, "xp": 3, "alpha": 0.8},
+	"Yeti": {"hp": 76.0, "spd": 34.0, "dmg": 15.0, "xp": 6},
+	"Ice_Golem": {"hp": 116.0, "spd": 22.0, "dmg": 18.0, "xp": 8},
+	# Sand new
+	"Dust_Sprite": {"hp": 5.0, "spd": 67.0, "dmg": 4.0, "xp": 1},
+	"Scorpion": {"hp": 11.0, "spd": 54.0, "dmg": 7.0, "xp": 2},
+	"Jackal_Raider": {"hp": 21.0, "spd": 56.0, "dmg": 9.0, "xp": 2},
+	"Sun_Idol": {"hp": 34.0, "spd": 36.0, "dmg": 11.0, "xp": 3},
+	# CrystalCaves new
+	"Crystal_Mite": {"hp": 6.0, "spd": 60.0, "dmg": 5.0, "xp": 1},
+	"Glow_Bat": {"hp": 8.0, "spd": 56.0, "dmg": 5.0, "xp": 1},
+	"Spore_Puff": {"hp": 13.0, "spd": 30.0, "dmg": 6.0, "xp": 1},
+	"Amethyst_Spider": {"hp": 18.0, "spd": 62.0, "dmg": 9.0, "xp": 2},
+	"Prism_Wraith": {"hp": 52.0, "spd": 52.0, "dmg": 14.0, "xp": 5, "alpha": 0.85},
 }
 
 # ---------------------------------------------------------------------------
-# Bosses — spawn times in BOSS_SCHEDULE. "final": killing it wins the run.
+# Dedicated Elite Champions — 2 per map, custom sprites under assets/sprites/Elites.
+# Their base stats already reflect elite tier (multiplied by difficulty & section
+# scale, NOT double-multiplied by elite_hp/elite_dmg).
+# ---------------------------------------------------------------------------
+const ELITES := {
+	# Grass
+	"Alpha_Goblin": {"hp": 180.0, "spd": 56.0, "dmg": 15.0, "xp": 55, "scale": 1.45},
+	"Elder_Stag": {"hp": 420.0, "spd": 42.0, "dmg": 22.0, "xp": 75, "scale": 1.5},
+	# Dungeon
+	"Blood_Acolyte": {"hp": 210.0, "spd": 46.0, "dmg": 16.0, "xp": 60, "scale": 1.45},
+	"Dread_Knight": {"hp": 480.0, "spd": 34.0, "dmg": 24.0, "xp": 80, "scale": 1.5},
+	# Snow
+	"Frost_Warchief": {"hp": 220.0, "spd": 44.0, "dmg": 17.0, "xp": 60, "scale": 1.45},
+	"Glacier_Brute": {"hp": 500.0, "spd": 28.0, "dmg": 25.0, "xp": 85, "scale": 1.5},
+	# Sand
+	"Scarab_Champion": {"hp": 230.0, "spd": 38.0, "dmg": 16.0, "xp": 60, "scale": 1.45},
+	"Anubis_Guard": {"hp": 470.0, "spd": 36.0, "dmg": 24.0, "xp": 80, "scale": 1.5},
+	# CrystalCaves
+	"Geode_Shell": {"hp": 240.0, "spd": 34.0, "dmg": 16.0, "xp": 65, "scale": 1.45},
+	"Prism_Sentinel": {"hp": 520.0, "spd": 30.0, "dmg": 25.0, "xp": 85, "scale": 1.5},
+}
+
+# ---------------------------------------------------------------------------
+# Bosses — 6 existing + 9 map-specific bosses. "final": killing it wins the run.
 # ---------------------------------------------------------------------------
 const BOSSES := {
 	"Slime_King": {"hp": 900.0, "spd": 32.2, "dmg": 14.0, "xp": 60, "scale": 1.6, "r": 12.0, "title": "SLIME KING", "enrage": 120.0},
@@ -242,6 +292,19 @@ const BOSSES := {
 	"Demon_Lord": {"hp": 4800.0, "spd": 36.4, "dmg": 26.0, "xp": 130, "scale": 1.8, "r": 14.0, "title": "DEMON LORD", "enrage": 100.0},
 	"Reaper": {"hp": 3200.0, "spd": 67.2, "dmg": 30.0, "xp": 120, "scale": 1.5, "r": 12.0, "title": "THE REAPER", "enrage": 75.0},
 	"Vampire_Lord": {"hp": 9000.0, "spd": 42.0, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "VAMPIRE LORD", "final": true, "enrage": 95.0},
+	# Grass
+	"Sylvan_Hydra": {"hp": 8500.0, "spd": 40.0, "dmg": 32.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "SYLVAN HYDRA", "final": true, "enrage": 95.0},
+	# Snow
+	"Wendigo": {"hp": 950.0, "spd": 44.0, "dmg": 15.0, "xp": 65, "scale": 1.6, "r": 12.0, "title": "THE WENDIGO", "enrage": 115.0},
+	"Frost_Wyrm": {"hp": 2900.0, "spd": 38.0, "dmg": 23.0, "xp": 110, "scale": 1.8, "r": 14.0, "title": "FROST WYRM", "enrage": 105.0},
+	"Ice_Queen": {"hp": 8800.0, "spd": 40.0, "dmg": 33.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "ICE QUEEN", "final": true, "enrage": 95.0},
+	# Sand
+	"Giant_Scorpion": {"hp": 950.0, "spd": 38.0, "dmg": 15.0, "xp": 65, "scale": 1.6, "r": 12.0, "title": "GIANT SCORPION", "enrage": 115.0},
+	"Pharaoh_Lich": {"hp": 9000.0, "spd": 38.0, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "PHARAOH LICH", "final": true, "enrage": 95.0},
+	# CrystalCaves
+	"Crystal_Wyrm": {"hp": 1800.0, "spd": 42.0, "dmg": 19.0, "xp": 85, "scale": 1.7, "r": 13.0, "title": "CRYSTAL WYRM", "enrage": 110.0},
+	"Crystal_Titan": {"hp": 3600.0, "spd": 30.0, "dmg": 26.0, "xp": 120, "scale": 1.8, "r": 14.0, "title": "CRYSTAL TITAN", "enrage": 100.0},
+	"Crystal_Crab": {"hp": 9200.0, "spd": 42.0, "dmg": 35.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "CRYSTAL CRAB", "final": true, "enrage": 95.0},
 }
 
 const BOSS_SCHEDULE := [
@@ -251,6 +314,34 @@ const BOSS_SCHEDULE := [
 	{"t": 780.0, "id": "Demon_Lord"},
 	{"t": 900.0, "id": "Vampire_Lord"},
 ]
+
+const MAP_BOSS_SCHEDULES := {
+	"Grass": [
+		{"t": 300.0, "id": "Slime_King"},
+		{"t": 480.0, "id": "Treant"},
+		{"t": 900.0, "id": "Sylvan_Hydra"},
+	],
+	"Dungeon": [
+		{"t": 720.0, "id": "Reaper"},
+		{"t": 780.0, "id": "Demon_Lord"},
+		{"t": 900.0, "id": "Vampire_Lord"},
+	],
+	"Snow": [
+		{"t": 300.0, "id": "Wendigo"},
+		{"t": 660.0, "id": "Frost_Wyrm"},
+		{"t": 900.0, "id": "Ice_Queen"},
+	],
+	"Sand": [
+		{"t": 300.0, "id": "Giant_Scorpion"},
+		{"t": 660.0, "id": "Stone_Golem"},
+		{"t": 900.0, "id": "Pharaoh_Lich"},
+	],
+	"CrystalCaves": [
+		{"t": 480.0, "id": "Crystal_Wyrm"},
+		{"t": 720.0, "id": "Crystal_Titan"},
+		{"t": 900.0, "id": "Crystal_Crab"},
+	],
+}
 
 # One-shot timed events:
 #   ring        — enemies surround the player
@@ -354,8 +445,297 @@ const SPAWN_SECTIONS := [
 	},
 ]
 
+## Per-map spawn sections (eras) matching each map's roster.
+const MAP_SPAWN_SECTIONS := {
+	"Grass": [
+		{
+			"id": "early", "start": 0.0, "end": 3.0,
+			"pool": ["Rat", "Bee", "Slime", "Shroom", "Crow"],
+			"dedicated_elites": [],
+			"carry": [], "carry_time": 0.0,
+			"interval": 1.1, "batch": 3,
+			"hp": 1.0, "dmg": 1.0, "spd": 1.0, "xp": 1.0,
+			"elite_every": 75.0, "elite_hp": 8.0, "elite_dmg": 1.3,
+		},
+		{
+			"id": "mid_a", "start": 3.0, "end": 5.0,
+			"pool": ["Slime", "Shroom", "Crow", "Goblin", "Pumpkin"],
+			"dedicated_elites": [],
+			"carry": [], "carry_time": 0.0,
+			"interval": 1.0, "batch": 3,
+			"hp": 1.1, "dmg": 1.05, "spd": 1.0, "xp": 1.2,
+			"elite_every": 60.0, "elite_hp": 7.0, "elite_dmg": 1.35,
+		},
+		{
+			"id": "mid_b", "start": 5.0, "end": 8.0,
+			"pool": ["Goblin", "Pumpkin", "Wisp"],
+			"dedicated_elites": ["Alpha_Goblin"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.9, "batch": 3,
+			"hp": 1.2, "dmg": 1.1, "spd": 1.0, "xp": 1.4,
+			"elite_every": 55.0, "elite_hp": 6.0, "elite_dmg": 1.4,
+		},
+		{
+			"id": "late_a", "start": 8.0, "end": 10.5,
+			"pool": ["Toad", "Biter_Plant", "Briar_Boar"],
+			"dedicated_elites": ["Alpha_Goblin"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.8, "batch": 4,
+			"hp": 1.3, "dmg": 1.15, "spd": 1.02, "xp": 1.8,
+			"elite_every": 50.0, "elite_hp": 5.0, "elite_dmg": 1.4,
+		},
+		{
+			"id": "late_b", "start": 10.5, "end": 13.0,
+			"pool": ["Toad", "Biter_Plant", "Briar_Boar", "Moss_Golem"],
+			"dedicated_elites": ["Elder_Stag"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.7, "batch": 4,
+			"hp": 1.4, "dmg": 1.2, "spd": 1.03, "xp": 2.2,
+			"elite_every": 45.0, "elite_hp": 4.5, "elite_dmg": 1.45,
+		},
+		{
+			"id": "endgame", "start": 13.0, "end": 999.0,
+			"pool": ["Biter_Plant", "Briar_Boar", "Moss_Golem"],
+			"dedicated_elites": ["Elder_Stag"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.55, "batch": 5,
+			"hp": 1.5, "dmg": 1.25, "spd": 1.05, "xp": 2.5,
+			"elite_every": 35.0, "elite_hp": 4.0, "elite_dmg": 1.5,
+		},
+	],
+	"Dungeon": [
+		{
+			"id": "early", "start": 0.0, "end": 3.0,
+			"pool": ["Bat", "Skull", "Spider"],
+			"dedicated_elites": [],
+			"carry": [], "carry_time": 0.0,
+			"interval": 1.1, "batch": 3,
+			"hp": 1.0, "dmg": 1.0, "spd": 1.0, "xp": 1.0,
+			"elite_every": 75.0, "elite_hp": 8.0, "elite_dmg": 1.3,
+		},
+		{
+			"id": "mid_a", "start": 3.0, "end": 5.0,
+			"pool": ["Skull", "Spider", "Candle", "Zombie", "Skeleton", "Imp"],
+			"dedicated_elites": [],
+			"carry": [], "carry_time": 0.0,
+			"interval": 1.0, "batch": 3,
+			"hp": 1.1, "dmg": 1.05, "spd": 1.0, "xp": 1.2,
+			"elite_every": 60.0, "elite_hp": 7.0, "elite_dmg": 1.35,
+		},
+		{
+			"id": "mid_b", "start": 5.0, "end": 8.0,
+			"pool": ["Zombie", "Skeleton", "Imp", "Ghost", "Cultist", "Grimoire"],
+			"dedicated_elites": ["Blood_Acolyte"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.9, "batch": 3,
+			"hp": 1.2, "dmg": 1.1, "spd": 1.0, "xp": 1.4,
+			"elite_every": 55.0, "elite_hp": 6.0, "elite_dmg": 1.4,
+		},
+		{
+			"id": "late_a", "start": 8.0, "end": 10.5,
+			"pool": ["Cultist", "Grimoire", "Flame_Skull", "Mimic", "Gargoyle"],
+			"dedicated_elites": ["Blood_Acolyte"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.8, "batch": 4,
+			"hp": 1.3, "dmg": 1.15, "spd": 1.02, "xp": 1.8,
+			"elite_every": 50.0, "elite_hp": 5.0, "elite_dmg": 1.4,
+		},
+		{
+			"id": "late_b", "start": 10.5, "end": 13.0,
+			"pool": ["Flame_Skull", "Mimic", "Gargoyle", "Bone_Hulk"],
+			"dedicated_elites": ["Dread_Knight"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.7, "batch": 4,
+			"hp": 1.4, "dmg": 1.2, "spd": 1.03, "xp": 2.2,
+			"elite_every": 45.0, "elite_hp": 4.5, "elite_dmg": 1.45,
+		},
+		{
+			"id": "endgame", "start": 13.0, "end": 999.0,
+			"pool": ["Mimic", "Gargoyle", "Bone_Hulk"],
+			"dedicated_elites": ["Dread_Knight"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.55, "batch": 5,
+			"hp": 1.5, "dmg": 1.25, "spd": 1.05, "xp": 2.5,
+			"elite_every": 35.0, "elite_hp": 4.0, "elite_dmg": 1.5,
+		},
+	],
+	"Snow": [
+		{
+			"id": "early", "start": 0.0, "end": 3.0,
+			"pool": ["Ice_Mite", "Frost_Wisp", "Rime_Slime"],
+			"dedicated_elites": [],
+			"carry": [], "carry_time": 0.0,
+			"interval": 1.1, "batch": 3,
+			"hp": 1.0, "dmg": 1.0, "spd": 1.0, "xp": 1.0,
+			"elite_every": 75.0, "elite_hp": 8.0, "elite_dmg": 1.3,
+		},
+		{
+			"id": "mid_a", "start": 3.0, "end": 5.0,
+			"pool": ["Frost_Wisp", "Rime_Slime", "Snowman", "Frost_Wolf", "Frozen_Draugr"],
+			"dedicated_elites": [],
+			"carry": [], "carry_time": 0.0,
+			"interval": 1.0, "batch": 3,
+			"hp": 1.1, "dmg": 1.05, "spd": 1.0, "xp": 1.2,
+			"elite_every": 60.0, "elite_hp": 7.0, "elite_dmg": 1.35,
+		},
+		{
+			"id": "mid_b", "start": 5.0, "end": 8.0,
+			"pool": ["Snowman", "Frost_Wolf", "Frozen_Draugr", "Ice_Banshee"],
+			"dedicated_elites": ["Frost_Warchief"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.9, "batch": 3,
+			"hp": 1.2, "dmg": 1.1, "spd": 1.0, "xp": 1.4,
+			"elite_every": 55.0, "elite_hp": 6.0, "elite_dmg": 1.4,
+		},
+		{
+			"id": "late_a", "start": 8.0, "end": 10.5,
+			"pool": ["Frozen_Draugr", "Ice_Banshee", "Yeti"],
+			"dedicated_elites": ["Frost_Warchief"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.8, "batch": 4,
+			"hp": 1.3, "dmg": 1.15, "spd": 1.02, "xp": 1.8,
+			"elite_every": 50.0, "elite_hp": 5.0, "elite_dmg": 1.4,
+		},
+		{
+			"id": "late_b", "start": 10.5, "end": 13.0,
+			"pool": ["Yeti", "Ice_Golem"],
+			"dedicated_elites": ["Glacier_Brute"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.7, "batch": 4,
+			"hp": 1.4, "dmg": 1.2, "spd": 1.03, "xp": 2.2,
+			"elite_every": 45.0, "elite_hp": 4.5, "elite_dmg": 1.45,
+		},
+		{
+			"id": "endgame", "start": 13.0, "end": 999.0,
+			"pool": ["Yeti", "Ice_Golem"],
+			"dedicated_elites": ["Glacier_Brute"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.55, "batch": 5,
+			"hp": 1.5, "dmg": 1.25, "spd": 1.05, "xp": 2.5,
+			"elite_every": 35.0, "elite_hp": 4.0, "elite_dmg": 1.5,
+		},
+	],
+	"Sand": [
+		{
+			"id": "early", "start": 0.0, "end": 3.0,
+			"pool": ["Worm", "Dust_Sprite", "Scorpion"],
+			"dedicated_elites": [],
+			"carry": [], "carry_time": 0.0,
+			"interval": 1.1, "batch": 3,
+			"hp": 1.0, "dmg": 1.0, "spd": 1.0, "xp": 1.0,
+			"elite_every": 75.0, "elite_hp": 8.0, "elite_dmg": 1.3,
+		},
+		{
+			"id": "mid_a", "start": 3.0, "end": 5.0,
+			"pool": ["Scorpion", "Crab", "Jackal_Raider"],
+			"dedicated_elites": [],
+			"carry": [], "carry_time": 0.0,
+			"interval": 1.0, "batch": 3,
+			"hp": 1.1, "dmg": 1.05, "spd": 1.0, "xp": 1.2,
+			"elite_every": 60.0, "elite_hp": 7.0, "elite_dmg": 1.35,
+		},
+		{
+			"id": "mid_b", "start": 5.0, "end": 8.0,
+			"pool": ["Crab", "Jackal_Raider", "Snake", "Sun_Idol"],
+			"dedicated_elites": ["Scarab_Champion"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.9, "batch": 3,
+			"hp": 1.2, "dmg": 1.1, "spd": 1.0, "xp": 1.4,
+			"elite_every": 55.0, "elite_hp": 6.0, "elite_dmg": 1.4,
+		},
+		{
+			"id": "late_a", "start": 8.0, "end": 10.5,
+			"pool": ["Snake", "Sun_Idol", "Cactus", "Mummy", "Beetle"],
+			"dedicated_elites": ["Scarab_Champion"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.8, "batch": 4,
+			"hp": 1.3, "dmg": 1.15, "spd": 1.02, "xp": 1.8,
+			"elite_every": 50.0, "elite_hp": 5.0, "elite_dmg": 1.4,
+		},
+		{
+			"id": "late_b", "start": 10.5, "end": 13.0,
+			"pool": ["Cactus", "Mummy", "Beetle"],
+			"dedicated_elites": ["Anubis_Guard"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.7, "batch": 4,
+			"hp": 1.4, "dmg": 1.2, "spd": 1.03, "xp": 2.2,
+			"elite_every": 45.0, "elite_hp": 4.5, "elite_dmg": 1.45,
+		},
+		{
+			"id": "endgame", "start": 13.0, "end": 999.0,
+			"pool": ["Mummy", "Beetle"],
+			"dedicated_elites": ["Anubis_Guard"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.55, "batch": 5,
+			"hp": 1.5, "dmg": 1.25, "spd": 1.05, "xp": 2.5,
+			"elite_every": 35.0, "elite_hp": 4.0, "elite_dmg": 1.5,
+		},
+	],
+	"CrystalCaves": [
+		{
+			"id": "early", "start": 0.0, "end": 3.0,
+			"pool": ["Crystal_Mite", "Glow_Bat", "Spore_Puff"],
+			"dedicated_elites": [],
+			"carry": [], "carry_time": 0.0,
+			"interval": 1.1, "batch": 3,
+			"hp": 1.0, "dmg": 1.0, "spd": 1.0, "xp": 1.0,
+			"elite_every": 75.0, "elite_hp": 8.0, "elite_dmg": 1.3,
+		},
+		{
+			"id": "mid_a", "start": 3.0, "end": 5.0,
+			"pool": ["Glow_Bat", "Spore_Puff", "Amethyst_Spider", "Eyeball", "Jellyfish", "Jelly_Cube"],
+			"dedicated_elites": [],
+			"carry": [], "carry_time": 0.0,
+			"interval": 1.0, "batch": 3,
+			"hp": 1.1, "dmg": 1.05, "spd": 1.0, "xp": 1.2,
+			"elite_every": 60.0, "elite_hp": 7.0, "elite_dmg": 1.35,
+		},
+		{
+			"id": "mid_b", "start": 5.0, "end": 8.0,
+			"pool": ["Amethyst_Spider", "Eyeball", "Jellyfish", "Jelly_Cube"],
+			"dedicated_elites": ["Geode_Shell"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.9, "batch": 3,
+			"hp": 1.2, "dmg": 1.1, "spd": 1.0, "xp": 1.4,
+			"elite_every": 55.0, "elite_hp": 6.0, "elite_dmg": 1.4,
+		},
+		{
+			"id": "late_a", "start": 8.0, "end": 10.5,
+			"pool": ["Prism_Wraith"],
+			"dedicated_elites": ["Geode_Shell"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.8, "batch": 4,
+			"hp": 1.3, "dmg": 1.15, "spd": 1.02, "xp": 1.8,
+			"elite_every": 50.0, "elite_hp": 5.0, "elite_dmg": 1.4,
+		},
+		{
+			"id": "late_b", "start": 10.5, "end": 13.0,
+			"pool": ["Prism_Wraith", "Magma_Slime", "Crystal_Golem"],
+			"dedicated_elites": ["Prism_Sentinel"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.7, "batch": 4,
+			"hp": 1.4, "dmg": 1.2, "spd": 1.03, "xp": 2.2,
+			"elite_every": 45.0, "elite_hp": 4.5, "elite_dmg": 1.45,
+		},
+		{
+			"id": "endgame", "start": 13.0, "end": 999.0,
+			"pool": ["Prism_Wraith", "Magma_Slime", "Crystal_Golem"],
+			"dedicated_elites": ["Prism_Sentinel"],
+			"carry": [], "carry_time": 0.0,
+			"interval": 0.55, "batch": 5,
+			"hp": 1.5, "dmg": 1.25, "spd": 1.05, "xp": 2.5,
+			"elite_every": 35.0, "elite_hp": 4.0, "elite_dmg": 1.5,
+		},
+	],
+}
+
 ## The weakest ids in the game: they only ever spawn in the first sections.
-const WEAK_IDS := ["Bat", "Rat", "Slime", "Skull", "Shroom"]
+const WEAK_IDS := [
+	"Bat", "Rat", "Slime", "Skull", "Shroom", "Bee",
+	"Ice_Mite", "Frost_Wisp", "Rime_Slime",
+	"Worm", "Dust_Sprite",
+	"Crystal_Mite", "Glow_Bat", "Spore_Puff",
+]
 
 # Hard cap on simultaneous enemies. Chosen from the measured cost curve:
 # with the throttled separation steering the script side of a tick costs
@@ -550,7 +930,18 @@ const MEAT_HEAL := 60.0
 # Helpers
 # ---------------------------------------------------------------------------
 static func enemy_sheet_path(id: String) -> String:
+	if ELITES.has(id):
+		return SPRITES_DIR + "/Elites/Elite_%s.png" % id
 	return SPRITES_DIR + "/Enemies/Enemy_%s.png" % id
+
+
+## Lookup stats for either an ordinary enemy or a dedicated elite champion.
+static func enemy_data(id: String) -> Dictionary:
+	if ELITES.has(id):
+		var d: Dictionary = ELITES[id].duplicate()
+		d["dedicated_elite"] = true
+		return d
+	return ENEMIES[id].duplicate()
 
 
 static func boss_sheet_path(id: String) -> String:
@@ -924,18 +1315,58 @@ static func difficulty(minute: float) -> Dictionary:
 	return {"hp": hp, "dmg": dmg, "spd": spd}
 
 
+## Spawn sections for a map id (falls back to default SPAWN_SECTIONS).
+static func sections_for_map(map_id: String) -> Array:
+	if MAP_SPAWN_SECTIONS.has(map_id):
+		return MAP_SPAWN_SECTIONS[map_id]
+	return SPAWN_SECTIONS
+
+
+## Boss schedule for a map id (falls back to default BOSS_SCHEDULE).
+static func boss_schedule_for_map(map_id: String) -> Array:
+	if MAP_BOSS_SCHEDULES.has(map_id):
+		return MAP_BOSS_SCHEDULES[map_id]
+	return BOSS_SCHEDULE
+
+
+## Timed events tailored to the map's roster at each event timestamp.
+static func events_for_map(map_id: String) -> Array:
+	if not MAP_SPAWN_SECTIONS.has(map_id):
+		return EVENTS.duplicate(true)
+	var out: Array = []
+	for ev in EVENTS:
+		var copy: Dictionary = ev.duplicate(true)
+		var etype := str(copy["type"])
+		var t := float(copy["t"])
+		if etype == "ring" or etype == "rush" or etype == "swarm":
+			var sec: Dictionary = section_for_minute(t / 60.0, map_id)
+			var pool: Array = sec.get("pool", [])
+			if not pool.is_empty():
+				# Deterministic thematic pick from the current era's pool.
+				copy["id"] = str(pool[int(t / 60.0) % pool.size()])
+		elif etype == "boss":
+			# Only Dungeon uses the extra Reaper hunts; other maps already have
+			# dedicated 3-boss schedules and get an elite wave instead.
+			if map_id != "Dungeon":
+				copy = {"t": t, "type": "elite_wave", "count": 3}
+		out.append(copy)
+	return out
+
+
 ## Index of the spawn section that covers `minute`.
-static func section_index_for_minute(minute: float) -> int:
-	for i in SPAWN_SECTIONS.size():
-		var s: Dictionary = SPAWN_SECTIONS[i]
+static func section_index_for_minute(minute: float, map_id := "") -> int:
+	var sections := sections_for_map(map_id)
+	for i in sections.size():
+		var s: Dictionary = sections[i]
 		if minute < float(s["end"]):
 			return i
-	return SPAWN_SECTIONS.size() - 1
+	return sections.size() - 1
 
 
 ## The spawn section that covers `minute`.
-static func section_for_minute(minute: float) -> Dictionary:
-	return SPAWN_SECTIONS[section_index_for_minute(minute)]
+static func section_for_minute(minute: float, map_id := "") -> Dictionary:
+	var sections := sections_for_map(map_id)
+	return sections[section_index_for_minute(minute, map_id)]
 
 
 ## Seconds since the section started (used for the carry-over roster).

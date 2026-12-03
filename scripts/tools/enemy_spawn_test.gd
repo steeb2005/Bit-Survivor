@@ -28,6 +28,7 @@ func _ok(cond: bool, what: String) -> bool:
 func run(p_main: Node) -> bool:
 	main = p_main
 	main.player.invulnerable_god = true
+	await _check_all_sprites()
 	await _check_sections()
 	await _check_tier_scaling()
 	await _check_xp_scaling()
@@ -38,41 +39,64 @@ func run(p_main: Node) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# 1 + 2: roster and weak-id checks
+# 0: every enemy, dedicated elite and boss sprite loads cleanly
+# ---------------------------------------------------------------------------
+func _check_all_sprites() -> void:
+	for id in DB.ENEMIES:
+		var sf := SpriteLib.enemy_frames(str(id))
+		_ok(sf != null and sf.get_frame_count("Move") == 4, "enemy sprite %s failed to load" % str(id))
+	for id in DB.ELITES:
+		var sf := SpriteLib.enemy_frames(str(id))
+		_ok(sf != null and sf.get_frame_count("Move") == 4, "elite sprite %s failed to load" % str(id))
+	for id in DB.BOSSES:
+		var sf := SpriteLib.boss_frames(str(id))
+		_ok(sf != null and sf.get_frame_count("Move") == 4, "boss sprite %s failed to load" % str(id))
+	print("[etest] sprites verified: %d enemies, %d elites, %d bosses" % [
+		DB.ENEMIES.size(), DB.ELITES.size(), DB.BOSSES.size()])
+
+
+# ---------------------------------------------------------------------------
+# 1 + 2: roster and weak-id checks (across every map)
 # ---------------------------------------------------------------------------
 func _check_sections() -> void:
 	if main.get("spawner") == null:
 		_ok(false, "main scene has no spawner")
 		return
-	for section in DB.SPAWN_SECTIONS:
-		var sid := str(section["id"])
-		var start_min := float(section["start"])
-		_clear_enemies()
-		G.run_time = start_min * 60.0 + 1.0
-		var allowed: Array = DB.section_roster(section)
-		var weak_allowed := false
-		for id in allowed:
-			if DB.is_weak_id(str(id)):
-				weak_allowed = true
-		# Late sections may not carry weak ids at all.
-		if start_min >= 8.0:
-			_ok(not weak_allowed, "%s must not contain weak ids (%s)" % [sid, str(allowed)])
-		# Spawn a bunch of waves and check every single spawn.
-		for w in 12:
-			main.spawner.debug_spawn_wave()
-		var bad: Array = []
-		var weak_seen: Array = []
-		for e in main.enemies:
-			if not is_instance_valid(e) or not e.alive:
-				continue
-			if not allowed.has(e.id):
-				bad.append(e.id)
-			if start_min >= 8.0 and DB.is_weak_id(e.id):
-				weak_seen.append(e.id)
-		_ok(bad.is_empty(), "%s spawned ids outside its roster: %s" % [sid, str(bad)])
-		_ok(weak_seen.is_empty(), "%s spawned weak ids: %s" % [sid, str(weak_seen)])
-		_ok(main.enemies.size() > 0, "%s spawned nothing" % sid)
-		print("[etest] section %-8s roster=%s spawned=%d" % [sid, str(allowed), main.enemies.size()])
+	for map_id in DB.MAP_ORDER:
+		for section in DB.sections_for_map(map_id):
+			var sid := str(section["id"])
+			var start_min := float(section["start"])
+			_clear_enemies()
+			G.run_time = start_min * 60.0 + 1.0
+			var allowed: Array = DB.section_roster(section)
+			var weak_allowed := false
+			for id in allowed:
+				if DB.is_weak_id(str(id)):
+					weak_allowed = true
+			# Late sections may not carry weak ids at all.
+			if start_min >= 8.0:
+				_ok(not weak_allowed, "%s/%s must not contain weak ids (%s)" % [map_id, sid, str(allowed)])
+			# Spawn a bunch of waves and check every single spawn.
+			for w in 6:
+				main.spawner.debug_spawn_wave(map_id)
+			var bad: Array = []
+			var weak_seen: Array = []
+			for e in main.enemies:
+				if not is_instance_valid(e) or not e.alive:
+					continue
+				if not allowed.has(e.id):
+					bad.append(e.id)
+				if start_min >= 8.0 and DB.is_weak_id(e.id):
+					weak_seen.append(e.id)
+			_ok(bad.is_empty(), "%s/%s spawned ids outside its roster: %s" % [map_id, sid, str(bad)])
+			_ok(weak_seen.is_empty(), "%s/%s spawned weak ids: %s" % [map_id, sid, str(weak_seen)])
+			_ok(main.enemies.size() > 0, "%s/%s spawned nothing" % [map_id, sid])
+			for eid in section.get("dedicated_elites", []):
+				_ok(DB.ELITES.has(str(eid)), "%s/%s references unknown dedicated elite %s" % [map_id, sid, str(eid)])
+		for b in DB.boss_schedule_for_map(map_id):
+			_ok(DB.BOSSES.has(str(b["id"])), "%s boss schedule references unknown boss %s" % [map_id, str(b["id"])])
+		print("[etest] map %-12s verified (%d sections, %d bosses)" % [
+			map_id, DB.sections_for_map(map_id).size(), DB.boss_schedule_for_map(map_id).size()])
 
 
 # ---------------------------------------------------------------------------
