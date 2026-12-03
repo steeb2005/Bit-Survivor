@@ -60,7 +60,7 @@ func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if input.length_squared() > 1.0:
 		input = input.normalized()
-	global_position += input * float(G.stats.get("speed", 130.0)) * delta
+	global_position += input * float(G.stats.get("speed", 108.0)) * delta
 	if input.length_squared() > 0.001:
 		aim_dir = input.normalized()
 		if absf(input.x) > 0.01:

@@ -153,7 +153,7 @@ func _physics_process(delta: float) -> void:
 				_lunge_dir = (pl.global_position - global_position).normalized()
 				sprite.play("Attack")
 		State.LUNGE:
-			global_position += _lunge_dir * speed * 4.5 * _slow_mult * delta
+			global_position += _lunge_dir * speed * 3.8 * _slow_mult * delta
 			if _state_t <= 0.0:
 				_state = State.COOLDOWN
 				_state_t = 1.2
@@ -162,7 +162,7 @@ func _physics_process(delta: float) -> void:
 			if _state_t <= 0.0:
 				_state = State.CHASE
 				_state_t = randf_range(0.4, 1.2)
-	_kb = _kb.move_toward(Vector2.ZERO, 400.0 * delta)
+	_kb = _kb.move_toward(Vector2.ZERO, 350.0 * delta)
 	_contact_cd -= delta
 	var contact_dmg := dmg * (1.6 if _state == State.LUNGE else 1.0)
 	if dist < radius + 7.0 and _contact_cd <= 0.0 and pl.invuln <= 0.0:

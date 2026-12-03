@@ -10,7 +10,7 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 | Assets | Survivors Starter Kit v1.0 (sprites) · 10 8 Bit Music Loops (soundtrack) |
 | Icon | `assets/sprites/Weapons/Icons/Icon_Might.png` |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-12-03 — Javelin weapon added, Fireball milestone rebalance, Aura rework & rarer health drops |
+| Last updated | 2026-12-03 — Game pacing pass (Vampire Survivors–style deliberate tempo) |
 
 ---
 
@@ -148,6 +148,18 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-12-03 — Vampire Survivors–style game pacing pass
+
+- **Player movement speed (`scripts/autoload/game.gd`, `scripts/entities/player.gd`)**: Lowered base player speed from `130` to `108` (~17% reduction). Percentage-based modifiers (`Move Speed` passive `+8%/rank`, Ranger `+10%`, `Swiftness` meta `+3%/rank`) remain proportional.
+- **Enemy, elite & boss speeds (`scripts/data/db.gd`, `scripts/entities/boss.gd`)**:
+  - Scaled all `DB.ENEMIES` (55 types), `DB.ELITES` (10 champions), and `DB.BOSSES` (15 bosses) base `spd` values down by ~20% so crowds march steadily instead of sprinting.
+  - Lowered boss lunge multiplier from `4.5×` to `3.8×` (and boss knockback decay from `400` to `350`) so telegraphed lunges remain dodgeable at the calmer player speed.
+- **Weapon projectile speeds, cadence & knockback (`scripts/data/db.gd`, `scripts/weapons/weapon.gd`, `scripts/entities/projectile.gd`, `scripts/entities/enemy.gd`)**:
+  - Relaxed projectile/dash speeds and matched lifetimes/arcs so range stays consistent: Knife `520 → 440` (`life 1.25s`), Axe `420 → 360` (softer gravity `880` & launch arc, `lob_return` `360`), Boomerang `460 → 390` (softer decel/return), Magic Bolt `330 → 285` (shards `260`), Fireball `380 → 325` (`life 1.85s`), Javelin `260 → 230` (`dash_t 0.90s`), Sacred Orb spin `2.4 → 2.05`.
+  - Gently relaxed weapon cooldowns and tick intervals (~7–12%) across the roster, softened enemy knockback decay (`700 → 580`) for weightier shoves, and bumped enemy contact cooldown (`0.55s → 0.60s`).
+- **Spawn pacing (`scripts/data/db.gd`)**: Kept early/mid intervals unchanged so slower walk-ins build a steady Vampire Survivors tide, and lightly eased `late_b` (`0.70s → 0.75s`, `5.33/s`) and `endgame` (`0.55s → 0.60s`, `8.33/s`) across all maps so late-game crowds don't saturate the 300-enemy cap prematurely.
+- **Verification**: `--weapontest` → `WEAPON_OK (136 checks)`, `--enemytest` → `ENEMY_OK (283 checks)`, `--uitest` → `UI_OK (50 checks)`, `--smoketest` → `SMOKE_OK`.
 
 ### 2026-12-03 — Javelin weapon added & Fireball Lv4/Lv7 milestone swap
 

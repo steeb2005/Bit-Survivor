@@ -207,7 +207,7 @@ func recalc_stats() -> void:
 	var p := passives
 	stats = {
 		"max_hp": float(mods.get("max_hp", 100)) + 25.0 * float(p.get("max_hp", 0)) + 10.0 * float(meta.get("vigor", 0)) + float(bonus_max_hp),
-		"speed": 130.0 * float(mods.get("speed_mult", 1.0)) * (1.0 + 0.08 * float(p.get("move_speed", 0))) * (1.0 + 0.03 * float(meta.get("swiftness", 0))),
+		"speed": 108.0 * float(mods.get("speed_mult", 1.0)) * (1.0 + 0.08 * float(p.get("move_speed", 0))) * (1.0 + 0.03 * float(meta.get("swiftness", 0))),
 		"might": float(mods.get("might_mult", 1.0)) * (1.0 + 0.12 * float(p.get("might", 0))) * (1.0 + 0.04 * float(meta.get("power", 0))),
 		"armor": int(mods.get("armor", 0)) + int(p.get("armor", 0)) + int(meta.get("plating", 0)),
 		"regen": float(mods.get("regen_add", 0.0)) + 0.3 * float(p.get("regen", 0)),

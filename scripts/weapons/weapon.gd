@@ -17,10 +17,10 @@ var _orbs: Array = []
 var _orb_angle := 0.0
 var _orb_rehit := {}
 var _orb_rehit_clear_t := 0.0
-var _orb_nova_t := 2.5
+var _orb_nova_t := 2.8
 var _aura_sprite: AnimatedSprite2D = null
 var _aura_t := 0.0
-var _aura_pulse_t := 2.0
+var _aura_pulse_t := 2.2
 var _javelins: Array = []
 var _jav_tex_idle: Texture2D = null
 var _jav_tex_atk: Texture2D = null
@@ -139,9 +139,9 @@ func _fire_axes() -> void:
 	for i in n:
 		var p := _spawn_proj("axe", player.global_position + Vector2(randf_range(-6, 6), -6))
 		p.behavior = "lob"
-		p.vel = Vector2(player.aim_dir.x * randf_range(40.0, 140.0) + randf_range(-70.0, 70.0), randf_range(-540.0, -460.0))
-		p.gravity = 1150.0
-		p.spin = randf_range(9.0, 13.0)
+		p.vel = Vector2(player.aim_dir.x * randf_range(35.0, 120.0) + randf_range(-60.0, 60.0), randf_range(-470.0, -400.0))
+		p.gravity = 880.0
+		p.spin = randf_range(7.5, 11.0)
 		p.damage = float(stats["damage"])
 		p.pierce = int(stats["pierce"])
 		p._pierce_left = p.pierce
@@ -238,9 +238,9 @@ func _fire_holy_water() -> void:
 		var p := _spawn_proj("flask", player.global_position + Vector2(0, -8))
 		p.behavior = "flask"
 		p.vel = (target - p.position) / float(stats["lifetime"])
-		p.vel.y -= 190.0  # arc up before gravity brings it down
-		p.gravity = 760.0
-		p.spin = 9.0
+		p.vel.y -= 180.0  # arc up before gravity brings it down
+		p.gravity = 560.0
+		p.spin = 7.5
 		p.lifetime = float(stats["lifetime"])
 		p.weapon = self
 	Sfx.play("holy", -8.0)
@@ -340,7 +340,7 @@ func _orbit_tick(delta: float) -> void:
 	if stats.has("nova"):
 		_orb_nova_t -= delta
 		if _orb_nova_t <= 0.0:
-			_orb_nova_t = 2.5
+			_orb_nova_t = 2.8
 			_orb_nova_burst()
 	var now := Time.get_ticks_msec() / 1000.0
 	var n := _orbs.size()
@@ -351,7 +351,7 @@ func _orbit_tick(delta: float) -> void:
 		var pos := player.global_position + Vector2.from_angle(a) * r
 		var orb: AnimatedSprite2D = _orbs[i]
 		orb.position = to_local(pos)
-		orb.rotation += 4.0 * delta
+		orb.rotation += 3.2 * delta
 		var found: Array = _buf
 		found.clear()
 		main.grid.query_circle(pos, 10.0 * float(G.stats.get("area", 1.0)), found)
@@ -412,7 +412,7 @@ func _aura_tick(delta: float) -> void:
 	if stats.has("holy_burst"):
 		_aura_pulse_t -= delta
 		if _aura_pulse_t <= 0.0:
-			_aura_pulse_t = 2.0
+			_aura_pulse_t = 2.2
 			var burst_dmg := float(stats["damage"]) * 1.6
 			var burst: Array = _buf
 			burst.clear()
@@ -584,7 +584,7 @@ func _javelin_begin_dash(j: Dictionary) -> void:
 	if ang.length_squared() < 0.001:
 		ang = Vector2.RIGHT
 	j["angle"] = ang
-	j["dash_t"] = 0.85
+	j["dash_t"] = 0.90
 	(j["hit_ids"] as Dictionary).clear()
 	var prev_tw = j.get("tween")
 	if prev_tw is Tween and prev_tw.is_valid():

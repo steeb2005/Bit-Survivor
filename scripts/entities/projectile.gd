@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 			if lob_return and vel.y > -60.0:
 				var pl := G.player
 				if pl != null and pl.alive:
-					vel = vel.move_toward((pl.global_position - global_position).normalized() * 420.0, 2200.0 * delta)
+					vel = vel.move_toward((pl.global_position - global_position).normalized() * 360.0, 1800.0 * delta)
 		"flask":
 			vel.y += gravity * delta
 			position += vel * delta
@@ -140,7 +140,7 @@ func _physics_process(delta: float) -> void:
 			position += vel * delta
 		"boomerang":
 			if _boomerang_phase == 0:
-				vel = vel.move_toward(Vector2.ZERO, 900.0 * delta)
+				vel = vel.move_toward(Vector2.ZERO, 720.0 * delta)
 				if vel.length() < 20.0:
 					_boomerang_phase = 1
 			else:
@@ -148,12 +148,12 @@ func _physics_process(delta: float) -> void:
 				if pl == null:
 					_expire()
 					return
-				vel = vel.move_toward((pl.global_position - global_position).normalized() * 680.0, 2200.0 * delta)
+				vel = vel.move_toward((pl.global_position - global_position).normalized() * 560.0, 1750.0 * delta)
 				if global_position.distance_to(pl.global_position) < 22.0:
 					_expire()
 					return
 			position += vel * delta
-			rotation += 14.0 * delta
+			rotation += 11.5 * delta
 		"strike":
 			pass  # static visual, damage applied on spawn
 	_check_hits()
@@ -234,8 +234,8 @@ func _split_shards(from_pos: Vector2) -> void:
 		main.projectiles.add_child(s)
 		s.setup_proj(main, "bolt", from_pos)
 		s.behavior = "homing"
-		s.vel = dir * 300.0
-		s.homing_speed = 300.0
+		s.vel = dir * 260.0
+		s.homing_speed = 260.0
 		s.damage = dmg
 		s.pierce = 1
 		s._pierce_left = 1

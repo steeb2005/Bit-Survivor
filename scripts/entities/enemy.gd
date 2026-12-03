@@ -212,7 +212,7 @@ func _physics_process(delta: float) -> void:
 				main.on_goblin_escaped(self)
 			return
 		global_position += (-dir * speed * _slow_mult + _kb) * delta
-		_kb = _kb.move_toward(Vector2.ZERO, 700.0 * delta)
+		_kb = _kb.move_toward(Vector2.ZERO, 580.0 * delta)
 		sprite.flip_h = dir.x < 0.0
 		if _hit_t > 0.0:
 			_hit_t -= delta
@@ -227,11 +227,11 @@ func _physics_process(delta: float) -> void:
 		_sep_t = SEP_INTERVAL if dist < SEP_FAR_DIST else SEP_INTERVAL_FAR
 		_update_separation()
 	global_position += (dir * speed * _slow_mult + _kb + _sep_vec) * delta
-	_kb = _kb.move_toward(Vector2.ZERO, 700.0 * delta)
+	_kb = _kb.move_toward(Vector2.ZERO, 580.0 * delta)
 	# Contact damage.
 	_contact_cd -= delta
 	if dist < radius + 7.0 and _contact_cd <= 0.0 and pl.invuln <= 0.0:
-		_contact_cd = 0.55
+		_contact_cd = 0.60
 		pl.take_damage(dmg, global_position)
 	# Hit flash timing.
 	if _hit_t > 0.0:

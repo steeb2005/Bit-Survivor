@@ -8,7 +8,7 @@ upgrades, pickups, drops and all the numbers in between.
 | Game | Bit Survivor (folder: `Bit Survivor`) |
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Source of truth | `scripts/data/db.gd` (this doc transcribes it 1:1) |
-| Last updated | 2026-12-03 — Javelin weapon added, Fireball Lv4/Lv7 swap, Aura rework & rarer health drops |
+| Last updated | 2026-12-03 — Game pacing pass (Vampire Survivors–style tempo: player/enemy/boss/weapon speeds & cadence) |
 
 > Every value below is read straight from `scripts/data/db.gd` and the systems
 > that consume it (`enemy_spawner.gd`, `main.gd`, `game.gd`, `boss.gd`,
@@ -57,7 +57,7 @@ upgrades, pickups, drops and all the numbers in between.
 | **Ranger** | 100 | +10% Move Speed | Knife |
 | **Cleric** | 105 | +0.3 HP/s Regen | Holy Water |
 
-Shared base stats before bonuses: **130 move speed**, 0 armor, 0 regen, **60 pickup (magnet) radius**, 5% crit chance, 0.45s i-frames after each hit.
+Shared base stats before bonuses: **108 move speed**, 0 armor, 0 regen, **60 pickup (magnet) radius**, 5% crit chance, 0.18s i-frames after each hit.
 
 ---
 
@@ -109,40 +109,40 @@ naturally (dev/debug only).
 
 | Enemy | HP | Speed | Damage | XP | Era | Notes |
 |---|---:|---:|---:|---:|---|---|
-| Rat | 5 | 62 | 4 | 1 | early | weakest trash |
-| Bee | 4 | 70 | 4 | 1 | — | fastest trash tier |
-| Wisp | 5 | 67 | 5 | 1 | mid_b | |
-| Worm | 6 | 56 | 5 | 1 | — | dev-only |
-| Spider | 6 | 64 | 6 | 1 | — | dev-only |
-| Bat | 8 | 53 | 5 | 1 | early | ring event at 2:00 |
-| Skull | 8 | 48 | 6 | 1 | early (+carry to mid_a) | sprite reused for the Cursed Skull secret pickup |
-| Slime | 12 | 34 | 6 | 1 | early (+carry to mid_a) | |
-| Shroom | 14 | 29 | 7 | 1 | early (+carry to mid_a) | slowest early trash |
-| Imp | 10 | 76 | 7 | 2 | mid_a, mid_b | fast mid trash |
-| Crow | 8 | 78 | 6 | 2 | — | fastest enemy in the game |
-| Eyeball | 10 | 67 | 8 | 2 | — | |
-| Jellyfish | 11 | 60 | 8 | 2 | — | |
-| Crab | 12 | 36 | 8 | 2 | mid_a, mid_b | armoured mid trash |
-| Jelly_Cube | 16 | 28 | 8 | 2 | — | |
-| Candle | 10 | 41 | 7 | 2 | — | |
-| Snowman | 15 | 32 | 9 | 2 | — | |
-| Pumpkin | 14 | 35 | 9 | 2 | — | |
-| Skeleton | 20 | 46 | 8 | 2 | mid_a, mid_b | ring event at 6:00 |
-| Zombie | 22 | 41 | 9 | 2 | mid_a, mid_b | rush event at 4:00 |
-| Goblin | 18 | 55 | 9 | 2 | — | dev-only |
-| Ghost | 20 | 42 | 10 | 3 | mid_b | 75 % alpha (semi-transparent); rush event at 7:00 |
-| Snake | 20 | 52 | 9 | 3 | — | |
-| Flame_Skull | 12 | 63 | 11 | 3 | — | |
-| Cultist | 26 | 43 | 11 | 3 | — | |
-| Grimoire | 28 | 39 | 10 | 3 | — | |
-| Mimic | 35 | 49 | 13 | 4 | late_a, late_b, endgame | base for the **Treasure Goblin** variant |
-| Toad | 40 | 34 | 12 | 4 | late_a, late_b | |
-| Cactus | 44 | 25 | 12 | 4 | late_a, late_b | |
-| Biter_Plant | 48 | 24 | 13 | 4 | late_a, late_b, endgame | slowest enemy in the game |
-| Mummy | 70 | 28 | 14 | 6 | late_a, late_b, endgame | swarm event at 9:00 |
-| Beetle | 84 | 31 | 13 | 6 | late_a, late_b, endgame | |
-| Magma_Slime | 98 | 32 | 16 | 8 | late_b, endgame | swarm event at 14:30 |
-| Crystal_Golem | 112 | 22 | 18 | 8 | late_b, endgame | tankiest trash; rush event at 11:30 |
+| Rat | 5 | 49.5 | 4 | 1 | early | weakest trash |
+| Bee | 4 | 56 | 4 | 1 | — | fastest trash tier |
+| Wisp | 5 | 53 | 5 | 1 | mid_b | |
+| Worm | 6 | 45 | 5 | 1 | — | dev-only |
+| Spider | 6 | 51.5 | 6 | 1 | — | dev-only |
+| Bat | 8 | 42 | 5 | 1 | early | ring event at 2:00 |
+| Skull | 8 | 38 | 6 | 1 | early (+carry to mid_a) | sprite reused for the Cursed Skull secret pickup |
+| Slime | 12 | 27 | 6 | 1 | early (+carry to mid_a) | |
+| Shroom | 14 | 23.5 | 7 | 1 | early (+carry to mid_a) | slowest early trash |
+| Imp | 10 | 60.5 | 7 | 2 | mid_a, mid_b | fast mid trash |
+| Crow | 8 | 62.5 | 6 | 2 | — | fastest enemy in the game |
+| Eyeball | 10 | 54 | 8 | 2 | — | |
+| Jellyfish | 11 | 48 | 8 | 2 | — | |
+| Crab | 12 | 29 | 8 | 2 | mid_a, mid_b | armoured mid trash |
+| Jelly_Cube | 16 | 22.5 | 8 | 2 | — | |
+| Candle | 10 | 32.5 | 7 | 2 | — | |
+| Snowman | 15 | 26 | 9 | 2 | — | |
+| Pumpkin | 14 | 28 | 9 | 2 | — | |
+| Skeleton | 20 | 37 | 8 | 2 | mid_a, mid_b | ring event at 6:00 |
+| Zombie | 22 | 32.5 | 9 | 2 | mid_a, mid_b | rush event at 4:00 |
+| Goblin | 18 | 43.5 | 9 | 2 | — | dev-only |
+| Ghost | 20 | 33.5 | 10 | 3 | mid_b | 75 % alpha (semi-transparent); rush event at 7:00 |
+| Snake | 20 | 41.5 | 9 | 3 | — | |
+| Flame_Skull | 12 | 50.5 | 11 | 3 | — | |
+| Cultist | 26 | 34.5 | 11 | 3 | — | |
+| Grimoire | 28 | 31 | 10 | 3 | — | |
+| Mimic | 35 | 39 | 13 | 4 | late_a, late_b, endgame | base for the **Treasure Goblin** variant |
+| Toad | 40 | 27 | 12 | 4 | late_a, late_b | |
+| Cactus | 44 | 20 | 12 | 4 | late_a, late_b | |
+| Biter_Plant | 48 | 19 | 13 | 4 | late_a, late_b, endgame | slowest non-golem enemy |
+| Mummy | 70 | 22.5 | 14 | 6 | late_a, late_b, endgame | swarm event at 9:00 |
+| Beetle | 84 | 24.5 | 13 | 6 | late_a, late_b, endgame | |
+| Magma_Slime | 98 | 26 | 16 | 8 | late_b, endgame | swarm event at 14:30 |
+| Crystal_Golem | 112 | 18 | 18 | 8 | late_b, endgame | tankiest trash; rush event at 11:30 |
 
 **Elite variants** — see §5: HP ×4–8 (per era), damage ×1.3–1.5, speed ×0.9,
 +50 XP, scale ×1.45, guaranteed chest drop.
@@ -166,8 +166,8 @@ an era, so the pressure keeps rising.
 | **mid_a** | 3–5 | Zombie, Skeleton, Imp, Crab (+ Slime, Skull, Shroom carried over for 60 s) | 1.00 × 3 | 3.00 | 1.10 | 1.05 | 1.00 | 1.2 | every 60 s · hp ×7 · dmg ×1.35 |
 | **mid_b** | 5–8 | Zombie, Skeleton, Ghost, Imp, Crab, Wisp | 0.90 × 3 | 3.33 | 1.20 | 1.10 | 1.00 | 1.4 | every 55 s · hp ×6 · dmg ×1.4 |
 | **late_a** | 8–10.5 | Mummy, Toad, Cactus, Mimic, Beetle, Biter_Plant | 0.80 × 4 | 5.00 | 1.30 | 1.15 | 1.02 | 1.8 | every 50 s · hp ×5 · dmg ×1.4 |
-| **late_b** | 10.5–13 | Mummy, Toad, Cactus, Crystal_Golem, Magma_Slime, Mimic, Biter_Plant, Beetle | 0.70 × 4 | 5.71 | 1.40 | 1.20 | 1.03 | 2.2 | every 45 s · hp ×4.5 · dmg ×1.45 |
-| **endgame** | 13+ | Crystal_Golem, Magma_Slime, Mummy, Mimic, Biter_Plant, Beetle | 0.55 × 5 | 9.09 | 1.50 | 1.25 | 1.05 | 2.5 | every 35 s · hp ×4 · dmg ×1.5 |
+| **late_b** | 10.5–13 | Mummy, Toad, Cactus, Crystal_Golem, Magma_Slime, Mimic, Biter_Plant, Beetle | 0.75 × 4 | 5.33 | 1.40 | 1.20 | 1.03 | 2.2 | every 45 s · hp ×4.5 · dmg ×1.45 |
+| **endgame** | 13+ | Crystal_Golem, Magma_Slime, Mummy, Mimic, Biter_Plant, Beetle | 0.60 × 5 | 8.33 | 1.50 | 1.25 | 1.05 | 2.5 | every 35 s · hp ×4 · dmg ×1.5 |
 
 - **Weak ids phase out**: Bat and Rat stop at minute 3, Slime/Skull/Shroom at
   minute 5, and no weak id spawns from minute 8 on.
@@ -219,19 +219,19 @@ mobs follow the era they happen in and get that era's tier multipliers:
 ## 7. Bosses
 
 Stats are absolute — bosses do **not** use the difficulty multipliers. They
-chase, then telegraph (white flash, 0.5s) → **lunge** at 4.5× speed (contact
+chase, then telegraph (white flash, 0.5s) → **lunge** at 3.8× speed (contact
 damage ×1.6 during lunge) → 1.2s cooldown. On **enrage** (alive too long):
 speed ×1.6, damage ×1.3, banner + roar. Killing a boss drops gems + a chest +
 a coin bag.
 
 | Boss | At | HP | Speed | Damage | XP | Enrage after | Scale |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| SLIME KING | 5:00 | 900 | 46 | 14 | 60 | 120s | 1.6 |
-| ANCIENT TREANT | 8:00 | 1,700 | 40 | 18 | 80 | 115s | 1.7 |
-| STONE GOLEM | 11:00 | 2,800 | 34 | 22 | 100 | 110s | 1.8 |
-| DEMON LORD | 13:00 | 4,800 | 52 | 26 | 130 | 100s | 1.8 |
-| THE REAPER | 12:00 & 14:00 (events) | 3,200 | 96 | 30 | 120 | 75s | 1.5 |
-| **VAMPIRE LORD** | 15:00 | 9,000 | 60 | 34 | 200 | 95s | 2.0 |
+| SLIME KING | 5:00 | 900 | 26 | 14 | 60 | 120s | 1.6 |
+| ANCIENT TREANT | 8:00 | 1,700 | 22.5 | 18 | 80 | 115s | 1.7 |
+| STONE GOLEM | 11:00 | 2,800 | 19 | 22 | 100 | 110s | 1.8 |
+| DEMON LORD | 13:00 | 4,800 | 29 | 26 | 130 | 100s | 1.8 |
+| THE REAPER | 12:00 & 14:00 (events) | 3,200 | 54 | 30 | 120 | 75s | 1.5 |
+| **VAMPIRE LORD** | 15:00 | 9,000 | 33.5 | 34 | 200 | 95s | 2.0 |
 
 **Vampire Lord** is `final` — killing it instantly wins the run, even before
 15:00 on the clock. If a boss is still alive when the next one is scheduled,
@@ -259,17 +259,17 @@ the next level-up can offer the evolution (high weight). Evolving applies the
 
 | # | Weapon | Behavior | Dmg | CD | Base extras | Level milestones |
 |---:|---|---|---:|---:|---|---|
-| 1 | **Knife** | Fires at nearest foe | 8 | 0.85 | speed 520, pierce 1, life 1.1s, kb 40 | L3 +1 count · L5 **ricochets off the arena edges** · L7 +2 count |
-| 2 | **Axe** | Lobbed arc | 24 | 1.60 | speed 420, pierce 3, life 2.2s, kb 130 | L3 +1 count · L5 **flies back to you after the apex** · L6 **explodes on impact (60px)** · L8 area ×1.4, +2 pierce |
-| 3 | **Lightning** | Random strikes on-screen | 34 | 2.00 | area 1.0, kb 100 | L4 **each bolt strikes twice** · L5 **chains to a 2nd nearby foe** · L6 +1 count · L8 +1 count |
-| 4 | **Whip** | Melee slash beside you | 13 | 1.15 | area 1.0, kb 160 | L2 area ×1.2 · L4 **strikes both sides at once** · L5 area ×1.3 · L6 **8% lifesteal** · L7 area ×1.3 |
-| 5 | **Holy Water** | Lobbed flask → burning pool | 8 / tick | 2.60 | area 1.0, pool 3.5s, tick 0.4s, kb 0 | L3 +1 count · L5 +1.5s duration · L6 **bursts on impact before the pool forms** · L7 area ×1.35 |
-| 6 | **Boomerang** | Out and back, re-hits | 13 | 1.50 | speed 460, pierce 99, life 3.0s, re-hit 0.45s | L3 +1 count · L5 +1 count · L6 **area ×1.3 + re-hit interval ×0.75** · L8 +1 count |
-| 7 | **Sacred Orb** | Permanent orbiting orbs | 11 / contact | — | 2 orbs, orbit r 56, spin 2.4, re-hit 0.55s | L2/L4/L6/L8 each +1 orb (→ 6 total) · L5 radius ×1.2 · L7 **orbs emit periodic nova pulses** |
-| 8 | **Magic Bolt** | Homing bolts | 12 | 1.10 | 2 bolts, speed 330, pierce 1, life 2.2s | L2 +1 count · L4 +1 count · L5 **splits into shards on the first hit** · L6 +1 pierce · L8 +1 count |
-| 9 | **Aura** | Damaging field around you | 6.5 / tick | — | radius 38, tick 0.55s (no auto +6%/lvl area) | L2/L4/L8 area ×1.12 (max 3 size steps) · L3 **unleashes periodic holy bursts** (1.6× dmg every 2s) · L5 **slows foes inside to 70%** · L6 tick ×0.85 |
-| 10 | **Fireball** | Piercing flame bolt | 32 | 2.00 | speed 380, pierce 2, life 1.6s, kb 110 | L3 +1 count · L4 **explodes on impact (60px)** · L5 +1 pierce · L6 area ×1.3 · L7 **leaves a burning trail behind it** |
-| 11 | **Javelin** | Hovers nearby, then dashes through foes | 18 | 3.80 | 1 dash, speed 260, kb 100 | L2 +1 dash · L3 +1 dash · L4 speed ×1.2 · L5 +1 javelin · L6 **emits a shockwave when changing targets** · L7 +1 dash · L8 dmg ×1.25 |
+| 1 | **Knife** | Fires at nearest foe | 8 | 0.95 | speed 440, pierce 1, life 1.25s, kb 40 | L3 +1 count · L5 **ricochets off the arena edges** · L7 +2 count |
+| 2 | **Axe** | Lobbed arc | 24 | 1.75 | speed 360, pierce 3, life 2.4s, kb 130 | L3 +1 count · L5 **flies back to you after the apex** · L6 **explodes on impact (60px)** · L8 area ×1.4, +2 pierce |
+| 3 | **Lightning** | Random strikes on-screen | 34 | 2.15 | area 1.0, kb 100 | L4 **each bolt strikes twice** · L5 **chains to a 2nd nearby foe** · L6 +1 count · L8 +1 count |
+| 4 | **Whip** | Melee slash beside you | 13 | 1.25 | area 1.0, kb 160 | L2 area ×1.2 · L4 **strikes both sides at once** · L5 area ×1.3 · L6 **8% lifesteal** · L7 area ×1.3 |
+| 5 | **Holy Water** | Lobbed flask → burning pool | 8 / tick | 2.80 | area 1.0, pool 3.5s, tick 0.45s, kb 0 | L3 +1 count · L5 +1.5s duration · L6 **bursts on impact before the pool forms** · L7 area ×1.35 |
+| 6 | **Boomerang** | Out and back, re-hits | 13 | 1.65 | speed 390, pierce 99, life 3.3s, re-hit 0.50s | L3 +1 count · L5 +1 count · L6 **area ×1.3 + re-hit interval ×0.75** · L8 +1 count |
+| 7 | **Sacred Orb** | Permanent orbiting orbs | 11 / contact | — | 2 orbs, orbit r 56, spin 2.05, re-hit 0.60s | L2/L4/L6/L8 each +1 orb (→ 6 total) · L5 radius ×1.2 · L7 **orbs emit periodic nova pulses** |
+| 8 | **Magic Bolt** | Homing bolts | 12 | 1.20 | 2 bolts, speed 285, pierce 1, life 2.5s | L2 +1 count · L4 +1 count · L5 **splits into shards on the first hit** · L6 +1 pierce · L8 +1 count |
+| 9 | **Aura** | Damaging field around you | 6.5 / tick | — | radius 38, tick 0.60s (no auto +6%/lvl area) | L2/L4/L8 area ×1.12 (max 3 size steps) · L3 **unleashes periodic holy bursts** (1.6× dmg every 2.2s) · L5 **slows foes inside to 70%** · L6 tick ×0.85 |
+| 10 | **Fireball** | Piercing flame bolt | 32 | 2.15 | speed 325, pierce 2, life 1.85s, kb 110 | L3 +1 count · L4 **explodes on impact (60px)** · L5 +1 pierce · L6 area ×1.3 · L7 **leaves a burning trail behind it** |
+| 11 | **Javelin** | Hovers nearby, then dashes through foes | 18 | 4.00 | 1 dash, speed 230, kb 100 | L2 +1 dash · L3 +1 dash · L4 speed ×1.2 · L5 +1 javelin · L6 **emits a shockwave when changing targets** · L7 +1 dash · L8 dmg ×1.25 |
 
 ### Evolutions (level 8 + linked passive)
 
@@ -490,16 +490,16 @@ ENEMY_OK), `-- --uitest` (UI regressions, prints UI_OK), `-- --demofight`,
 | Weapon max level | 8 (then evolution) | `weapon_stats()` |
 | Max enemies alive | 300 | `DB.MAX_ENEMIES` |
 | XP gem soft cap | 220 | `DB.GEM_SOFT_CAP` |
-| Base move speed | 130 | `game.gd recalc_stats()` |
+| Base move speed | 108 | `game.gd recalc_stats()` |
 | Base pickup radius | 60 | `game.gd recalc_stats()` |
-| Player i-frames | 0.45s | `player.gd` |
-| Enemy contact cooldown | 0.55s | `enemy.gd` |
-| Boss lunge | 4.5× speed, ×1.6 contact dmg | `boss.gd` |
+| Player i-frames | 0.18s | `player.gd` |
+| Enemy contact cooldown | 0.60s | `enemy.gd` |
+| Boss lunge | 3.8× speed, ×1.6 contact dmg | `boss.gd` |
 | Elite multiplier | HP ×4–8, dmg ×1.3–1.5, spd ×0.9, +50 XP (per era) | `enemy.gd`, `DB.SPAWN_SECTIONS` |
 | Elite timer | every 75s → 35s (per era), from minute 2 | `enemy_spawner.gd` |
 | Separation refresh | ~8 Hz (staggered), 3 Hz off-screen | `enemy.gd` |
 | Spawn position | just outside the view edge (~34 px) | `enemy_spawner.gd` |
-| Spawn rate | 2.73/s → 9.09/s (per era, one wave line) | `DB.SPAWN_SECTIONS` |
+| Spawn rate | 2.73/s → 8.33/s (per era, one wave line) | `DB.SPAWN_SECTIONS` |
 | Peak crowd (measured) | ~176 alive ≈ 4 ms/tick (24 % of a 60 Hz frame) | `enemy_spawn_test.gd` |
 | Run length | 15:00 (win = kill Vampire Lord) | `BOSS_SCHEDULE` |
 | View | 1280×720, zoom 2, canvas stretch | `project.godot` |
