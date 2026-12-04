@@ -602,8 +602,8 @@ func _run_smoketest() -> void:
 			await _smoke_drain(main)
 	print("[smoke] boss exercised")
 
-	# Final boss: killing the Vampire Lord must trigger the win path.
-	main.debug_spawn_boss("Vampire_Lord")
+	# Final boss: killing the Demon Lord must trigger the win path.
+	main.debug_spawn_boss("Demon_Lord")
 	for f in 60:
 		await get_tree().process_frame
 	print("[smoke] final boss spawned, active=", main.active_boss != null, " id=", str(main.active_boss.id) if main.active_boss != null else "none")
@@ -803,7 +803,7 @@ func _run_uishot() -> void:
 		await get_tree().process_frame
 		if pending_levels > 0:
 			await _smoke_drain(main)
-	main.debug_spawn_boss("Vampire_Lord")
+	main.debug_spawn_boss("Demon_Lord")
 	await _wait_frames(30)
 	if main.active_boss != null:
 		main.active_boss.take_damage(9999999.0, false, main.player.global_position, 0.0)

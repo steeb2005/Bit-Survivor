@@ -1,15 +1,16 @@
 class_name Boss
 extends Node2D
-## Boss entity: telegraphed lunge attacks, enrage after 150s, final-boss win hook.
+## Boss entity: telegraphed lunge + unique per-boss signature attack, enrage, final-boss win hook.
 
-## Emitted whenever the boss HP changes. Main hooks this up to the HUD so the
-## boss bar follows the boss even if the damage came from an unusual source.
 signal hp_changed(hp: float, max_hp: float)
 
-enum State { CHASE, WINDUP, LUNGE, COOLDOWN }
+const BossHazardScript = preload("res://scripts/entities/boss_hazard.gd")
+
+enum State { CHASE, WINDUP, LUNGE, COOLDOWN, SPECIAL }
 
 var id := ""
 var title := ""
+var special := ""
 var hp := 100.0
 var max_hp := 100.0
 var speed := 45.0
@@ -31,6 +32,18 @@ var _enrage_at := 120.0
 var _slow_mult := 1.0
 var _slow_until := 0.0
 var _contact_cd := 0.0
+var _special_cd := 3.5
+var _spec_phase := 0
+var _spec_t := 0.0
+var _spec_sub_t := 0.0
+var _spec_angle := 0.0
+var _spec_count := 0
+var _spec_cycle := 0
+var _invuln_mist := false
+var _airborne := false
+var _leap_start := Vector2.ZERO
+var _leap_target := Vector2.ZERO
+var _leap_height := 0.0
 
 
 func setup(p_main: Node, boss_id: String, pos: Vector2) -> void:
@@ -38,6 +51,7 @@ func setup(p_main: Node, boss_id: String, pos: Vector2) -> void:
 	id = boss_id
 	var data: Dictionary = DB.BOSSES[boss_id]
 	title = str(data.get("title", boss_id))
+	special = str(data.get("special", ""))
 	hp = float(data["hp"])
 	max_hp = hp
 	speed = float(data["spd"])
@@ -53,14 +67,23 @@ func setup(p_main: Node, boss_id: String, pos: Vector2) -> void:
 	_enraged = false
 	_slow_mult = 1.0
 	_slow_until = 0.0
+	_special_cd = 3.5
+	_spec_cycle = 0
+	_invuln_mist = false
+	_airborne = false
+	_leap_height = 0.0
 	if sprite == null:
 		sprite = AnimatedSprite2D.new()
 		add_child(sprite)
 	sprite.sprite_frames = SpriteLib.boss_frames(id)
 	sprite.modulate = Color(1, 1, 1)
+	sprite.rotation = 0.0
+	sprite.position = Vector2.ZERO
+	sprite.scale = Vector2.ONE
 	modulate = Color(1, 1, 1)
 	sprite.play("Move")
 	z_index = 2
+	queue_redraw()
 	hp_changed.emit(hp, max_hp)
 
 
@@ -71,21 +94,21 @@ func apply_slow(mult: float, dur: float) -> void:
 
 ## Push the boss away without dealing damage or flashing (aura Holy Pulse).
 func apply_knockback(from_pos: Vector2, kb: float) -> void:
-	if dying or not alive:
+	if dying or not alive or _invuln_mist:
 		return
 	if kb > 0.0 and from_pos.distance_to(global_position) > 0.001:
-		_kb += (global_position - from_pos).normalized() * kb * 0.06
+		var mult := 0.02 if (_state == State.SPECIAL and special == "shell_spin") else 0.06
+		_kb += (global_position - from_pos).normalized() * kb * mult
 
 
 func take_damage(amount: float, _crit: bool, from_pos: Vector2, kb := 0.0) -> void:
-	if dying or not alive:
+	if dying or not alive or _invuln_mist:
 		return
 	hp = maxf(hp - amount, 0.0)
-	# Tell the HUD right away so the boss bar tracks the damage (the HUD is
-	# also synced every physics frame, this keeps it exact and immediate).
 	hp_changed.emit(hp, max_hp)
 	if kb > 0.0 and from_pos.distance_to(global_position) > 0.001:
-		_kb += (global_position - from_pos).normalized() * kb * 0.06
+		var mult := 0.02 if (_state == State.SPECIAL and special == "shell_spin") else 0.06
+		_kb += (global_position - from_pos).normalized() * kb * mult
 	if hp <= 0.0:
 		_die()
 
@@ -93,6 +116,14 @@ func take_damage(amount: float, _crit: bool, from_pos: Vector2, kb := 0.0) -> vo
 func _die() -> void:
 	dying = true
 	alive = false
+	_invuln_mist = false
+	_airborne = false
+	_leap_height = 0.0
+	sprite.rotation = 0.0
+	sprite.position = Vector2.ZERO
+	sprite.scale = Vector2.ONE
+	modulate = Color(1, 1, 1)
+	queue_redraw()
 	sprite.play("Death")
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--smoketest"):
 		print("[boss] died, anim=", sprite.animation, " playing=", sprite.is_playing(), " loop=", sprite.sprite_frames.get_animation_loop("Death"))
@@ -126,7 +157,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if G.run_time > _slow_until:
 		_slow_mult = 1.0
-		if modulate != Color(1, 1, 1):
+		if not _invuln_mist and modulate != Color(1, 1, 1):
 			modulate = Color(1, 1, 1)
 
 	var pl := G.player
@@ -137,15 +168,19 @@ func _physics_process(delta: float) -> void:
 	var dir := to_player.normalized() if dist > 0.001 else Vector2.RIGHT
 	sprite.flip_h = dir.x < 0.0
 	_state_t -= delta
+	_special_cd -= delta
 	match _state:
 		State.CHASE:
 			if sprite.animation != "Move":
 				sprite.play("Move")
 			global_position += (dir * speed * _slow_mult + _kb) * delta
-			if dist < 64.0 and _state_t <= 0.0:
+			var spec_range := 380.0 if special == "slime_slam" else 290.0
+			if not special.is_empty() and _special_cd <= 0.0 and dist < spec_range:
+				_begin_special(dir)
+			elif dist < 64.0 and _state_t <= 0.0:
 				_state = State.WINDUP
 				_state_t = 0.5
-				sprite.play("Hit")  # white flash as telegraph
+				sprite.play("Hit")
 		State.WINDUP:
 			if _state_t <= 0.0:
 				_state = State.LUNGE
@@ -162,9 +197,506 @@ func _physics_process(delta: float) -> void:
 			if _state_t <= 0.0:
 				_state = State.CHASE
 				_state_t = randf_range(0.4, 1.2)
+		State.SPECIAL:
+			_tick_special(delta, pl, dir, dist)
 	_kb = _kb.move_toward(Vector2.ZERO, 350.0 * delta)
 	_contact_cd -= delta
-	var contact_dmg := dmg * (1.6 if _state == State.LUNGE else 1.0)
-	if dist < radius + 7.0 and _contact_cd <= 0.0 and pl.invuln <= 0.0:
-		_contact_cd = 0.6
-		pl.take_damage(contact_dmg, global_position)
+	if not _invuln_mist and not _airborne:
+		var is_pounce := _state == State.SPECIAL and special == "triple_pounce" and _spec_phase == 1
+		var contact_dmg := dmg * (1.6 if (_state == State.LUNGE or is_pounce) else 1.0)
+		if dist < radius + 7.0 and _contact_cd <= 0.0 and pl.invuln <= 0.0:
+			_contact_cd = 0.6
+			pl.take_damage(contact_dmg, global_position)
+
+
+func _draw() -> void:
+	# Ground shadow while Slime King is airborne during its long leap-slam.
+	if _airborne or _leap_height > 0.5:
+		var h_frac := clampf(_leap_height / 78.0, 0.0, 1.0)
+		var rx := lerpf(13.0, 6.5, h_frac)
+		var ry := lerpf(5.5, 2.8, h_frac)
+		draw_set_transform(Vector2(0.0, 8.0), 0.0, Vector2(1.0, ry / rx))
+		draw_circle(Vector2.ZERO, rx, Color(0.0, 0.0, 0.0, lerpf(0.45, 0.22, h_frac)))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# Target circle telegraph while The Wendigo winds up each pounce.
+	if _state == State.SPECIAL and special == "triple_pounce" and _spec_phase == 0 and _spec_sub_t > 0.5:
+		var end_pt := to_local(_leap_target)
+		draw_circle(end_pt, 10.0, Color(0.95, 0.2, 0.25, 0.35))
+		draw_arc(end_pt, 10.0, 0.0, TAU, 24, Color(0.95, 0.2, 0.25, 0.9), 1.5)
+
+
+# ---------------------------------------------------------------------------
+# Unique per-boss signature attacks (15 bosses)
+# ---------------------------------------------------------------------------
+func _begin_special(dir: Vector2) -> void:
+	_state = State.SPECIAL
+	_spec_phase = 0
+	_spec_t = 0.55
+	_spec_sub_t = 0.0
+	_spec_angle = dir.angle()
+	_spec_count = 0
+	sprite.play("Hit")  # telegraph flash
+
+
+func _end_special(cd := 1.1) -> void:
+	_invuln_mist = false
+	_airborne = false
+	_leap_height = 0.0
+	sprite.rotation = 0.0
+	sprite.position = Vector2.ZERO
+	sprite.scale = Vector2.ONE
+	modulate = Color(1, 1, 1)
+	queue_redraw()
+	_state = State.COOLDOWN
+	_state_t = cd
+	_special_cd = randf_range(3.2, 4.4) if _enraged else randf_range(4.6, 6.2)
+
+
+func _tick_special(delta: float, pl: Player, dir: Vector2, _dist: float) -> void:
+	_spec_t -= delta
+	match special:
+		"slime_slam":
+			# Slime King: long-distance animated leap-slam onto the player's position.
+			# Phase 0: crouch/squash charge + place landing telegraph at player spot.
+			# Phase 1: airborne parabolic arc with squash/stretch & ground shadow.
+			# Phase 2: heavy landing squash + acid pool + mini Slimes.
+			if _spec_phase == 0:
+				_leap_start = global_position
+				var to_tgt := pl.global_position - _leap_start
+				var leap_dist := minf(to_tgt.length(), 260.0)
+				_leap_target = _leap_start + (to_tgt.normalized() * leap_dist if to_tgt.length_squared() > 1.0 else Vector2.RIGHT * 40.0)
+				_spawn_telegraph(_leap_target, 52.0, 1.14, dmg * 1.15, Color(0.35, 0.95, 0.45), 1.0, 0.0, 2.4)
+				_spec_phase = 1
+				_spec_t = 0.42
+				sprite.play("Hit")
+			elif _spec_phase == 1:
+				var p := clampf(1.0 - _spec_t / 0.42, 0.0, 1.0)
+				sprite.scale = Vector2(lerpf(1.0, 1.34, p), lerpf(1.0, 0.70, p))
+				sprite.position = Vector2(0.0, lerpf(0.0, 3.5, p))
+				if _spec_t <= 0.0:
+					_airborne = true
+					_spec_phase = 2
+					_spec_t = 0.72
+					sprite.play("Attack")
+					Sfx.play("whip", -6.0, 0.1)
+			elif _spec_phase == 2:
+				var t := clampf(1.0 - _spec_t / 0.72, 0.0, 1.0)
+				global_position = _leap_start.lerp(_leap_target, t)
+				_leap_height = 4.0 * t * (1.0 - t) * 78.0
+				sprite.position = Vector2(0.0, -_leap_height)
+				if t < 0.35:
+					var u := t / 0.35
+					sprite.scale = Vector2(lerpf(0.82, 0.92, u), lerpf(1.28, 1.12, u))
+				elif t < 0.65:
+					sprite.scale = Vector2(1.06, 0.94)
+				else:
+					var u := (t - 0.65) / 0.35
+					sprite.scale = Vector2(lerpf(0.95, 0.78, u), lerpf(1.05, 1.30, u))
+				queue_redraw()
+				if _spec_t <= 0.0:
+					global_position = _leap_target
+					_airborne = false
+					_leap_height = 0.0
+					sprite.position = Vector2(0.0, 4.0)
+					sprite.scale = Vector2(1.46, 0.60)
+					queue_redraw()
+					Sfx.play("bomb", -5.0)
+					Fx.poof(main.fx_layer, global_position, 1.5)
+					if main.camera != null:
+						main.camera.add_trauma(0.35)
+					var n := 4 if _enraged else 3
+					for i in n:
+						var a := TAU * float(i) / float(n) + randf_range(-0.2, 0.2)
+						_spawn_minion("Slime", global_position + Vector2.from_angle(a) * 26.0)
+					_spec_phase = 3
+					_spec_t = 0.24
+			else:
+				var r := clampf(1.0 - _spec_t / 0.24, 0.0, 1.0)
+				sprite.scale = Vector2(lerpf(1.46, 1.0, r), lerpf(0.60, 1.0, r))
+				sprite.position = Vector2(0.0, lerpf(4.0, 0.0, r))
+				if _spec_t <= 0.0:
+					_end_special(1.2)
+
+		"grasping_roots":
+			# Ancient Treant: 3-4 green warning circles along player path that slow on hit.
+			if _spec_t <= 0.0:
+				sprite.play("Attack")
+				Sfx.play("hit", -6.0)
+				var n := 5 if _enraged else 3
+				for i in n:
+					var offset := pl.aim_dir * float(i) * 34.0 + Vector2(randf_range(-26, 26), randf_range(-26, 26))
+					_spawn_telegraph(pl.global_position + offset, 26.0, 0.80, dmg * 0.9, Color(0.28, 0.85, 0.32), 0.50, 1.5, 2.6)
+				_end_special(1.2)
+
+		"venom_volley":
+			# Sylvan Hydra: 3 staggered venom fan bursts leaving short toxic puddles.
+			if _spec_t <= 0.0:
+				sprite.play("Attack")
+				Sfx.play("shoot", -6.0)
+				var sweep := (_spec_count - 1) * 0.28
+				var base_a := (pl.global_position - global_position).angle() + sweep
+				var n := 4 if _enraged else 3
+				for i in n:
+					var a := base_a + (float(i) - float(n - 1) * 0.5) * 0.24
+					_spawn_orb(global_position, Vector2.from_angle(a) * 150.0, dmg * 0.85,
+						Color(0.45, 0.95, 0.25), 6.0, 1.5, 0.0, 0, 2.5, 20.0)
+				_spec_count += 1
+				if _spec_count >= 3:
+					_end_special(1.3)
+				else:
+					_spec_t = 0.45
+
+		"blink_slash":
+			# The Reaper: fades briefly, blinks ahead of player, then lunges through.
+			if _spec_phase == 0:
+				_invuln_mist = true
+				modulate = Color(0.7, 0.2, 0.3, 0.35)
+				_spec_phase = 1
+				_spec_t = 0.40
+			elif _spec_phase == 1:
+				if _spec_t <= 0.0:
+					_invuln_mist = false
+					modulate = Color(1, 1, 1)
+					var ahead := pl.aim_dir if pl.aim_dir.length_squared() > 0.01 else Vector2.RIGHT
+					global_position = pl.global_position + ahead * 105.0
+					Fx.poof(main.fx_layer, global_position, 1.0)
+					_lunge_dir = (pl.global_position - global_position).normalized()
+					_spawn_telegraph(pl.global_position, 24.0, 0.32, 0.0, Color(0.95, 0.2, 0.25))
+					sprite.play("Hit")
+					_spec_phase = 2
+					_spec_t = 0.32
+			elif _spec_phase == 2:
+				if _spec_t <= 0.0:
+					sprite.play("Attack")
+					Sfx.play("whip", -4.0)
+					_spec_phase = 3
+					_spec_t = 0.34
+			else:
+				global_position += _lunge_dir * speed * 4.2 * _slow_mult * delta
+				if _spec_t <= 0.0:
+					_end_special(1.1)
+
+		"hellfire_cross":
+			# Demon Lord: 3 dense rotating pulses of 8-10 fireballs.
+			if _spec_t <= 0.0:
+				sprite.play("Attack")
+				Sfx.play("shoot_fire", -4.0)
+				var n := 10 if _enraged else 8
+				var base := float(_spec_count) * (PI / float(n))
+				for i in n:
+					var a := base + TAU * float(i) / float(n)
+					_spawn_orb(global_position, Vector2.from_angle(a) * 155.0, dmg * 0.90,
+						Color(1.0, 0.30, 0.12), 7.5, 2.2)
+				_spec_count += 1
+				if _spec_count >= 3:
+					_end_special(1.3)
+				else:
+					_spec_t = 0.50
+
+		"blood_nova":
+			# Vampire Lord: alternates between a 2-ring staggered crimson Blood Nova
+			# (after invulnerable mist vanish) and a silent Bat flyby swarm.
+			var cfg: Dictionary = DB.VAMPIRE_NOVA
+			if _spec_cycle % 2 == 0:
+				if _spec_phase == 0:
+					_invuln_mist = true
+					modulate = Color(0.9, 0.2, 0.35, 0.30)
+					Fx.poof(main.fx_layer, global_position, 1.2)
+					_spec_phase = 1
+					_spec_t = 0.70 if _enraged else 0.85
+				elif _spec_phase == 1:
+					if _spec_t <= 0.0:
+						_invuln_mist = false
+						modulate = Color(1, 1, 1)
+						global_position = pl.global_position + Vector2.from_angle(randf() * TAU) * 120.0
+						Fx.sparkle(main.fx_layer, global_position, 1.5)
+						sprite.play("Attack")
+						Sfx.play("boss_roar", -5.0)
+						if main.camera != null:
+							main.camera.add_trauma(0.28)
+						var n: int = int(cfg["orbs_enraged"]) if _enraged else int(cfg["orbs"])
+						for i in n:
+							var a := TAU * float(i) / float(n)
+							_spawn_orb(global_position, Vector2.from_angle(a) * 135.0, dmg * 0.85,
+								Color(0.95, 0.15, 0.32), 6.5, 3.4)
+						_spec_count = 1
+						if _spec_count >= int(cfg["rings"]):
+							_spec_cycle += 1
+							_end_special(1.4)
+						else:
+							_spec_phase = 2
+							_spec_t = 0.30 if _enraged else 0.38
+				else:
+					if _spec_t <= 0.0:
+						var n: int = int(cfg["orbs_enraged"]) if _enraged else int(cfg["orbs"])
+						var half_step := PI / float(n) * float(_spec_count % 2)
+						var orb_spd := 135.0 + float(_spec_count) * 20.0
+						Fx.sparkle(main.fx_layer, global_position, 1.2)
+						sprite.play("Attack")
+						Sfx.play("shoot", -5.0, 0.08)
+						for i in n:
+							var a := half_step + TAU * float(i) / float(n)
+							_spawn_orb(global_position, Vector2.from_angle(a) * orb_spd, dmg * 0.85,
+								Color(1.0, 0.22, 0.42), 6.0, 3.4)
+						_spec_count += 1
+						if _spec_count >= int(cfg["rings"]):
+							_spec_cycle += 1
+							_end_special(1.4)
+						else:
+							_spec_t = 0.30 if _enraged else 0.38
+			else:
+				if _spec_t <= 0.0:
+					sprite.play("Attack")
+					Sfx.play("boss_roar", -4.0)
+					Fx.poof(main.fx_layer, global_position, 1.4)
+					if main.camera != null:
+						main.camera.add_trauma(0.25)
+					var bat_count: int = int(cfg["bat_swarm_enraged"]) if _enraged else int(cfg["bat_swarm"])
+					main.spawn_flyby_flock("Bat", bat_count)
+					_spec_cycle += 1
+					_end_special(1.3)
+
+		"triple_pounce":
+			# The Wendigo: chains 3-4 long, fast, telegraphed dashes that reach
+			# past the player's position so the player must sidestep to dodge.
+			var dash_spd := (340.0 if _enraged else 290.0) * _slow_mult
+			if _spec_phase == 0:
+				if _spec_sub_t < 0.5:
+					var to_pl := pl.global_position - global_position
+					var d := to_pl.length()
+					_lunge_dir = to_pl / d if d > 0.001 else Vector2.RIGHT
+					var travel := clampf(d + 60.0, 155.0, 295.0)
+					_leap_target = global_position + _lunge_dir * travel
+					_spec_sub_t = 1.0
+					queue_redraw()
+				sprite.flip_h = _lunge_dir.x < 0.0
+				if _spec_t <= 0.0:
+					var travel := global_position.distance_to(_leap_target)
+					sprite.play("Attack")
+					Sfx.play("whip", -4.0, 0.08)
+					Fx.poof(main.fx_layer, global_position, 0.9)
+					_spec_phase = 1
+					_spec_sub_t = 0.0
+					_spec_t = travel / maxf(1.0, dash_spd)
+					queue_redraw()
+			else:
+				sprite.flip_h = _lunge_dir.x < 0.0
+				global_position += _lunge_dir * dash_spd * delta
+				if _spec_t <= 0.0:
+					_spec_count += 1
+					if _spec_count >= (4 if _enraged else 3):
+						_end_special(1.5)
+					else:
+						sprite.play("Hit")
+						_spec_phase = 0
+						_spec_sub_t = 0.0
+						_spec_t = 0.30 if _enraged else 0.38
+
+		"ice_breath":
+			# Frost Wyrm: slowly sweeps a cone of frost bolts across ~70 degrees.
+			if _spec_phase == 0:
+				if _spec_t <= 0.0:
+					sprite.play("Attack")
+					_spec_angle = (pl.global_position - global_position).angle() - 0.60
+					_spec_phase = 1
+					_spec_t = 1.35
+					_spec_sub_t = 0.0
+			else:
+				_spec_sub_t -= delta
+				if _spec_sub_t <= 0.0:
+					_spec_sub_t = 0.13 if _enraged else 0.16
+					var step := 1.20 / 8.0
+					var a := _spec_angle + float(_spec_count) * step
+					_spec_count += 1
+					var orb = _spawn_orb(global_position, Vector2.from_angle(a) * 165.0, dmg * 0.80,
+						Color(0.45, 0.88, 1.0), 6.0, 2.2)
+					orb.slow_mult = 0.65
+					orb.slow_dur = 1.0
+					Sfx.play("bolt", -12.0, 0.15)
+				if _spec_t <= 0.0:
+					_end_special(1.3)
+
+		"glacial_barrage":
+			# Ice Queen: 6-8 cyan frost telegraphs around player leaving slowing frost zones.
+			if _spec_t <= 0.0:
+				sprite.play("Attack")
+				Sfx.play("freeze", -6.0)
+				_spawn_telegraph(pl.global_position, 28.0, 0.90, dmg * 0.95, Color(0.42, 0.90, 1.0), 0.55, 1.4, 2.8)
+				var n := 7 if _enraged else 5
+				for i in n:
+					var a := TAU * float(i) / float(n) + randf_range(-0.25, 0.25)
+					var pos := pl.global_position + Vector2.from_angle(a) * randf_range(55.0, 115.0)
+					_spawn_telegraph(pos, 26.0, 0.90, dmg * 0.95, Color(0.42, 0.90, 1.0), 0.55, 1.4, 2.8)
+				_end_special(1.4)
+
+		"venom_lob":
+			# Giant Scorpion: spits 2 rapid wide venom volleys toward predicted position leaving poison pools.
+			if _spec_t <= 0.0:
+				sprite.play("Attack")
+				sprite.frame = 0
+				Sfx.play("shoot", -5.0, 0.1)
+				var lead := pl.global_position + pl.aim_dir * 45.0
+				var base_a := (lead - global_position).angle() + (0.08 if _spec_count % 2 == 1 else -0.08)
+				var n := 6 if _enraged else 5
+				for i in n:
+					var a := base_a + (float(i) - float(n - 1) * 0.5) * 0.24
+					var spd := 150.0 + float(i % 2) * 24.0
+					_spawn_orb(global_position, Vector2.from_angle(a) * spd, dmg * 0.85,
+						Color(0.55, 0.95, 0.25), 6.5, 1.20, 0.0, 0, 3.0, 22.0)
+				_spec_count += 1
+				if _spec_count >= 2:
+					_end_special(1.25)
+				else:
+					_spec_t = 0.36 if _enraged else 0.44
+
+		"seismic_slam":
+			# Stone Golem: alternates between repeated animated ground-pound tremors
+			# (telegraphed impact zones all around to dodge) and throwing 2 Sandstorms
+			# sweeping left and right toward the player.
+			if _spec_cycle % 2 == 0:
+				# Smooth squash/bounce recovery between repeated ground slams.
+				sprite.scale = sprite.scale.lerp(Vector2.ONE, minf(1.0, delta * 9.0))
+				sprite.position = sprite.position.lerp(Vector2.ZERO, minf(1.0, delta * 9.0))
+				if _spec_t <= 0.0:
+					var slams := 4 if _enraged else 3
+					sprite.play("Attack")
+					sprite.frame = 0
+					sprite.scale = Vector2(1.26, 0.76)
+					sprite.position = Vector2(0.0, 3.0)
+					Sfx.play("bomb", -5.0, 0.08)
+					Fx.poof(main.fx_layer, global_position + Vector2(0.0, 8.0), 1.35)
+					if main.camera != null:
+						main.camera.add_trauma(0.32)
+					# Spawn telegraphed ground-strike zones around the arena + player to dodge.
+					var zones := 6 if _enraged else 5
+					_spawn_telegraph(pl.global_position, 26.0, 0.85, dmg * 0.95, Color(0.88, 0.65, 0.32))
+					for i in (zones - 1):
+						var a := TAU * float(i) / float(zones - 1) + float(_spec_count) * 0.55 + randf_range(-0.22, 0.22)
+						var center := global_position.lerp(pl.global_position, 0.45)
+						var pos := center + Vector2.from_angle(a) * randf_range(52.0, 142.0)
+						_spawn_telegraph(pos, 25.0, 0.85, dmg * 0.95, Color(0.88, 0.65, 0.32))
+					_spec_count += 1
+					if _spec_count >= slams:
+						_spawn_ring(global_position, 140.0, 145.0, dmg * 1.05, Color(0.88, 0.68, 0.38))
+						_spec_cycle += 1
+						_end_special(1.4)
+					else:
+						_spec_t = 0.52 if _enraged else 0.64
+			else:
+				if _spec_t <= 0.0:
+					sprite.play("Attack")
+					sprite.frame = 0
+					Sfx.play("boss_roar", -5.0)
+					if main.camera != null:
+						main.camera.add_trauma(0.25)
+					var base_a := (pl.global_position - global_position).angle()
+					var storm_spd := 130.0 if _enraged else 115.0
+					var storm_life := 4.8 if _enraged else 4.2
+					for side: float in [-1.0, 1.0]:
+						var a := base_a + side * 0.55
+						var storm = _spawn_orb(global_position, Vector2.from_angle(a) * storm_spd, dmg * 0.90,
+							Color(0.88, 0.72, 0.42), 12.0, storm_life, 0.75)
+						storm.slow_mult = 0.72
+						storm.slow_dur = 0.9
+						storm.attach_sprite("sandstorm", 1.35)
+					_spec_cycle += 1
+					_end_special(1.4)
+
+		"tomb_curse":
+			# Pharaoh Lich: summons a squad of Mummies + fires a fan of slow-homing cursed golden orbs.
+			if _spec_t <= 0.0:
+				sprite.play("Attack")
+				Sfx.play("holy", -4.0)
+				var m_count := 8 if _enraged else 6
+				for i in m_count:
+					var a := TAU * float(i) / float(m_count)
+					_spawn_minion("Mummy", global_position + Vector2.from_angle(a) * 42.0)
+				var orbs := 5 if _enraged else 3
+				for j in orbs:
+					var a := (pl.global_position - global_position).angle() + (float(j) - float(orbs - 1) * 0.5) * 0.50
+					_spawn_orb(global_position, Vector2.from_angle(a) * 115.0, dmg * 0.95,
+						Color(1.0, 0.82, 0.25), 8.0, 3.8, 2.2)
+				_end_special(1.4)
+
+		"prism_ricochet":
+			# Crystal Wyrm: fires 4-6 crystal shards that bounce once off the arena edges.
+			if _spec_t <= 0.0:
+				sprite.play("Attack")
+				Sfx.play("bolt", -6.0)
+				var base_a := (pl.global_position - global_position).angle()
+				var n := 6 if _enraged else 4
+				for i in n:
+					var a := base_a + (float(i) - float(n - 1) * 0.5) * 0.32
+					_spawn_orb(global_position, Vector2.from_angle(a) * 195.0, dmg * 0.85,
+						Color(0.85, 0.45, 1.0), 6.0, 3.5, 0.0, 1)
+				_end_special(1.2)
+
+		"shatter_spires":
+			# Crystal Titan: cascading line of 5 crystal telegraph bursts toward the player.
+			if _spec_t <= 0.0:
+				sprite.play("Attack")
+				Sfx.play("bomb", -8.0)
+				var line_dir := (pl.global_position - global_position).normalized()
+				var n := 6 if _enraged else 5
+				for i in n:
+					var pos := global_position + line_dir * float(i + 1) * 44.0
+					_spawn_telegraph(pos, 24.0, 0.45 + float(i) * 0.14, dmg * 0.95, Color(0.75, 0.40, 1.0))
+				_end_special(1.3)
+
+		"shell_spin":
+			# Crystal Crab: spins rapidly, chases at 1.8x speed while flinging spiral crystal shards.
+			if _spec_phase == 0:
+				if _spec_t <= 0.0:
+					sprite.play("Attack")
+					Sfx.play("boss_roar", -6.0)
+					_spec_phase = 1
+					_spec_t = 2.4
+					_spec_sub_t = 0.0
+			else:
+				sprite.rotation += 14.0 * delta
+				global_position += (dir * speed * 1.8 * _slow_mult + _kb) * delta
+				_spec_sub_t -= delta
+				if _spec_sub_t <= 0.0:
+					_spec_sub_t = 0.22 if _enraged else 0.28
+					_spec_angle += 0.65
+					for k in 2:
+						var a := _spec_angle + float(k) * PI
+						_spawn_orb(global_position, Vector2.from_angle(a) * 145.0, dmg * 0.80,
+							Color(0.45, 0.95, 0.95), 6.0, 2.6)
+					Sfx.play("shoot", -12.0, 0.2)
+				if _spec_t <= 0.0:
+					_end_special(1.5)
+
+		_:
+			_end_special(1.0)
+
+
+# ---------------------------------------------------------------------------
+# Hazard & summon helpers
+# ---------------------------------------------------------------------------
+func _spawn_orb(pos: Vector2, vel: Vector2, p_dmg: float, col: Color,
+		r := 6.0, life := 3.0, homing := 0.0, ricochet := 0,
+		zone_dur := 0.0, zone_r := 22.0):
+	var h = BossHazardScript.new()
+	main.world.add_child(h)
+	h.setup_orb(main, pos, vel, p_dmg, col, r, life, homing, ricochet, zone_dur, zone_r)
+	return h
+
+
+func _spawn_telegraph(pos: Vector2, r: float, delay: float, p_dmg: float, col: Color,
+		slow_m := 1.0, slow_d := 0.0, zone_dur := 0.0) -> void:
+	var h = BossHazardScript.new()
+	main.world.add_child(h)
+	h.setup_telegraph(main, pos, r, delay, p_dmg, col, slow_m, slow_d, zone_dur)
+
+
+func _spawn_ring(pos: Vector2, max_r: float, spd: float, p_dmg: float, col: Color) -> void:
+	var h = BossHazardScript.new()
+	main.world.add_child(h)
+	h.setup_ring(main, pos, max_r, spd, p_dmg, col)
+
+
+func _spawn_minion(enemy_id: String, pos: Vector2) -> void:
+	if main == null or main.enemies.size() >= DB.MAX_ENEMIES:
+		return
+	main.spawn_enemy(enemy_id, pos, false, 0.35, main.current_section_scale())

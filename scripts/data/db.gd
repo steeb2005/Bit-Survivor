@@ -40,6 +40,7 @@ const PROJ_SHEETS := {
 	"boomerang": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Boomerang.png", 16, 16, 4, 10],
 	"flask": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Holy_Water_Flask.png", 16, 16, 4, 10],
 	"holy_flames": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Holy_Water_Flames.png", 16, 24, 6, 10],
+	"demon_flames": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Demon_Flames.png", 16, 24, 6, 10],
 	"lightning": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Lightning.png", 16, 32, 4, 10],
 	"whip": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Whip.png", 96, 32, 8, 28.0],
 	"orbit": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Orbit_Orb.png", 16, 16, 4, 10],
@@ -48,6 +49,7 @@ const PROJ_SHEETS := {
 	"fireball": [SPRITES_DIR + "/Effects/pvfx/fireball_flight.png", 72, 32, 6, 14.3],
 	"javelin": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Javelin.png", 32, 32, 1, 1],
 	"javelin_attack": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Javelin_Attack.png", 32, 32, 1, 1],
+	"sandstorm": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Sandstorm.png", 24, 24, 4, 12],
 }
 
 const FX_SHEETS := {
@@ -289,33 +291,33 @@ const ELITES := {
 # Bosses — 6 existing + 9 map-specific bosses. "final": killing it wins the run.
 # ---------------------------------------------------------------------------
 const BOSSES := {
-	"Slime_King": {"hp": 900.0, "spd": 26.0, "dmg": 14.0, "xp": 60, "scale": 1.6, "r": 12.0, "title": "SLIME KING", "enrage": 120.0},
-	"Treant": {"hp": 1700.0, "spd": 22.5, "dmg": 18.0, "xp": 80, "scale": 1.7, "r": 13.0, "title": "ANCIENT TREANT", "enrage": 115.0},
-	"Stone_Golem": {"hp": 2800.0, "spd": 19.0, "dmg": 22.0, "xp": 100, "scale": 1.8, "r": 14.0, "title": "STONE GOLEM", "enrage": 110.0},
-	"Demon_Lord": {"hp": 4800.0, "spd": 29.0, "dmg": 26.0, "xp": 130, "scale": 1.8, "r": 14.0, "title": "DEMON LORD", "enrage": 100.0},
-	"Reaper": {"hp": 3200.0, "spd": 54.0, "dmg": 30.0, "xp": 120, "scale": 1.5, "r": 12.0, "title": "THE REAPER", "enrage": 75.0},
-	"Vampire_Lord": {"hp": 9000.0, "spd": 33.5, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "VAMPIRE LORD", "final": true, "enrage": 95.0},
+	"Slime_King": {"hp": 900.0, "spd": 26.0, "dmg": 14.0, "xp": 60, "scale": 1.6, "r": 12.0, "title": "SLIME KING", "enrage": 120.0, "special": "slime_slam"},
+	"Treant": {"hp": 1700.0, "spd": 22.5, "dmg": 18.0, "xp": 80, "scale": 1.7, "r": 13.0, "title": "ANCIENT TREANT", "enrage": 115.0, "special": "grasping_roots"},
+	"Stone_Golem": {"hp": 2800.0, "spd": 19.0, "dmg": 22.0, "xp": 100, "scale": 1.8, "r": 14.0, "title": "STONE GOLEM", "enrage": 110.0, "special": "seismic_slam"},
+	"Demon_Lord": {"hp": 9000.0, "spd": 29.0, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "DEMON LORD", "final": true, "enrage": 95.0, "special": "hellfire_cross"},
+	"Reaper": {"hp": 3200.0, "spd": 54.0, "dmg": 30.0, "xp": 120, "scale": 1.5, "r": 12.0, "title": "THE REAPER", "enrage": 75.0, "special": "blink_slash"},
+	"Vampire_Lord": {"hp": 4800.0, "spd": 33.5, "dmg": 26.0, "xp": 130, "scale": 1.8, "r": 14.0, "title": "VAMPIRE LORD", "enrage": 100.0, "special": "blood_nova"},
 	# Grass
-	"Sylvan_Hydra": {"hp": 8500.0, "spd": 32.0, "dmg": 32.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "SYLVAN HYDRA", "final": true, "enrage": 95.0},
+	"Sylvan_Hydra": {"hp": 8500.0, "spd": 32.0, "dmg": 32.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "SYLVAN HYDRA", "final": true, "enrage": 95.0, "special": "venom_volley"},
 	# Snow
-	"Wendigo": {"hp": 950.0, "spd": 35.0, "dmg": 15.0, "xp": 65, "scale": 1.6, "r": 12.0, "title": "THE WENDIGO", "enrage": 115.0},
-	"Frost_Wyrm": {"hp": 2900.0, "spd": 30.5, "dmg": 23.0, "xp": 110, "scale": 1.8, "r": 14.0, "title": "FROST WYRM", "enrage": 105.0},
-	"Ice_Queen": {"hp": 8800.0, "spd": 32.0, "dmg": 33.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "ICE QUEEN", "final": true, "enrage": 95.0},
+	"Wendigo": {"hp": 950.0, "spd": 35.0, "dmg": 15.0, "xp": 65, "scale": 1.6, "r": 12.0, "title": "THE WENDIGO", "enrage": 115.0, "special": "triple_pounce"},
+	"Frost_Wyrm": {"hp": 2900.0, "spd": 30.5, "dmg": 23.0, "xp": 110, "scale": 1.8, "r": 14.0, "title": "FROST WYRM", "enrage": 105.0, "special": "ice_breath"},
+	"Ice_Queen": {"hp": 8800.0, "spd": 32.0, "dmg": 33.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "ICE QUEEN", "final": true, "enrage": 95.0, "special": "glacial_barrage"},
 	# Sand
-	"Giant_Scorpion": {"hp": 950.0, "spd": 30.5, "dmg": 15.0, "xp": 65, "scale": 1.6, "r": 12.0, "title": "GIANT SCORPION", "enrage": 115.0},
-	"Pharaoh_Lich": {"hp": 9000.0, "spd": 30.5, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "PHARAOH LICH", "final": true, "enrage": 95.0},
+	"Giant_Scorpion": {"hp": 950.0, "spd": 30.5, "dmg": 15.0, "xp": 65, "scale": 1.6, "r": 12.0, "title": "GIANT SCORPION", "enrage": 115.0, "special": "venom_lob"},
+	"Pharaoh_Lich": {"hp": 9000.0, "spd": 30.5, "dmg": 34.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "PHARAOH LICH", "final": true, "enrage": 95.0, "special": "tomb_curse"},
 	# CrystalCaves
-	"Crystal_Wyrm": {"hp": 1800.0, "spd": 33.5, "dmg": 19.0, "xp": 85, "scale": 1.7, "r": 13.0, "title": "CRYSTAL WYRM", "enrage": 110.0},
-	"Crystal_Titan": {"hp": 3600.0, "spd": 24.0, "dmg": 26.0, "xp": 120, "scale": 1.8, "r": 14.0, "title": "CRYSTAL TITAN", "enrage": 100.0},
-	"Crystal_Crab": {"hp": 9200.0, "spd": 33.5, "dmg": 35.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "CRYSTAL CRAB", "final": true, "enrage": 95.0},
+	"Crystal_Wyrm": {"hp": 1800.0, "spd": 33.5, "dmg": 19.0, "xp": 85, "scale": 1.7, "r": 13.0, "title": "CRYSTAL WYRM", "enrage": 110.0, "special": "prism_ricochet"},
+	"Crystal_Titan": {"hp": 3600.0, "spd": 24.0, "dmg": 26.0, "xp": 120, "scale": 1.8, "r": 14.0, "title": "CRYSTAL TITAN", "enrage": 100.0, "special": "shatter_spires"},
+	"Crystal_Crab": {"hp": 9200.0, "spd": 33.5, "dmg": 35.0, "xp": 200, "scale": 2.0, "r": 15.0, "title": "CRYSTAL CRAB", "final": true, "enrage": 95.0, "special": "shell_spin"},
 }
 
 const BOSS_SCHEDULE := [
 	{"t": 300.0, "id": "Slime_King"},
 	{"t": 480.0, "id": "Treant"},
 	{"t": 660.0, "id": "Stone_Golem"},
-	{"t": 780.0, "id": "Demon_Lord"},
-	{"t": 900.0, "id": "Vampire_Lord"},
+	{"t": 780.0, "id": "Vampire_Lord"},
+	{"t": 900.0, "id": "Demon_Lord"},
 ]
 
 const MAP_BOSS_SCHEDULES := {
@@ -326,8 +328,8 @@ const MAP_BOSS_SCHEDULES := {
 	],
 	"Dungeon": [
 		{"t": 720.0, "id": "Reaper"},
-		{"t": 780.0, "id": "Demon_Lord"},
-		{"t": 900.0, "id": "Vampire_Lord"},
+		{"t": 780.0, "id": "Vampire_Lord"},
+		{"t": 900.0, "id": "Demon_Lord"},
 	],
 	"Snow": [
 		{"t": 300.0, "id": "Wendigo"},
@@ -381,6 +383,15 @@ const MAP_FLYBY_EVENTS := {
 	"Snow": {"id": "Frost_Wolf", "count": 26, "banner": "banner.flyby_wolves"},
 	"Sand": {"id": "Jackal_Raider", "count": 26, "banner": "banner.flyby_jackals"},
 	"CrystalCaves": {"id": "Glow_Bat", "count": 48, "banner": "banner.flyby_glow_bats"},
+}
+
+# Vampire Lord signature attack tuning (staggered Blood Nova + silent Bat flyby swarm).
+const VAMPIRE_NOVA := {
+	"orbs": 18,
+	"orbs_enraged": 24,
+	"rings": 2,
+	"bat_swarm": 30,
+	"bat_swarm_enraged": 36,
 }
 
 # ---------------------------------------------------------------------------

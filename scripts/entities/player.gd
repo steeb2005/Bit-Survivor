@@ -15,6 +15,8 @@ var magnet_radius := 60.0
 var sprite: AnimatedSprite2D
 var _bar_t := 0.0
 var _regen_t := 0.0
+var _slow_mult := 1.0
+var _slow_until := 0.0
 var _weapons_node: Node2D
 
 
@@ -56,11 +58,15 @@ func _physics_process(delta: float) -> void:
 		visible = fmod(invuln, 0.10) > 0.04
 		if invuln <= 0.0:
 			visible = true
+	# Slow decay (from boss frost/root hazards).
+	if _slow_mult < 1.0 and G.run_time > _slow_until:
+		_slow_mult = 1.0
+		modulate = Color(1, 1, 1)
 	# Movement.
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if input.length_squared() > 1.0:
 		input = input.normalized()
-	global_position += input * float(G.stats.get("speed", 108.0)) * delta
+	global_position += input * float(G.stats.get("speed", 108.0)) * _slow_mult * delta
 	if input.length_squared() > 0.001:
 		aim_dir = input.normalized()
 		if absf(input.x) > 0.01:
@@ -77,6 +83,14 @@ func _physics_process(delta: float) -> void:
 			hp = minf(hp + regen * _regen_t, max_hp)
 			queue_redraw()
 		_regen_t = 0.0
+
+
+func apply_slow(mult: float, dur: float) -> void:
+	if invulnerable_god:
+		return
+	_slow_mult = minf(_slow_mult, mult)
+	_slow_until = maxf(_slow_until, G.run_time + dur)
+	modulate = Color(0.75, 0.92, 1.15)
 
 
 func take_damage(amount: float, _from_pos: Vector2) -> void:

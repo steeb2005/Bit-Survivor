@@ -270,8 +270,11 @@ func spawn_event_fountain() -> void:
 ## elite is tougher in every way (not just bigger).
 ## Tightly bunched flock (e.g. Dungeon bats, Grass crows) swooping straight
 ## across the arena from one edge and despawning cleanly on the far side.
-func spawn_event_flyby(id: String, count: int, banner_key: String) -> void:
-	hud.banner(L.t(banner_key), UiText.COL_RED)
+## Called directly by bosses (e.g. Vampire Lord) for silent swarms, or via
+## `spawn_event_flyby()` for periodic map events with a HUD banner.
+func spawn_flyby_flock(id: String, count: int, spd_mult := 1.45, life := 11.0) -> void:
+	if player == null:
+		return
 	var angle := randf() * TAU
 	var edge_dir := Vector2.from_angle(angle)
 	var tx := VIEW_HALF.x / maxf(0.001, absf(edge_dir.x))
@@ -286,7 +289,13 @@ func spawn_event_flyby(id: String, count: int, banner_key: String) -> void:
 			return
 		var off := fly_dir * randf_range(-42.0, 42.0) + perp * randf_range(-52.0, 52.0)
 		var e := spawn_enemy(id, origin + off, false, 0.0, scale)
-		e.make_flyby(fly_dir, 1.45, 11.0)
+		e.make_flyby(fly_dir, spd_mult, life)
+
+
+func spawn_event_flyby(id: String, count: int, banner_key: String) -> void:
+	if not banner_key.is_empty():
+		hud.banner(L.t(banner_key), UiText.COL_RED)
+	spawn_flyby_flock(id, count)
 
 
 ## Two thick, tightly grouped walls of enemies closing in from opposite sides.

@@ -10,7 +10,7 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 | Assets | Survivors Starter Kit v1.0 (sprites) · 10 8 Bit Music Loops (soundtrack) |
 | Icon | `assets/sprites/Weapons/Icons/Icon_Might.png` |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-12-03 — Game pacing pass (Vampire Survivors–style deliberate tempo) |
+| Last updated | 2026-12-04 — Vampire Lord Blood Nova & Bat Swarm upgrade |
 
 ---
 
@@ -149,13 +149,25 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ## Changelog
 
+### 2026-12-04 — Vampire Lord Blood Nova & Bat Swarm upgrade
+
+- **Stronger Blood Nova (`scripts/entities/boss.gd`, `scripts/data/db.gd`)**: Upgraded Vampire Lord's `blood_nova` signature attack using `DB.VAMPIRE_NOVA` tuning — after its invulnerable crimson mist vanish, it now unleashes a **2-ring staggered crimson orb wave** (`18` orbs/ring normal = `36` total, `24` orbs/ring enraged = `48` total, second ring angularly offset by half a step and faster) with camera shake and attack SFX.
+- **Silent Bat Flyby Swarm (`scripts/main.gd`, `scripts/entities/boss.gd`)**: Extracted `Main.spawn_flyby_flock()` from `Main.spawn_event_flyby()` so Vampire Lord alternates its 2-ring Blood Nova with a dense **Bat flyby swarm** (`30` Bats normal, `36` enraged, `Enemy.make_flyby()` straight cross-arena swoop with automatic far-side despawn and `DB.MAX_ENEMIES` cap respect) fired silently with boss roar/attack SFX and no random-event HUD banner.
+- **Verification**: `--smoketest` → `SMOKE_OK`, `--weapontest` → `WEAPON_OK (138 checks)`, `--enemytest` → `ENEMY_OK (283 checks)`, `--uitest` → `UI_OK (50 checks)`.
+
+### 2026-12-04 — Unique signature attacks for all 15 bosses
+
+- **Boss hazard system (`scripts/entities/boss_hazard.gd`, `scripts/entities/player.gd`)**: Added `BossHazard` supporting enemy orbs (with optional homing, edge ricochet, and landing pools), pulsing ground telegraphs, damaging/slowing hazard zones, and expanding shockwave rings, plus `Player.apply_slow()` for frost/root effects.
+- **15 unique boss attacks (`scripts/data/db.gd`, `scripts/entities/boss.gd`)**: Added `State.SPECIAL` to `Boss` with a dedicated signature pattern for every boss (scaling up when enraged): Slime Slam (`Slime_King`), Grasping Roots (`Treant`), Venom Volley (`Sylvan_Hydra`), Blink Slash (`Reaper`), Hellfire Cross (`Demon_Lord`), Blood Nova (`Vampire_Lord`), Triple Pounce (`Wendigo`), Ice Breath (`Frost_Wyrm`), Glacial Barrage (`Ice_Queen`), Venom Lob (`Giant_Scorpion`), Seismic Slam (`Stone_Golem`), Tomb Curse (`Pharaoh_Lich`), Prism Ricochet (`Crystal_Wyrm`), Shatter Spires (`Crystal_Titan`), and Shell Spin (`Crystal_Crab`).
+- **Verification**: `--weapontest` → `WEAPON_OK (138 checks)`, `--enemytest` → `ENEMY_OK (283 checks)`, `--uitest` → `UI_OK (50 checks)`, `--smoketest` → `SMOKE_OK`.
+
 ### 2026-12-03 — Random events (per-map Flyby Flocks, Pincer Ambush, Blood Moon) & off-screen enemy wrapping
 
 - **Periodic random events (`scripts/data/db.gd`, `scripts/entities/enemy.gd`, `scripts/main.gd`, `scripts/systems/enemy_spawner.gd`, `scripts/ui/loc.gd`)**:
   - Every `55–80s` (deferred during active boss fights), `EnemySpawner` rolls one of three random events:
-    - **Per-map Flyby Flock (50%)**: Tightly bunched cluster charging straight across the screen (`1.45×` speed, no separation/wrapping, despawns off the far edge): **Bats** (Dungeon), **Crows** (Grass), **Frost Wolves** (Snow), **Jackal Raiders** (Sand), **Glow Bats** (Crystal Caves).
-    - **Pincer Ambush (30%)**: Two parallel walls of `8` current-era enemies closing in from opposite sides.
-    - **Blood Moon (20%)**: `18s` crimson world tint — `+18%` enemy speed, `15%` tighter wave cadence, and **2× XP & gold** drops.
+	- **Per-map Flyby Flock (50%)**: Tightly bunched cluster charging straight across the screen (`1.45×` speed, no separation/wrapping, despawns off the far edge): **Bats** (Dungeon), **Crows** (Grass), **Frost Wolves** (Snow), **Jackal Raiders** (Sand), **Glow Bats** (Crystal Caves).
+	- **Pincer Ambush (30%)**: Two parallel walls of `8` current-era enemies closing in from opposite sides.
+	- **Blood Moon (20%)**: `18s` crimson world tint — `+18%` enemy speed, `15%` tighter wave cadence, and **2× XP & gold** drops.
 - **Off-screen enemy wrapping (`scripts/main.gd`, `scripts/entities/enemy.gd`)**: Non-goblin enemies that fall `> 560 px` behind the player seamlessly wrap to the screen edge ahead of the player so slow mobs never clog `MAX_ENEMIES` and stall spawns.
 - **Verification**: `--weapontest` → `WEAPON_OK (138 checks)`, `--enemytest` → `ENEMY_OK (283 checks; 300 enemies at 4.85 ms/tick, 420 at 5.81 ms/tick)`, `--uitest` → `UI_OK (50 checks)`, `--smoketest` → `SMOKE_OK`.
 

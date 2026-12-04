@@ -8,7 +8,7 @@ upgrades, pickups, drops and all the numbers in between.
 | Game | Bit Survivor (folder: `Bit Survivor`) |
 | Engine | Godot 4.7.2 (GL Compatibility) |
 | Source of truth | `scripts/data/db.gd` (this doc transcribes it 1:1) |
-| Last updated | 2026-12-03 — Game pacing pass (Vampire Survivors–style tempo: player/enemy/boss/weapon speeds & cadence) |
+| Last updated | 2026-12-04 — Vampire Lord Blood Nova upgrade (2-ring staggered nova + silent Bat flyby swarm) |
 
 > Every value below is read straight from `scripts/data/db.gd` and the systems
 > that consume it (`enemy_spawner.gd`, `main.gd`, `game.gd`, `boss.gd`,
@@ -234,14 +234,23 @@ damage ×1.6 during lunge) → 1.2s cooldown. On **enrage** (alive too long):
 speed ×1.6, damage ×1.3, banner + roar. Killing a boss drops gems + a chest +
 a coin bag.
 
-| Boss | At | HP | Speed | Damage | XP | Enrage after | Scale |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| SLIME KING | 5:00 | 900 | 26 | 14 | 60 | 120s | 1.6 |
-| ANCIENT TREANT | 8:00 | 1,700 | 22.5 | 18 | 80 | 115s | 1.7 |
-| STONE GOLEM | 11:00 | 2,800 | 19 | 22 | 100 | 110s | 1.8 |
-| DEMON LORD | 13:00 | 4,800 | 29 | 26 | 130 | 100s | 1.8 |
-| THE REAPER | 12:00 & 14:00 (events) | 3,200 | 54 | 30 | 120 | 75s | 1.5 |
-| **VAMPIRE LORD** | 15:00 | 9,000 | 33.5 | 34 | 200 | 95s | 2.0 |
+| Boss | Map / At | HP | Speed | Damage | XP | Enrage | Signature attack |
+|---|---|---:|---:|---:|---:|---:|---|
+| SLIME KING | Grass 5:00 | 900 | 26 | 14 | 60 | 120s | **Slime Slam** — long-range parabolic leap onto player's spot + acid pool + 3–4 Slimes |
+| ANCIENT TREANT | Grass 8:00 | 1,700 | 22.5 | 18 | 80 | 115s | **Grasping Roots** — telegraphed root zones that slow `0.5×` |
+| **SYLVAN HYDRA** | Grass 15:00 | 8,500 | 32 | 32 | 200 | 95s | **Venom Volley** — 3 staggered venom fans leaving toxic pools |
+| THE REAPER | Dungeon 12:00 / events | 3,200 | 54 | 30 | 120 | 75s | **Blink Slash** — fades, teleports ahead of you, then lunges |
+| VAMPIRE LORD | Dungeon 13:00 | 4,800 | 33.5 | 26 | 130 | 100s | **Blood Nova** — alternates between mist vanish → 2-ring staggered crimson nova (`18` orbs/ring, `24` enraged) and a silent Bat flyby swarm (`30` Bats, `36` enraged) |
+| **DEMON LORD** | Dungeon 15:00 | 9,000 | 29 | 34 | 200 | 95s | **Hellfire Cross** — 3 rotating 8–10 fireball pulses |
+| THE WENDIGO | Snow 5:00 | 950 | 35 | 15 | 65 | 115s | **Triple Pounce** — 3–4 long, fast (`290–340 px/s`) telegraphed dashes that overshoot the player's spot (`1.6×` contact dmg) |
+| FROST WYRM | Snow 11:00 | 2,900 | 30.5 | 23 | 110 | 105s | **Ice Breath** — sweeping `~70°` cone of chilling frost bolts |
+| **ICE QUEEN** | Snow 15:00 | 8,800 | 32 | 33 | 200 | 95s | **Glacial Barrage** — 6–8 cyan frost telegraphs leaving slow zones |
+| GIANT SCORPION | Sand 5:00 | 950 | 30.5 | 15 | 65 | 115s | **Venom Lob** — predictive venom orbs that form poison pools |
+| STONE GOLEM | Sand 11:00 | 2,800 | 19 | 22 | 100 | 110s | **Seismic Slam** — expanding shockwave ring + diagonal boulders |
+| **PHARAOH LICH** | Sand 15:00 | 9,000 | 30.5 | 34 | 200 | 95s | **Tomb Curse** — summons Mummies + slow-homing cursed orb(s) |
+| CRYSTAL WYRM | CrystalCaves 8:00 | 1,800 | 33.5 | 19 | 85 | 110s | **Prism Ricochet** — crystal shards that bounce off screen edges |
+| CRYSTAL TITAN | CrystalCaves 12:00 | 3,600 | 24 | 26 | 120 | 100s | **Shatter Spires** — cascading domino line of crystal bursts |
+| **CRYSTAL CRAB** | CrystalCaves 15:00 | 9,200 | 33.5 | 35 | 200 | 95s | **Shell Spin** — `1.8×` spinning chase flinging spiral crystal shards |
 
 **Vampire Lord** is `final` — killing it instantly wins the run, even before
 15:00 on the clock. If a boss is still alive when the next one is scheduled,
