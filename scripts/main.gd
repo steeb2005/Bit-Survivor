@@ -29,6 +29,7 @@ var _pickup_pool: Array = []
 var game_over := false
 var won := false
 var frozen_until := 0.0
+var blood_moon_until := 0.0
 
 # Reusable grid-query buffers. Every weapon used to allocate a fresh Array
 # per query per frame; with hundreds of enemies that is a lot of garbage.
@@ -151,6 +152,10 @@ func _physics_process(delta: float) -> void:
 	if _gem_merge_t <= 0.0:
 		_gem_merge_t = 1.0
 		_merge_gems()
+	# Subtle crimson world tint during Blood Moon frenzy.
+	var target_tint := Color(1.14, 0.84, 0.84) if is_blood_moon() else Color(1, 1, 1)
+	if world.modulate != target_tint:
+		world.modulate = world.modulate.lerp(target_tint, minf(1.0, delta * 3.0))
 
 
 # ---------------------------------------------------------------------------
@@ -263,6 +268,61 @@ func spawn_event_fountain() -> void:
 ## Several elites from the current spawn section's roster close in from all
 ## sides. The elite multipliers come from the section too, so a late-game
 ## elite is tougher in every way (not just bigger).
+## Tightly bunched flock (e.g. Dungeon bats, Grass crows) swooping straight
+## across the arena from one edge and despawning cleanly on the far side.
+func spawn_event_flyby(id: String, count: int, banner_key: String) -> void:
+	hud.banner(L.t(banner_key), UiText.COL_RED)
+	var angle := randf() * TAU
+	var edge_dir := Vector2.from_angle(angle)
+	var tx := VIEW_HALF.x / maxf(0.001, absf(edge_dir.x))
+	var ty := VIEW_HALF.y / maxf(0.001, absf(edge_dir.y))
+	var origin := player.global_position + edge_dir * (minf(tx, ty) + 52.0)
+	var aim_pt := player.global_position + Vector2(randf_range(-24.0, 24.0), randf_range(-24.0, 24.0))
+	var fly_dir := (aim_pt - origin).normalized()
+	var perp := fly_dir.orthogonal()
+	var scale := current_section_scale()
+	for i in count:
+		if enemies.size() >= DB.MAX_ENEMIES:
+			return
+		var off := fly_dir * randf_range(-42.0, 42.0) + perp * randf_range(-52.0, 52.0)
+		var e := spawn_enemy(id, origin + off, false, 0.0, scale)
+		e.make_flyby(fly_dir, 1.45, 11.0)
+
+
+## Two thick, tightly grouped walls of enemies closing in from opposite sides.
+func spawn_event_pincer(id: String, count_per_side: int) -> void:
+	hud.banner(L.t("banner.pincer"), UiText.COL_RED)
+	var horiz := randf() < 0.5
+	var dir := Vector2.RIGHT if horiz else Vector2.DOWN
+	var perp := dir.orthogonal()
+	var dist := (VIEW_HALF.x if horiz else VIEW_HALF.y) + 38.0
+	var scale := current_section_scale()
+	var rows := 2
+	var per_row := maxi(1, int(ceil(float(count_per_side) / float(rows))))
+	for side: float in [-1.0, 1.0]:
+		var spawned := 0
+		for row in rows:
+			for i in per_row:
+				if spawned >= count_per_side or enemies.size() >= DB.MAX_ENEMIES:
+					break
+				var stagger := 9.0 if (row % 2 == 1) else 0.0
+				var t := (float(i) - float(per_row - 1) * 0.5) * 18.0 + stagger
+				var depth := float(row) * 16.0
+				var pos: Vector2 = player.global_position + dir * ((dist + depth) * side) + perp * t
+				spawn_enemy(id, pos, false, 0.0, scale)
+				spawned += 1
+
+
+func start_blood_moon(dur := 18.0) -> void:
+	blood_moon_until = G.run_time + dur
+	hud.banner(L.t("banner.blood_moon"), UiText.COL_RED)
+	Sfx.play("boss_roar", -6.0)
+
+
+func is_blood_moon() -> bool:
+	return G.run_time < blood_moon_until
+
+
 func spawn_event_elite_wave(count: int) -> void:
 	hud.banner(L.t("banner.elite_wave"), UiText.COL_RED)
 	var section: Dictionary = DB.section_for_minute(float(G.run_time) / 60.0, G.current_map_id())
@@ -346,8 +406,9 @@ func spawn_drops(e: Enemy) -> void:
 		spawn_pickup("coin_bag", 0, pos + Vector2(-12, -8))
 		Fx.sparkle(fx_layer, pos, 1.6)
 		return
+	var blood_moon := is_blood_moon()
 	if e.xp_value > 0:
-		_spawn_clustered_gems(e.xp_value, pos)
+		_spawn_clustered_gems(e.xp_value * (2 if blood_moon else 1), pos)
 	var luck := float(G.stats.get("luck", 0.0))
 	if randf() < 0.08 + luck * 0.02:
 		spawn_pickup("coin", 0, pos)

@@ -21,6 +21,8 @@ var _wave_angle := 0.0
 var _section_id := ""
 var _section_start_t := 0.0
 var _final_phase_t := 0.0
+var _rand_event_t := 55.0
+var _last_rand_event := ""
 
 
 func setup(p_main: Node) -> void:
@@ -35,6 +37,8 @@ func setup(p_main: Node) -> void:
 	_section_id = ""
 	_section_start_t = 0.0
 	_final_phase_t = 0.0
+	_rand_event_t = randf_range(50.0, 68.0)
+	_last_rand_event = ""
 
 
 func _physics_process(delta: float) -> void:
@@ -57,6 +61,8 @@ func _physics_process(delta: float) -> void:
 	var span := maxf(1.0, float(section["end"]) - float(section["start"]))
 	var progress := clampf((minute - float(section["start"])) / span, 0.0, 1.0)
 	var interval := float(section["interval"]) * (1.0 - 0.15 * progress)
+	if main.is_blood_moon():
+		interval *= 0.60
 	_wave_t -= delta
 	if _wave_t <= 0.0:
 		_wave_t = interval
@@ -66,6 +72,15 @@ func _physics_process(delta: float) -> void:
 	while _event_idx < _events.size() and t >= float(_events[_event_idx]["t"]):
 		_run_event(_events[_event_idx])
 		_event_idx += 1
+
+	# Periodic random events (flyby flocks, pincer ambushes, Blood Moon).
+	_rand_event_t -= delta
+	if _rand_event_t <= 0.0:
+		if main.active_boss != null or main.enemies.size() >= DB.MAX_ENEMIES - 30:
+			_rand_event_t = 15.0
+		else:
+			_trigger_random_event(section)
+			_rand_event_t = randf_range(55.0, 80.0)
 
 	# Boss schedule (waits if a boss is still alive).
 	if _boss_idx < _sorted_bosses.size() and t >= float(_sorted_bosses[_boss_idx]["t"]) and main.active_boss == null:
@@ -180,6 +195,35 @@ func sync_to_time(t: float) -> void:
 		_boss_idx += 1
 	if t >= 900.0:
 		_final_phase_t = 0.0
+	_rand_event_t = minf(_rand_event_t, 20.0)
+
+
+func _trigger_random_event(section: Dictionary) -> void:
+	var roll := randf()
+	var pick := "flyby"
+	if roll < 0.50:
+		pick = "flyby"
+	elif roll < 0.80:
+		pick = "pincer"
+	else:
+		pick = "blood_moon"
+	# Avoid firing the same non-flyby event twice in a row or stacking Blood Moon.
+	if pick == "blood_moon" and (main.is_blood_moon() or _last_rand_event == "blood_moon"):
+		pick = "flyby"
+	elif pick == "pincer" and _last_rand_event == "pincer":
+		pick = "flyby"
+	_last_rand_event = pick
+	match pick:
+		"flyby":
+			var fb: Dictionary = DB.MAP_FLYBY_EVENTS.get(_map_id, DB.MAP_FLYBY_EVENTS["Dungeon"])
+			main.spawn_event_flyby(str(fb["id"]), int(fb["count"]), str(fb["banner"]))
+		"pincer":
+			var pool: Array = section.get("pool", [])
+			if not pool.is_empty():
+				var id := str(pool[randi() % pool.size()])
+				main.spawn_event_pincer(id, 18)
+		"blood_moon":
+			main.start_blood_moon(18.0)
 
 
 func _run_event(ev: Dictionary) -> void:

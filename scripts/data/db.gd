@@ -374,6 +374,15 @@ const EVENTS := [
 	{"t": 870.0, "type": "swarm", "id": "Magma_Slime", "count": 12},
 ]
 
+# Per-map signature random flyby flocks (bunched-up cluster swooping across the arena).
+const MAP_FLYBY_EVENTS := {
+	"Grass": {"id": "Crow", "count": 36, "banner": "banner.flyby_crows"},
+	"Dungeon": {"id": "Bat", "count": 48, "banner": "banner.flyby_bats"},
+	"Snow": {"id": "Frost_Wolf", "count": 26, "banner": "banner.flyby_wolves"},
+	"Sand": {"id": "Jackal_Raider", "count": 26, "banner": "banner.flyby_jackals"},
+	"CrystalCaves": {"id": "Glow_Bat", "count": 48, "banner": "banner.flyby_glow_bats"},
+}
+
 # ---------------------------------------------------------------------------
 # Spawn sections (eras). The run moves through eras -- early trash, mid
 # roster, tough late game, endgame -- and each era owns its own roster.

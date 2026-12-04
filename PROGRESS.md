@@ -149,6 +149,16 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ## Changelog
 
+### 2026-12-03 — Random events (per-map Flyby Flocks, Pincer Ambush, Blood Moon) & off-screen enemy wrapping
+
+- **Periodic random events (`scripts/data/db.gd`, `scripts/entities/enemy.gd`, `scripts/main.gd`, `scripts/systems/enemy_spawner.gd`, `scripts/ui/loc.gd`)**:
+  - Every `55–80s` (deferred during active boss fights), `EnemySpawner` rolls one of three random events:
+    - **Per-map Flyby Flock (50%)**: Tightly bunched cluster charging straight across the screen (`1.45×` speed, no separation/wrapping, despawns off the far edge): **Bats** (Dungeon), **Crows** (Grass), **Frost Wolves** (Snow), **Jackal Raiders** (Sand), **Glow Bats** (Crystal Caves).
+    - **Pincer Ambush (30%)**: Two parallel walls of `8` current-era enemies closing in from opposite sides.
+    - **Blood Moon (20%)**: `18s` crimson world tint — `+18%` enemy speed, `15%` tighter wave cadence, and **2× XP & gold** drops.
+- **Off-screen enemy wrapping (`scripts/main.gd`, `scripts/entities/enemy.gd`)**: Non-goblin enemies that fall `> 560 px` behind the player seamlessly wrap to the screen edge ahead of the player so slow mobs never clog `MAX_ENEMIES` and stall spawns.
+- **Verification**: `--weapontest` → `WEAPON_OK (138 checks)`, `--enemytest` → `ENEMY_OK (283 checks; 300 enemies at 4.85 ms/tick, 420 at 5.81 ms/tick)`, `--uitest` → `UI_OK (50 checks)`, `--smoketest` → `SMOKE_OK`.
+
 ### 2026-12-03 — Holy Water Lv6 rework (Creeping Flames) & clump/Aura performance fixes
 
 - **Holy Water Lv6 replaced (`scripts/data/db.gd`, `scripts/entities/projectile.gd`, `scripts/entities/ground_pool.gd`, `scripts/main.gd`)**: Removed the `splash_ignite` explosion on flask landing (no more bomb SFX/explosion FX/camera shake) and replaced it with **Creeping Flames** (`pool_creep`: `"Burning pools creep toward nearby foes"`), causing burning pools to slowly glide toward nearby enemies (`32 px/s`, `220 px` seek range) while they burn.

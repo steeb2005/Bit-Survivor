@@ -214,6 +214,16 @@ mobs follow the era they happen in and get that era's tier multipliers:
 | 14:00 | **Boss — The Reaper** | Second hunter |
 | 14:30 | Swarm — 12 **Magma Slimes** | |
 
+### Periodic random events (`DB.MAP_FLYBY_EVENTS`, `enemy_spawner.gd`)
+
+Every **55–80 s** (paused while a boss is active or near `MAX_ENEMIES`), the spawner rolls a random event:
+
+| Event | Weight | What happens |
+|---|---:|---|
+| **Flyby Flock** | 50% | A tightly bunched cloud charges straight across the arena at `1.45×` speed and despawns cleanly on the far side: **Bats** (48, Dungeon), **Crows** (36, Grass), **Frost Wolves** (26, Snow), **Jackal Raiders** (26, Sand), **Glow Bats** (48, Crystal Caves) |
+| **Pincer Ambush** | 30% | Two dense, 2-row walls of 18 era enemies (36 total) close in from opposite edges (left+right or top+bottom) |
+| **Blood Moon** | 20% | 18 s crimson tint (*"THE BLOOD MOON RISES!"*): enemies move `+18%` faster, spawn `~67%` faster (`0.60×` interval), and drop double XP |
+
 ---
 
 ## 7. Bosses

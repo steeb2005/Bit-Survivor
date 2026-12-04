@@ -14,6 +14,7 @@ var alive := false
 var dying := false
 var elite := false
 var goblin := false             # treasure goblin: flees, harmless, gold on kill
+var flyby := false              # bunched-up stampede: flies straight across and despawns
 var _pooled := false
 var sprite: AnimatedSprite2D
 var main: Node = null
@@ -32,6 +33,8 @@ var _base_alpha := 1.0
 var _base_scale := 1.0
 var _kb_resist := 1.0
 var _goblin_escape := 0.0
+var _flyby_dir := Vector2.RIGHT
+var _flyby_life := 0.0
 
 ## Separation steering refresh interval. The steering itself is cheap, but
 ## the spatial-grid query behind it is the single most expensive thing an
@@ -62,11 +65,13 @@ func setup(p_main: Node, data: Dictionary, pos: Vector2, hp_mult: float, dmg_mul
 	alive = true
 	dying = false
 	goblin = false
+	flyby = false
 	_pooled = false
 	set_physics_process(true)
 	show()
 	_kb_resist = 1.0
 	_goblin_escape = 0.0
+	_flyby_life = 0.0
 	position = pos
 	_kb = Vector2.ZERO
 	_hit_t = 0.0
@@ -107,6 +112,18 @@ func make_goblin() -> void:
 	radius = 6.0 * _base_scale
 	sprite.modulate = Color(1.0, 0.85, 0.3)
 	_goblin_escape = 25.0
+
+
+## Turn this enemy into a flyby flock member: charges straight across the arena
+## in a tight bunch without separation or wrapping, then despawns off-screen.
+func make_flyby(dir: Vector2, spd_mult := 1.45, life := 11.0) -> void:
+	flyby = true
+	_flyby_dir = dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT
+	speed *= spd_mult
+	_kb_resist = 0.35
+	_flyby_life = life
+	if sprite != null:
+		sprite.flip_h = _flyby_dir.x < 0.0
 
 
 func apply_slow(mult: float, dur: float) -> void:
@@ -225,6 +242,28 @@ func _physics_process(delta: float) -> void:
 			if _hit_t <= 0.0 and sprite.animation == "Hit":
 				sprite.play("Move")
 		return
+	# Flyby flock: charges straight across in a tight bunch, then despawns
+	# once it clears the far edge of the arena (never clogs MAX_ENEMIES).
+	var frenzy_mult := 1.18 if main.is_blood_moon() else 1.0
+	if flyby:
+		_flyby_life -= delta
+		if _flyby_life <= 0.0 or (to_player.dot(_flyby_dir) < 0.0 and dist > 520.0):
+			dying = true
+			alive = false
+			main.release_enemy(self)
+			return
+		global_position += (_flyby_dir * speed * _slow_mult * frenzy_mult + _kb) * delta
+		_kb = _kb.move_toward(Vector2.ZERO, 580.0 * delta)
+		_contact_cd -= delta
+		if dist < radius + 7.0 and _contact_cd <= 0.0 and pl.invuln <= 0.0:
+			_contact_cd = 0.60
+			pl.take_damage(dmg, global_position)
+		if _hit_t > 0.0:
+			_hit_t -= delta
+			if _hit_t <= 0.0 and sprite.animation == "Hit":
+				sprite.play("Move")
+		sprite.flip_h = _flyby_dir.x < 0.0
+		return
 	# Separation from nearby enemies. The grid query is throttled (the
 	# steering vector is reused between refreshes) because it was the hot
 	# path of the whole game.
@@ -239,7 +278,7 @@ func _physics_process(delta: float) -> void:
 			return
 		_sep_t = SEP_INTERVAL if dist < SEP_FAR_DIST else SEP_INTERVAL_FAR
 		_update_separation()
-	global_position += (dir * speed * _slow_mult + _kb + _sep_vec) * delta
+	global_position += (dir * speed * _slow_mult * frenzy_mult + _kb + _sep_vec) * delta
 	_kb = _kb.move_toward(Vector2.ZERO, 580.0 * delta)
 	# Contact damage.
 	_contact_cd -= delta
