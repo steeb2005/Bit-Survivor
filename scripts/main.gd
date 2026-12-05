@@ -382,17 +382,17 @@ func on_boss_died(b: Boss) -> void:
 	Fx.spawn(fx_layer, pos, "big_explosion", 1.0)
 	Fx.sparkle(fx_layer, pos + Vector2(0, -10), 1.5)
 	camera.add_trauma(0.7)
-	# Loot shower.
-	for type in DB.split_gems(int(DB.BOSSES[b.id]["xp"])):
-		spawn_pickup(type, DB.gem_value_of(type), pos + Vector2(randf_range(-14, 14), randf_range(-14, 14)))
-	spawn_pickup("chest", 0, pos + Vector2(10, 0))
-	spawn_pickup("coin_bag", 0, pos + Vector2(-10, 6))
 	if b.is_final:
 		hud.hide_boss()
 		var boss_title := str(DB.BOSSES.get(b.id, {}).get("title", b.id))
 		win_run(boss_title)
-	else:
-		hud.banner(L.t("banner.boss_slain"), UiText.COL_GOLD)
+		return
+	# Loot shower for non-final bosses.
+	for type in DB.split_gems(int(DB.BOSSES[b.id]["xp"])):
+		spawn_pickup(type, DB.gem_value_of(type), pos + Vector2(randf_range(-14, 14), randf_range(-14, 14)))
+	spawn_pickup("chest", 0, pos + Vector2(10, 0))
+	spawn_pickup("coin_bag", 0, pos + Vector2(-10, 6))
+	hud.banner(L.t("banner.boss_slain"), UiText.COL_GOLD)
 
 
 func release_boss(b: Boss) -> void:
@@ -401,6 +401,8 @@ func release_boss(b: Boss) -> void:
 		hud.hide_boss()
 		if not won and not game_over:
 			Sfx.music_for_map(G.current_map_id())
+	if won or game_over:
+		grid.clear()
 	b.queue_free()
 
 
@@ -791,6 +793,7 @@ func _on_player_died() -> void:
 	if game_over or won:
 		return
 	game_over = true
+	grid.clear()
 	Sfx.stop_music()
 	Sfx.play("lose", -2.0)
 	camera.add_trauma(0.5)
@@ -804,6 +807,7 @@ func win_run(boss_title := "") -> void:
 	if won or game_over:
 		return
 	won = true
+	grid.clear()
 	var title := boss_title
 	if title.is_empty():
 		var sched := DB.boss_schedule_for_map(G.current_map_id())

@@ -29,9 +29,13 @@ var trail_r := 13.0
 var max_radius := 130.0
 var ring_speed := 150.0
 
+var erupt_fx := true
+var erupt_sfx := true
+
 var _age := 0.0
 var _tick_t := 0.25
 var _trail_t := 0.14
+var _redraw_t := 0.0
 var _hit_player := false
 var _sprite: AnimatedSprite2D = null
 
@@ -147,7 +151,7 @@ func _physics_process(delta: float) -> void:
 		"orb":
 			_tick_orb(delta, pl)
 		"telegraph":
-			_tick_telegraph(pl)
+			_tick_telegraph(delta, pl)
 		"zone":
 			_tick_zone(delta, pl)
 		"ring":
@@ -206,13 +210,18 @@ func _finish_orb() -> void:
 	queue_free()
 
 
-func _tick_telegraph(pl: Player) -> void:
-	queue_redraw()
+func _tick_telegraph(delta: float, pl: Player) -> void:
+	_redraw_t -= delta
+	if _redraw_t <= 0.0:
+		_redraw_t = 0.05
+		queue_redraw()
 	if _age < delay:
 		return
 	# Erupt!
-	Fx.poof(main.fx_layer, global_position, clampf(radius / 22.0, 0.7, 1.5))
-	Sfx.play("hit", -8.0, 0.15)
+	if erupt_fx:
+		Fx.poof(main.fx_layer, global_position, clampf(radius / 22.0, 0.7, 1.5))
+	if erupt_sfx:
+		Sfx.play("hit", -8.0, 0.15)
 	if global_position.distance_to(pl.global_position) <= radius + 5.0:
 		pl.take_damage(damage, global_position)
 		if slow_mult < 1.0 and slow_dur > 0.0:
@@ -223,6 +232,7 @@ func _tick_telegraph(pl: Player) -> void:
 		damage *= 0.45
 		_age = 0.0
 		_tick_t = 0.55
+		_redraw_t = 0.0
 		queue_redraw()
 	else:
 		queue_free()
@@ -236,7 +246,10 @@ func _tick_zone(delta: float, pl: Player) -> void:
 		var fade := clampf((lifetime - _age) / 0.45, 0.0, 1.0)
 		_sprite.modulate.a = fade
 	else:
-		queue_redraw()
+		_redraw_t -= delta
+		if _redraw_t <= 0.0:
+			_redraw_t = 0.05
+			queue_redraw()
 	var dist := global_position.distance_to(pl.global_position)
 	if dist <= radius + 4.0 and slow_mult < 1.0 and slow_dur > 0.0:
 		pl.apply_slow(slow_mult, 0.35)
@@ -270,15 +283,15 @@ func _draw() -> void:
 		"telegraph":
 			var p := clampf(_age / maxf(0.05, delay), 0.0, 1.0)
 			draw_circle(Vector2.ZERO, radius, Color(color.r, color.g, color.b, 0.14 + 0.18 * p))
-			draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, Color(color.r, color.g, color.b, 0.85), 1.8)
-			draw_arc(Vector2.ZERO, radius * p, 0.0, TAU, 24, Color(1.0, 0.95, 0.85, 0.75), 1.4)
+			draw_arc(Vector2.ZERO, radius, 0.0, TAU, 18, Color(color.r, color.g, color.b, 0.85), 1.8)
+			draw_arc(Vector2.ZERO, radius * p, 0.0, TAU, 16, Color(1.0, 0.95, 0.85, 0.75), 1.4)
 		"zone":
 			if _sprite != null:
 				return
 			var fade := clampf((lifetime - _age) / 0.5, 0.0, 1.0)
 			var pulse := 0.22 + 0.08 * sin(_age * 7.0)
 			draw_circle(Vector2.ZERO, radius, Color(color.r, color.g, color.b, pulse * fade))
-			draw_arc(Vector2.ZERO, radius, 0.0, TAU, 24, Color(color.r, color.g, color.b, 0.65 * fade), 1.5)
+			draw_arc(Vector2.ZERO, radius, 0.0, TAU, 18, Color(color.r, color.g, color.b, 0.65 * fade), 1.5)
 		"ring":
 			var fade := clampf(1.0 - radius / maxf(1.0, max_radius), 0.15, 1.0)
 			draw_arc(Vector2.ZERO, radius, 0.0, TAU, 36, Color(color.r, color.g, color.b, 0.85 * fade), 4.0)

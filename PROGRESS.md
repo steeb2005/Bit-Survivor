@@ -149,6 +149,14 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ## Changelog
 
+### 2026-12-04 — Stone Golem lag fix & Pharaoh Lich, Crystal Titan, Crystal Crab boss upgrades
+
+- **Stone Golem `seismic_slam` optimization (`scripts/entities/boss.gd`, `scripts/entities/boss_hazard.gd`)**: Throttled `BossHazard` telegraph/zone `queue_redraw()` to ~20 Hz (`0.05s` interval) and trimmed arc tessellation segments (`18`/`16`), added per-hazard `erupt_fx`/`erupt_sfx` flags, reduced slam telegraphs from `5–6` to `3–4` (slightly larger `27 px` radius) with staggered delays (`+0.06s` each) and throttled eruption poofs/SFX to eliminate frame spikes while keeping the multi-slam dodge feel.
+- **Pharaoh Lich `tomb_curse` buff (`scripts/entities/boss.gd`)**: Upgraded to 2 staggered waves of faster, tighter-homing golden orbs (`7` total normal: 4+3; `10` total enraged: 5+5) alongside the `6–8` Mummy summon.
+- **Crystal Titan `shatter_spires` upgrade (`scripts/entities/boss.gd`)**: Extended the cascading crystal spire line to `8–9` spires (`368–414 px`, reaching screen edge) flanked by `4–6` magenta crystal shards, alternating with a 4-way X-shaped cascading crystal barrage (`5–6` spires/arm, `320–384 px` reach, plus an expanding shockwave ring when enraged).
+- **Crystal Crab `shell_spin` & attack sprite rework (`scripts/entities/boss.gd`, `assets/sprites/Bosses/Boss_Crystal_Crab.png`)**: Added a glowing charge ring + opening radial shard burst (`6–8` shards), increased spin volley density to `3–4` alternating cyan/magenta spiral arms at a tighter cadence (`0.21s` / `0.16s` enraged) with a glowing crystal vortex aura and an enraged 8-shard finish burst, and redrew all 4 Attack animation frames (Row 1) in `Boss_Crystal_Crab.png` with a crouched charge, tucked flared-crystal spin, peak cyan-white crystal nova, and wrap-around recoil.
+- **Verification**: `--smoketest` → `SMOKE_OK`.
+
 ### 2026-12-04 — Vampire Lord Blood Nova & Bat Swarm upgrade
 
 - **Stronger Blood Nova (`scripts/entities/boss.gd`, `scripts/data/db.gd`)**: Upgraded Vampire Lord's `blood_nova` signature attack using `DB.VAMPIRE_NOVA` tuning — after its invulnerable crimson mist vanish, it now unleashes a **2-ring staggered crimson orb wave** (`18` orbs/ring normal = `36` total, `24` orbs/ring enraged = `48` total, second ring angularly offset by half a step and faster) with camera shake and attack SFX.

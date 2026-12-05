@@ -223,6 +223,15 @@ func _draw() -> void:
 		var end_pt := to_local(_leap_target)
 		draw_circle(end_pt, 10.0, Color(0.95, 0.2, 0.25, 0.35))
 		draw_arc(end_pt, 10.0, 0.0, TAU, 24, Color(0.95, 0.2, 0.25, 0.9), 1.5)
+	# Crystal Crab shell_spin aura: charge ring during windup, glowing crystal vortex while spinning.
+	if _state == State.SPECIAL and special == "shell_spin":
+		if _spec_phase == 0:
+			var p := clampf(1.0 - _spec_t / 0.55, 0.0, 1.0)
+			draw_arc(Vector2.ZERO, lerpf(32.0, 16.0, p), 0.0, TAU, 20, Color(0.45, 0.95, 0.95, 0.35 + 0.5 * p), 2.0)
+		else:
+			draw_circle(Vector2.ZERO, 22.0, Color(0.55, 0.90, 1.0, 0.16))
+			draw_arc(Vector2.ZERO, 23.0, _spec_angle, _spec_angle + TAU * 0.72, 18, Color(0.45, 0.95, 0.95, 0.85), 2.2)
+			draw_arc(Vector2.ZERO, 17.0, -_spec_angle * 1.4, -_spec_angle * 1.4 + TAU * 0.65, 16, Color(0.92, 0.48, 1.0, 0.80), 1.8)
 
 
 # ---------------------------------------------------------------------------
@@ -568,13 +577,16 @@ func _tick_special(delta: float, pl: Player, dir: Vector2, _dist: float) -> void
 					if main.camera != null:
 						main.camera.add_trauma(0.32)
 					# Spawn telegraphed ground-strike zones around the arena + player to dodge.
-					var zones := 6 if _enraged else 5
-					_spawn_telegraph(pl.global_position, 26.0, 0.85, dmg * 0.95, Color(0.88, 0.65, 0.32))
+					# Stagger delays & throttle per-zone FX/SFX to prevent frame spikes on eruption.
+					var zones := 4 if _enraged else 3
+					_spawn_telegraph(pl.global_position, 27.0, 0.80, dmg * 0.95, Color(0.88, 0.65, 0.32))
 					for i in (zones - 1):
-						var a := TAU * float(i) / float(zones - 1) + float(_spec_count) * 0.55 + randf_range(-0.22, 0.22)
+						var a := TAU * float(i) / float(zones - 1) + float(_spec_count) * 0.65 + randf_range(-0.22, 0.22)
 						var center := global_position.lerp(pl.global_position, 0.45)
-						var pos := center + Vector2.from_angle(a) * randf_range(52.0, 142.0)
-						_spawn_telegraph(pos, 25.0, 0.85, dmg * 0.95, Color(0.88, 0.65, 0.32))
+						var pos := center + Vector2.from_angle(a) * randf_range(54.0, 140.0)
+						var h = _spawn_telegraph(pos, 27.0, 0.86 + float(i) * 0.06, dmg * 0.95, Color(0.88, 0.65, 0.32))
+						h.erupt_fx = (i == 0)
+						h.erupt_sfx = false
 					_spec_count += 1
 					if _spec_count >= slams:
 						_spawn_ring(global_position, 140.0, 145.0, dmg * 1.05, Color(0.88, 0.68, 0.38))
@@ -603,20 +615,33 @@ func _tick_special(delta: float, pl: Player, dir: Vector2, _dist: float) -> void
 					_end_special(1.4)
 
 		"tomb_curse":
-			# Pharaoh Lich: summons a squad of Mummies + fires a fan of slow-homing cursed golden orbs.
+			# Pharaoh Lich: summons a squad of Mummies + fires 2 staggered waves of homing cursed golden orbs
+			# (7 total normal: 4 + 3; 10 total enraged: 5 + 5).
 			if _spec_t <= 0.0:
 				sprite.play("Attack")
-				Sfx.play("holy", -4.0)
-				var m_count := 8 if _enraged else 6
-				for i in m_count:
-					var a := TAU * float(i) / float(m_count)
-					_spawn_minion("Mummy", global_position + Vector2.from_angle(a) * 42.0)
-				var orbs := 5 if _enraged else 3
-				for j in orbs:
-					var a := (pl.global_position - global_position).angle() + (float(j) - float(orbs - 1) * 0.5) * 0.50
-					_spawn_orb(global_position, Vector2.from_angle(a) * 115.0, dmg * 0.95,
-						Color(1.0, 0.82, 0.25), 8.0, 3.8, 2.2)
-				_end_special(1.4)
+				sprite.frame = 0
+				var base_a := (pl.global_position - global_position).angle()
+				if _spec_count == 0:
+					Sfx.play("holy", -4.0)
+					var m_count := 8 if _enraged else 6
+					for i in m_count:
+						var a := TAU * float(i) / float(m_count)
+						_spawn_minion("Mummy", global_position + Vector2.from_angle(a) * 42.0)
+					var orbs := 5 if _enraged else 4
+					for j in orbs:
+						var a := base_a + (float(j) - float(orbs - 1) * 0.5) * 0.42
+						_spawn_orb(global_position, Vector2.from_angle(a) * 122.0, dmg * 0.95,
+							Color(1.0, 0.82, 0.25), 8.0, 4.2, 2.4)
+					_spec_count = 1
+					_spec_t = 0.48 if _enraged else 0.58
+				else:
+					Sfx.play("holy", -5.0, 0.12)
+					var orbs2 := 5 if _enraged else 3
+					for j in orbs2:
+						var a := base_a + (float(j) - float(orbs2 - 1) * 0.5) * 0.55
+						_spawn_orb(global_position, Vector2.from_angle(a) * 135.0, dmg * 0.95,
+							Color(1.0, 0.90, 0.35), 8.0, 4.0, 2.6)
+					_end_special(1.25)
 
 		"prism_ricochet":
 			# Crystal Wyrm: fires 4-6 crystal shards that bounce once off the arena edges.
@@ -632,40 +657,99 @@ func _tick_special(delta: float, pl: Player, dir: Vector2, _dist: float) -> void
 				_end_special(1.2)
 
 		"shatter_spires":
-			# Crystal Titan: cascading line of 5 crystal telegraph bursts toward the player.
+			# Crystal Titan: alternates between (0) a screen-spanning cascading crystal spire line
+			# flanked by crystal shard volleys, and (1) a 4-way X-shaped cascading crystal barrage.
 			if _spec_t <= 0.0:
 				sprite.play("Attack")
-				Sfx.play("bomb", -8.0)
+				sprite.frame = 0
+				Sfx.play("bomb", -7.0)
 				var line_dir := (pl.global_position - global_position).normalized()
-				var n := 6 if _enraged else 5
-				for i in n:
-					var pos := global_position + line_dir * float(i + 1) * 44.0
-					_spawn_telegraph(pos, 24.0, 0.45 + float(i) * 0.14, dmg * 0.95, Color(0.75, 0.40, 1.0))
-				_end_special(1.3)
+				var base_a := line_dir.angle()
+				if _spec_cycle % 2 == 0:
+					# Extended spire line reaching ~368-414 px to the edge of the player's screen.
+					var n := 9 if _enraged else 8
+					for i in n:
+						var pos := global_position + line_dir * float(i + 1) * 46.0
+						var h = _spawn_telegraph(pos, 25.0, 0.42 + float(i) * 0.09, dmg * 0.95, Color(0.75, 0.40, 1.0))
+						h.erupt_fx = (i % 2 == 0)
+						h.erupt_sfx = (i % 2 == 0)
+					# Flanking magenta crystal shards so the player can't trivially sidestep.
+					var pairs := 3 if _enraged else 2
+					for p_idx in pairs:
+						var offset := 0.30 + float(p_idx) * 0.28
+						for side: float in [-1.0, 1.0]:
+							_spawn_orb(global_position, Vector2.from_angle(base_a + side * offset) * 168.0,
+								dmg * 0.85, Color(0.88, 0.45, 1.0), 6.0, 2.8)
+				else:
+					# 4-way cross/X crystal cascade spanning ~320-384 px in all 4 directions.
+					var arm_len := 6 if _enraged else 5
+					for arm in 4:
+						var arm_dir := Vector2.from_angle(base_a + float(arm) * (PI * 0.5))
+						for i in arm_len:
+							var pos := global_position + arm_dir * float(i + 1) * 64.0
+							var h = _spawn_telegraph(pos, 25.0, 0.45 + float(i) * 0.11, dmg * 0.95, Color(0.80, 0.42, 1.0))
+							h.erupt_fx = (i % 2 == 0 and arm % 2 == 0)
+							h.erupt_sfx = (arm == 0 and i % 2 == 0)
+					if _enraged:
+						_spawn_ring(global_position, 155.0, 165.0, dmg * 0.95, Color(0.80, 0.42, 1.0))
+				_spec_cycle += 1
+				_end_special(1.25)
 
 		"shell_spin":
-			# Crystal Crab: spins rapidly, chases at 1.8x speed while flinging spiral crystal shards.
+			# Crystal Crab: charges up, bursts into a high-speed crystal vortex chasing at 1.8x speed
+			# while flinging dense 3-way (4-way enraged) alternating cyan/magenta spiral shards.
 			if _spec_phase == 0:
+				var pulse := 1.0 + 0.10 * sin(_spec_t * 28.0)
+				sprite.scale = Vector2(pulse, 2.0 - pulse)
+				modulate = Color(1.25, 1.10, 1.40)
+				queue_redraw()
 				if _spec_t <= 0.0:
 					sprite.play("Attack")
-					Sfx.play("boss_roar", -6.0)
+					sprite.frame = 0
+					sprite.scale = Vector2.ONE
+					modulate = Color(1.15, 1.08, 1.25)
+					Sfx.play("boss_roar", -5.0)
+					Fx.poof(main.fx_layer, global_position, 1.3)
+					if main.camera != null:
+						main.camera.add_trauma(0.26)
+					# Opening radial crystal burst.
+					var burst_n := 8 if _enraged else 6
+					for b in burst_n:
+						var ba := _spec_angle + TAU * float(b) / float(burst_n)
+						_spawn_orb(global_position, Vector2.from_angle(ba) * 155.0, dmg * 0.80,
+							Color(0.90, 0.45, 1.0), 6.0, 2.5)
 					_spec_phase = 1
-					_spec_t = 2.4
+					_spec_t = 2.7 if _enraged else 2.5
 					_spec_sub_t = 0.0
+					_spec_count = 0
 			else:
-				sprite.rotation += 14.0 * delta
+				if not sprite.is_playing() or sprite.animation != "Attack":
+					sprite.play("Attack")
+				sprite.rotation += 16.0 * delta
+				var s_pulse := 1.0 + 0.07 * sin(_spec_t * 20.0)
+				sprite.scale = Vector2(s_pulse, s_pulse)
 				global_position += (dir * speed * 1.8 * _slow_mult + _kb) * delta
+				queue_redraw()
 				_spec_sub_t -= delta
 				if _spec_sub_t <= 0.0:
-					_spec_sub_t = 0.22 if _enraged else 0.28
-					_spec_angle += 0.65
-					for k in 2:
-						var a := _spec_angle + float(k) * PI
-						_spawn_orb(global_position, Vector2.from_angle(a) * 145.0, dmg * 0.80,
-							Color(0.45, 0.95, 0.95), 6.0, 2.6)
+					_spec_sub_t = 0.16 if _enraged else 0.21
+					_spec_angle += 0.52
+					_spec_count += 1
+					var arms := 4 if _enraged else 3
+					var spd := 175.0 if _enraged else 160.0
+					var col := Color(0.45, 0.95, 0.95) if (_spec_count % 2 == 0) else Color(0.90, 0.45, 1.0)
+					for k in arms:
+						var a := _spec_angle + TAU * float(k) / float(arms)
+						_spawn_orb(global_position, Vector2.from_angle(a) * spd, dmg * 0.80, col, 6.0, 2.7)
 					Sfx.play("shoot", -12.0, 0.2)
 				if _spec_t <= 0.0:
-					_end_special(1.5)
+					if _enraged:
+						Fx.poof(main.fx_layer, global_position, 1.2)
+						for b in 8:
+							var ba := _spec_angle + TAU * float(b) / 8.0
+							_spawn_orb(global_position, Vector2.from_angle(ba) * 170.0, dmg * 0.85,
+								Color(0.45, 0.95, 0.95), 6.5, 2.6)
+					_end_special(1.35)
 
 		_:
 			_end_special(1.0)
@@ -684,10 +768,11 @@ func _spawn_orb(pos: Vector2, vel: Vector2, p_dmg: float, col: Color,
 
 
 func _spawn_telegraph(pos: Vector2, r: float, delay: float, p_dmg: float, col: Color,
-		slow_m := 1.0, slow_d := 0.0, zone_dur := 0.0) -> void:
+		slow_m := 1.0, slow_d := 0.0, zone_dur := 0.0):
 	var h = BossHazardScript.new()
 	main.world.add_child(h)
 	h.setup_telegraph(main, pos, r, delay, p_dmg, col, slow_m, slow_d, zone_dur)
+	return h
 
 
 func _spawn_ring(pos: Vector2, max_r: float, spd: float, p_dmg: float, col: Color) -> void:
