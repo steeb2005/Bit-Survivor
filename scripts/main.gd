@@ -36,8 +36,11 @@ var blood_moon_until := 0.0
 var _grid_buf: Array = []
 var _bomb_buf: Array = []
 
+const CheatMenuScript = preload("res://scripts/ui/cheat_menu.gd")
+
 var levelup_menu: LevelUpMenu
 var pause_menu: PauseMenu
+var cheat_menu: Control
 var end_screen: EndScreen
 var _gem_merge_t := 2.0
 var _dev_boss_i := 0
@@ -113,6 +116,10 @@ func _ready() -> void:
 	pause_menu = PauseMenu.new()
 	pause_menu.main = self
 	menu_layer.add_child(pause_menu)
+
+	cheat_menu = CheatMenuScript.new()
+	cheat_menu.main = self
+	menu_layer.add_child(cheat_menu)
 
 	end_screen = EndScreen.new()
 	end_screen.main = self
@@ -774,7 +781,7 @@ func _on_choice_made() -> void:
 		levelup_menu.open(G.build_choices())
 	else:
 		levelup_menu.close()
-		if not pause_menu.visible:
+		if not pause_menu.visible and (cheat_menu == null or not cheat_menu.visible):
 			get_tree().paused = false
 			_levelup_shockwave()
 
@@ -863,27 +870,29 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F2:
 				G.add_xp(DB.xp_for_level(G.level) * 3)
 			KEY_F3:
-				var sched := DB.boss_schedule_for_map(G.current_map_id())
-				if not sched.is_empty() and (active_boss == null or not is_instance_valid(active_boss)):
-					var entry: Dictionary = sched[_dev_boss_i % sched.size()]
-					debug_spawn_boss(str(entry["id"]))
-					_dev_boss_i += 1
+				debug_spawn_next_map_boss()
 			KEY_F4:
-				for e in enemies.duplicate():
-					if is_instance_valid(e) and e.alive:
-						e.take_damage(99999.0, false, player.global_position, 0.0)
+				if not game_over and not won and cheat_menu != null:
+					if cheat_menu.visible:
+						cheat_menu.close_menu()
+					else:
+						cheat_menu.open_menu()
+					get_viewport().set_input_as_handled()
 			KEY_F5:
 				bomb()
 			KEY_F6:
-				debug_advance_time(120.0)
+				debug_advance_time(60.0)
 			KEY_F7:
-				player.invulnerable_god = not player.invulnerable_god
-				hud.toast(L.t("toast.god_on") if player.invulnerable_god else L.t("toast.god_off"))
+				debug_toggle_god_mode()
 			KEY_F8:
 				G.add_gold(100)
 			_:
 				pass
 	if event.is_action_pressed("pause") and not game_over and not won:
+		if cheat_menu != null and cheat_menu.visible:
+			cheat_menu.close_menu()
+			get_viewport().set_input_as_handled()
+			return
 		if levelup_menu.visible:
 			return
 		if pause_menu.visible:
@@ -945,9 +954,170 @@ func debug_spawn_boss(id: String) -> void:
 ## Debug helper (F6): advance the run clock by `seconds` and sync the spawner
 ## so spawn rate, era roster, difficulty scaling, events and boss schedule
 ## behave just like reaching that timestamp naturally.
-func debug_advance_time(seconds := 120.0) -> void:
+func debug_advance_time(seconds := 60.0) -> void:
 	G.run_time += seconds
 	if spawner != null:
 		spawner.sync_to_time(G.run_time)
 	if hud != null:
 		hud.toast(L.f("toast.time_skip_fmt", [DB.format_time(G.run_time)]))
+
+
+## Debug helper (F3 / Cheat Menu): summon the next scheduled boss for the current map.
+func debug_spawn_next_map_boss() -> void:
+	var sched := DB.boss_schedule_for_map(G.current_map_id())
+	if not sched.is_empty() and (active_boss == null or not is_instance_valid(active_boss)):
+		var entry: Dictionary = sched[_dev_boss_i % sched.size()]
+		debug_spawn_boss(str(entry["id"]))
+		_dev_boss_i += 1
+
+
+## Debug helper (F4 / Cheat Menu): kill all living non-boss enemies.
+func debug_kill_all_enemies() -> void:
+	for e in enemies.duplicate():
+		if is_instance_valid(e) and e.alive:
+			e.take_damage(99999.0, false, player.global_position, 0.0)
+
+
+## Debug helper (F7 / Cheat Menu): toggle player god mode / invulnerability.
+func debug_toggle_god_mode() -> void:
+	player.invulnerable_god = not player.invulnerable_god
+	if hud != null:
+		hud.toast(L.t("toast.god_on") if player.invulnerable_god else L.t("toast.god_off"))
+
+
+## Debug helper (Cheat Menu): grant exactly 1 level-up and trigger the level-up flow.
+func debug_level_up() -> void:
+	if not G.run_active or game_over or won:
+		return
+	G.level += 1
+	G.xp_needed = DB.xp_for_level(G.level)
+	G.pending_levels += 1
+	G.leveled_up.emit(G.level)
+	G.xp_changed.emit(G.xp, G.xp_needed)
+
+
+## Debug helper (Cheat Menu): restore player to full HP.
+func debug_heal_full() -> void:
+	if player == null or not is_instance_valid(player) or not player.alive:
+		return
+	player.heal(player.max_hp)
+	if hud != null:
+		hud.toast("HP RESTORED")
+
+
+## Debug helper (Cheat Menu): add an unowned weapon at Lv 1, or increment its level up to 8.
+func debug_add_or_level_weapon(id: String) -> void:
+	if not DB.WEAPONS.has(id):
+		return
+	if not G.weapons.has(id):
+		G.weapons[id] = 1
+		_add_weapon_node(id)
+		if hud != null:
+			hud.toast(L.f("toast.learned_fmt", [DB.WEAPONS[id]["name"]]))
+	else:
+		var cur := int(G.weapons[id])
+		if cur >= 8:
+			return
+		G.weapons[id] = cur + 1
+		if weapon_nodes.has(id):
+			weapon_nodes[id].lvl = int(G.weapons[id])
+			weapon_nodes[id].refresh()
+		if hud != null:
+			hud.toast(L.f("toast.weapon_lv_fmt", [DB.WEAPONS[id]["name"], G.weapons[id]]))
+	Sfx.play("levelup", -4.0)
+	if hud != null:
+		hud.refresh_loadout()
+
+
+## Debug helper (Cheat Menu): evolve an owned weapon immediately (bumping to Lv 8
+## and granting its linked passive at rank 1 if needed).
+func debug_evolve_weapon(id: String) -> void:
+	if not DB.WEAPONS.has(id) or not G.weapons.has(id):
+		return
+	var wdata: Dictionary = DB.WEAPONS[id]
+	if not wdata.has("evo") or G.evolved.has(id):
+		return
+	var linked_passive := str(wdata["evo"].get("passive", ""))
+	if not linked_passive.is_empty() and DB.PASSIVES.has(linked_passive) and not G.passives.has(linked_passive):
+		G.passives[linked_passive] = 1
+		G.recalc_stats()
+	G.weapons[id] = maxi(int(G.weapons[id]), 8)
+	G.evolved[id] = true
+	if weapon_nodes.has(id):
+		weapon_nodes[id].lvl = int(G.weapons[id])
+		weapon_nodes[id].is_evolved = true
+		weapon_nodes[id].refresh()
+	Sfx.play("levelup", -4.0)
+	if hud != null:
+		hud.refresh_loadout()
+		hud.toast(L.f("toast.evolved_fmt", [wdata["evo"]["name"]]))
+
+
+## Debug helper (Cheat Menu): add an unowned passive at rank 1, or increment up to PASSIVE_MAX.
+func debug_add_or_rank_passive(id: String) -> void:
+	if not DB.PASSIVES.has(id):
+		return
+	var cur := int(G.passives.get(id, 0))
+	if cur >= DB.PASSIVE_MAX:
+		return
+	G.passives[id] = cur + 1
+	G.recalc_stats()
+	Sfx.play("levelup", -4.0)
+	if hud != null:
+		hud.refresh_loadout()
+		hud.toast(L.f("toast.passive_rank_fmt", [DB.PASSIVES[id]["name"], G.passives[id]]))
+
+
+## Debug helper (Cheat Menu): spawn any boss from DB.BOSSES on demand (replacing
+## any currently active boss cleanly so the button always works).
+func debug_spawn_boss_any(id: String) -> void:
+	if not DB.BOSSES.has(id):
+		return
+	if active_boss != null and is_instance_valid(active_boss):
+		active_boss.queue_free()
+		active_boss = null
+		if hud != null:
+			hud.hide_boss()
+	spawn_boss(id, 220.0)
+
+
+## Debug helper (Cheat Menu): spawn `count` enemies of type `id` near the player.
+func debug_spawn_enemy_pack(id: String, count := 1) -> void:
+	if not DB.ENEMIES.has(id) or player == null:
+		return
+	var scale := current_section_scale()
+	var n := maxi(1, count)
+	for i in n:
+		var a := randf() * TAU if n == 1 else (TAU * float(i) / float(n) + randf_range(-0.12, 0.12))
+		var dist := randf_range(210.0, 270.0)
+		spawn_enemy(id, player.global_position + Vector2.from_angle(a) * dist, false, 0.4, scale)
+
+
+## Debug helper (Cheat Menu): trigger any timed or random map event on demand.
+func debug_trigger_event(ev: Dictionary) -> void:
+	match str(ev.get("type", "")):
+		"ring":
+			spawn_event_ring(str(ev["id"]), int(ev.get("count", 16)))
+		"rush":
+			spawn_event_rush(str(ev["id"]), int(ev.get("count", 20)))
+		"swarm":
+			spawn_event_swarm(str(ev["id"]), int(ev.get("count", 14)))
+		"flyby":
+			spawn_event_flyby(str(ev["id"]), int(ev.get("count", 36)), str(ev.get("banner", "")))
+		"pincer":
+			var eid := str(ev.get("id", ""))
+			if eid.is_empty():
+				var sec := DB.section_for_minute(G.run_time / 60.0, G.current_map_id())
+				var pool: Array = sec.get("pool", [])
+				eid = str(pool[randi() % pool.size()]) if not pool.is_empty() else "Zombie"
+			spawn_event_pincer(eid, int(ev.get("count", 18)))
+		"blood_moon":
+			start_blood_moon(float(ev.get("dur", 18.0)))
+		"goblin":
+			spawn_event_goblin()
+		"fountain":
+			spawn_event_fountain()
+		"elite_wave":
+			spawn_event_elite_wave(int(ev.get("count", 4)))
+		"boss":
+			debug_spawn_boss_any(str(ev["id"]))

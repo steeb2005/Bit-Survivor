@@ -486,9 +486,9 @@ Dev hotkeys (in-run):
 | F1 | Grant all weapons + passives (level 2) |
 | F2 | Dump 3× current level's XP |
 | F3 | Spawn current map's boss (cycles through the map's scheduled bosses) |
-| F4 | Wipe screen (99999 damage to all enemies) |
+| F4 | Toggle in-run Cheat / Debug Menu (pause-aware, tabbed: Quick Actions, Weapons & Passives, Bosses, Enemies) |
 | F5 | Bomb |
-| F6 | Advance run timer by +2:00 (repeatable; syncs spawn era, scaling, events & boss schedule) |
+| F6 | Advance run timer by +1:00 (repeatable; syncs spawn era, scaling, events & boss schedule) |
 | F7 | Toggle god mode |
 | F8 | +100 gold |
 

@@ -24,6 +24,10 @@ var _aura_pulse_t := 2.2
 var _javelins: Array = []
 var _jav_tex_idle: Texture2D = null
 var _jav_tex_atk: Texture2D = null
+var _whip_back_pending := false
+var _whip_back_t := 0.0
+var _whip_back_side := -1
+var _whip_back_healed := 0.0
 # Reusable grid-query buffers (the weapon used to allocate a fresh Array
 # for every query, several times per frame).
 var _buf: Array = []
@@ -71,6 +75,11 @@ func _physics_process(delta: float) -> void:
 		"javelin":
 			_javelin_tick(delta)
 		_:
+			if _whip_back_pending:
+				_whip_back_t -= delta
+				if _whip_back_t <= 0.0:
+					_whip_back_pending = false
+					_whip_lash(_whip_back_side, true)
 			_t -= delta
 			if _t <= 0.0:
 				_fire()
@@ -207,38 +216,50 @@ func whip_sides() -> Array:
 
 
 func _fire_whip() -> void:
+	# Attack where the player is facing first; Level 4 "Two-Way Lash" follows
+	# up with a flipped backhand lash behind the player shortly after.
+	var sides: Array = whip_sides()
+	_whip_back_healed = 0.0
+	_whip_back_pending = false
+	_whip_lash(int(sides[0]), false)
+	if sides.size() > 1:
+		_whip_back_pending = true
+		_whip_back_t = 0.16
+		_whip_back_side = int(sides[1])
+
+
+func _whip_lash(side: int, is_back: bool) -> void:
 	var area := float(stats["area"]) * float(G.stats.get("area", 1.0))
 	var w := 84.0 * area
 	var h := 42.0 * area
 	var off := 52.0 * area
-	# Attack where the player is facing (aim direction). Right by default when
-	# aiming straight up/down. Level 4 "Two-Way Lash" adds the opposite side.
-	var sides: Array = whip_sides()
 	var ls := float(stats.get("lifesteal", 0.0))
 	var heal_cap := 4.0 if is_evolved else 2.5
-	var healed := 0.0
-	var slash_tint := Color(1.0, 0.16, 0.2, 1.0) if is_evolved else Color.WHITE
-	for side in sides:
-		var flip: bool = side < 0
-		var rect := Rect2(player.global_position + Vector2(side * off - w * 0.5, -h * 0.5), Vector2(w, h))
-		var found: Array = _buf
-		found.clear()
-		main.grid.query_rect(rect, found)
-		main.hit_breakables_rect(rect, float(stats["damage"]))
-		for e in found:
-			if e != null and is_instance_valid(e) and e.alive:
-				var dealt := Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]), 2.0, id)
-				# Life Leech (Lv6): heal a share of damage dealt, capped per swing
-				# so large crowds don't make the player unkillable.
-				if ls > 0.0 and dealt > 0.0 and healed < heal_cap:
-					var gain := minf(dealt * ls, heal_cap - healed)
-					healed += gain
-					player.heal(gain, false)
-		# Whip slash sheet: 96x32 cells sweeping out horizontally from the player.
-		var pivot := Vector2(44.0 * float(side), 0.0)
-		Fx.play_strip(main.fx_layer, player.global_position + Vector2(0, -2.0),
-				DB.PROJ_SHEETS["whip"], w / 88.0, flip, 0.0, 1.0, pivot, slash_tint)
-	Sfx.play("whip", -8.0)
+	# Overbright white for base Whip (Proj_Whip.png is mid-grey); vivid crimson for Bloody Tear.
+	var slash_tint := Color(1.9, 0.06, 0.08, 1.0) if is_evolved else Color(1.45, 1.45, 1.5, 1.0)
+	var flip_h: bool = side < 0
+	var flip_v: bool = is_back
+	var rect := Rect2(player.global_position + Vector2(side * off - w * 0.5, -h * 0.5), Vector2(w, h))
+	var found: Array = _buf
+	found.clear()
+	main.grid.query_rect(rect, found)
+	main.hit_breakables_rect(rect, float(stats["damage"]))
+	for e in found:
+		if e != null and is_instance_valid(e) and e.alive:
+			var dealt := Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]), 2.0, id)
+			# Life Leech (Lv6): heal a share of damage dealt, capped per swing
+			# so large crowds don't make the player unkillable.
+			if ls > 0.0 and dealt > 0.0 and _whip_back_healed < heal_cap:
+				var gain := minf(dealt * ls, heal_cap - _whip_back_healed)
+				_whip_back_healed += gain
+				player.heal(gain, false)
+	# Whip slash sheet: 96x32 cells sweeping out horizontally from the player.
+	# Behind lash flips horizontally (side < 0) and vertically (is_back) so it
+	# visibly whips both sides in sequence.
+	var pivot := Vector2(44.0 * float(side), 0.0)
+	Fx.play_strip(main.fx_layer, player.global_position + Vector2(0, -2.0),
+			DB.PROJ_SHEETS["whip"], w / 88.0, flip_h, 0.0, 1.0, pivot, slash_tint, flip_v)
+	Sfx.play("whip", -8.0, 0.08 if is_back else 0.0)
 
 
 func _fire_holy_water() -> void:
@@ -515,6 +536,7 @@ func _javelin_tick(delta: float) -> void:
 	var area := float(stats["area"]) * float(G.stats.get("area", 1.0))
 	var spd := float(stats["speed"])
 	var hit_r := 12.0 * area
+	var is_laser: bool = is_evolved or stats.has("laser_dash")
 	for i in _javelins.size():
 		var j: Dictionary = _javelins[i]
 		var sp: Sprite2D = j["sprite"]
@@ -524,22 +546,30 @@ func _javelin_tick(delta: float) -> void:
 		if bool(j["attacking"]):
 			# Attack phase: dash in a straight line piercing every enemy hit.
 			var ang: Vector2 = j["angle"]
+			var prev_pos := sp.global_position
 			sp.global_position += ang * spd * delta
-			var found: Array = _buf
-			found.clear()
-			main.grid.query_circle(sp.global_position, hit_r, found)
-			main.hit_breakables_circle(sp.global_position, hit_r, float(stats["damage"]))
+			var step_dist := prev_pos.distance_to(sp.global_position)
+			var steps := maxi(1, int(ceil(step_dist / maxf(hit_r * 0.75, 8.0))))
 			var hit_ids: Dictionary = j["hit_ids"]
-			for e in found:
-				if e == null or not is_instance_valid(e) or not e.alive:
-					continue
-				var eid: int = e.get_instance_id()
-				if hit_ids.has(eid):
-					continue
-				hit_ids[eid] = true
-				Combat.hit(main, e, float(stats["damage"]), sp.global_position, float(stats["knockback"]), 2.0, id)
+			for s_i in range(1, steps + 1):
+				var sample_pos := prev_pos.lerp(sp.global_position, float(s_i) / float(steps))
+				var found: Array = _buf
+				found.clear()
+				main.grid.query_circle(sample_pos, hit_r, found)
+				main.hit_breakables_circle(sample_pos, hit_r, float(stats["damage"]))
+				for e in found:
+					if e == null or not is_instance_valid(e) or not e.alive:
+						continue
+					var eid: int = e.get_instance_id()
+					if hit_ids.has(eid):
+						continue
+					hit_ids[eid] = true
+					Combat.hit(main, e, float(stats["damage"]), sample_pos, float(stats["knockback"]), 2.0, id)
+			if is_laser:
+				_javelin_update_laser(j, sp.global_position)
 			j["dash_t"] = float(j["dash_t"]) - delta
 			if float(j["dash_t"]) <= 0.0:
+				_javelin_release_laser(j)
 				var targets: Array = j["targets"]
 				if not targets.is_empty():
 					targets.remove_at(0)
@@ -551,13 +581,14 @@ func _javelin_tick(delta: float) -> void:
 					_javelin_end_attack(j)
 		else:
 			# Idle / follow phase: hover around the player and wait for cooldown.
+			sp.modulate = Color(1.1, 1.35, 1.6, 1.0) if is_laser else Color.WHITE
 			j["reset_t"] = float(j["reset_t"]) - delta
 			if float(j["reset_t"]) <= 0.0:
 				j["reset_t"] = 3.0
 				j["reset_pos"] = player.global_position + _javelin_reset_offset(i)
 			var reset_pos: Vector2 = j["reset_pos"]
 			var dist_from_player := sp.global_position.distance_to(player.global_position)
-			var ret_spd := spd if dist_from_player > 260.0 else 35.0
+			var ret_spd := (spd * 0.55 if is_laser else spd) if dist_from_player > 260.0 else (120.0 if is_laser else 35.0)
 			if sp.global_position.distance_to(reset_pos) > 2.0:
 				sp.global_position += sp.global_position.direction_to(reset_pos) * ret_spd * delta
 			if dist_from_player > 1.0:
@@ -595,25 +626,86 @@ func _javelin_begin_dash(j: Dictionary) -> void:
 	var ang := sp.global_position.direction_to(tgt)
 	if ang.length_squared() < 0.001:
 		ang = Vector2.RIGHT
+	var is_laser: bool = is_evolved or stats.has("laser_dash")
+	var spd := float(stats["speed"])
 	j["angle"] = ang
-	j["dash_t"] = 0.90
+	if is_laser:
+		j["dash_t"] = clampf((sp.global_position.distance_to(tgt) + 120.0) / maxf(spd, 1.0), 0.14, 0.34)
+		sp.modulate = Color(1.35, 1.65, 2.0, 1.0)
+		var area := float(stats["area"]) * float(G.stats.get("area", 1.0))
+		_javelin_spawn_laser(j, sp.global_position, area)
+	else:
+		j["dash_t"] = 0.90
+		sp.modulate = Color.WHITE
 	(j["hit_ids"] as Dictionary).clear()
 	var prev_tw = j.get("tween")
 	if prev_tw is Tween and prev_tw.is_valid():
 		prev_tw.kill()
 	var tw := create_tween()
 	var target_rot := ang.angle() + deg_to_rad(135.0)
-	tw.tween_property(sp, "rotation", target_rot, 0.2).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	var rot_dur := 0.04 if is_laser else 0.2
+	tw.tween_property(sp, "rotation", target_rot, rot_dur).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
 	j["tween"] = tw
-	Sfx.play("shoot", -10.0, 0.25)
+	Sfx.play("shoot", -9.0 if is_laser else -10.0, 0.45 if is_laser else 0.25)
 
 
 func _javelin_end_attack(j: Dictionary) -> void:
+	_javelin_release_laser(j)
 	j["attacking"] = false
 	var sp: Sprite2D = j["sprite"]
+	var is_laser: bool = is_evolved or stats.has("laser_dash")
 	if sp != null and is_instance_valid(sp):
 		sp.texture = _jav_tex_idle
+		sp.modulate = Color(1.1, 1.35, 1.6, 1.0) if is_laser else Color.WHITE
 	j["attack_t"] = float(stats["cooldown"]) * float(G.stats.get("cooldown", 1.0))
+
+
+func _javelin_spawn_laser(j: Dictionary, origin: Vector2, area: float) -> void:
+	_javelin_release_laser(j)
+	if main == null or main.fx_layer == null:
+		return
+	var outer := Line2D.new()
+	outer.width = 9.0 * area
+	outer.default_color = Color(0.35, 0.85, 1.0, 0.65)
+	outer.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	outer.end_cap_mode = Line2D.LINE_CAP_ROUND
+	outer.z_index = 6
+	outer.points = PackedVector2Array([origin, origin])
+	main.fx_layer.add_child(outer)
+
+	var core := Line2D.new()
+	core.width = 3.5 * area
+	core.default_color = Color(1.0, 1.0, 1.0, 0.98)
+	core.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	core.end_cap_mode = Line2D.LINE_CAP_ROUND
+	core.z_index = 7
+	core.points = PackedVector2Array([origin, origin])
+	main.fx_layer.add_child(core)
+
+	j["beam_outer"] = outer
+	j["beam_core"] = core
+
+
+func _javelin_update_laser(j: Dictionary, tip: Vector2) -> void:
+	var outer = j.get("beam_outer")
+	if outer is Line2D and is_instance_valid(outer) and outer.get_point_count() >= 2:
+		outer.set_point_position(1, tip)
+	var core = j.get("beam_core")
+	if core is Line2D and is_instance_valid(core) and core.get_point_count() >= 2:
+		core.set_point_position(1, tip)
+
+
+func _javelin_release_laser(j: Dictionary) -> void:
+	for k in ["beam_outer", "beam_core"]:
+		var ln = j.get(k)
+		if ln is Line2D and is_instance_valid(ln):
+			var line: Line2D = ln
+			var tw := line.create_tween()
+			tw.set_parallel(true)
+			tw.tween_property(line, "modulate:a", 0.0, 0.22)
+			tw.tween_property(line, "width", 0.5, 0.22)
+			tw.chain().tween_callback(line.queue_free)
+		j.erase(k)
 
 
 ## Lv6 shockwave emitted when a javelin snaps to its next target.

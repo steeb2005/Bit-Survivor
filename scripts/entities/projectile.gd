@@ -258,7 +258,7 @@ func _drop_trail() -> void:
 	main.world.add_child(pool)
 	pool.weapon_id = weapon_id
 	pool.setup(main, global_position, 18.0, float(st["damage"]) * 0.35, 0.25,
-			0.45, 0.0, 0.0)
+			0.45, 0.0, 0.0, 0.0, 0.0, "demon_flames")
 
 
 func _explode() -> void:

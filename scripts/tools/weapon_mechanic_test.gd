@@ -18,7 +18,7 @@ extends RefCounted
 ## behaviour flags (Boomerang Lv6 area/interval).
 const MECHANICS := {
 	"whip": [
-		{"lvl": 4, "flag": "both_sides", "value": 1.0, "phrase": "Strikes both sides at once"},
+		{"lvl": 4, "flag": "both_sides", "value": 1.0, "phrase": "Lashes in front, then cracks behind you"},
 		{"lvl": 6, "flag": "lifesteal", "value": 0.02, "phrase": "Heals you for a share of damage dealt"},
 	],
 	"lightning": [
@@ -164,7 +164,7 @@ func _check_real_levelup_path() -> void:
 	# The card that is on screen for this upgrade.
 	var card := G.choice_desc({"kind": "weapon", "id": "whip"})
 	print("[wtest] card whip Lv4: ", card)
-	_check(card.contains("Strikes both sides at once"),
+	_check(card.contains("Lashes in front, then cracks behind you"),
 			"the level-up card must name the Lv4 whip mechanic (got '%s')" % card)
 	# Picking the card must really level the weapon up.
 	main.apply_choice({"kind": "weapon", "id": "whip"})
@@ -216,8 +216,10 @@ func _test_whip_both_sides() -> void:
 	var hp_l := left.hp
 	var hp_r := right.hp
 	w._fire_whip()
-	_check(left.hp < hp_l, "whip Lv4: must slash the side opposite the aim")
-	_check(right.hp < hp_r, "whip Lv4: must slash the aimed side")
+	_check(right.hp < hp_r, "whip Lv4: must slash the aimed side first")
+	_check(left.hp == hp_l, "whip Lv4: behind side must fire after a short stagger, not simultaneously")
+	w._physics_process(0.20)
+	_check(left.hp < hp_l, "whip Lv4: must slash the side opposite the aim after stagger")
 
 
 ## Whip Lv6 "Life Leech": the share of damage dealt is healed back.
@@ -525,6 +527,14 @@ func _test_javelin() -> void:
 	j["dash_t"] = 0.0
 	w._javelin_tick(0.05)
 	_check(near.hp < near_hp, "javelin Lv6: changing targets must emit a damaging shockwave")
+	# Evolved Valkyrie Lance must streak at laser speed with laser_dash flag.
+	w.is_evolved = true
+	G.evolved["javelin"] = true
+	w.lvl = 8
+	G.weapons["javelin"] = 8
+	w.refresh()
+	_check(w.stats.has("laser_dash"), "javelin evo: must grant laser_dash flag")
+	_check(float(w.stats["speed"]) >= 900.0, "javelin evo: must dash at laser speed (>=900, got %.1f)" % float(w.stats["speed"]))
 
 
 # ---------------------------------------------------------------------------

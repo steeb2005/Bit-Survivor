@@ -126,7 +126,7 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
       map is selected) and the hover-tooltip content (level, description,
       live stats, unlocked milestones).
       **Verified: UI_OK (50 checks).**
-- [x] Dev hotkeys (F1–F8) for testing: grant weapons, level up, spawn per-map boss (F3), nuke, bomb, +2:00 time skip (F6), god mode, gold.
+- [x] Dev hotkeys (F1–F8) for testing: grant weapons, level up, spawn per-map boss (F3), Cheat / Debug Menu (F4), bomb, +1:00 time skip (F6), god mode, gold.
 - [x] Export presets for **Windows** (x86_64, embedded PCK) and **Linux** (x86_64)
       in `export_presets.cfg`
 - [x] Balance pass from playtesting (HP curves, spawn density, boss difficulty —
@@ -148,6 +148,16 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-12-06 — F6 +1:00 time skip & F4 in-game Cheat / Debug Menu
+
+- **F6 time-skip updated to +1:00 (`scripts/main.gd`, `scripts/ui/loc.gd`)**: Changed the `F6` hotkey and `debug_advance_time()` default from `120.0s` (+2:00) to `60.0s` (+1:00), updating the `TIME +1:00 (MM:SS)` toast and pause menu hotkey hint.
+- **F4 Cheat / Debug Menu (`scripts/ui/cheat_menu.gd`, `scripts/main.gd`, `scripts/ui/pause_menu.gd`)**: Added a scrollable, pause-aware `CheatMenu` overlay toggled with `F4` (and dismissible with `F4` or `ESC`) styled with `UiKit` / `UiText`, organized into four tabs:
+  - **Quick Actions**: All `F1`–`F8` debug actions (`+1:00` time skip, live God Mode toggle state, **Kill All Enemies**) plus **Level Up (+1)**, **Heal Full HP**, **+1000 Gold**, and **Magnet All Gems**.
+  - **Weapons & Passives**: Every weapon from `DB.WEAPONS` with **Add / +1 Lv** and direct **Evolve** (auto-bumping to Lv 8 and granting its linked passive if needed), plus every passive from `DB.PASSIVES` with **Add / +1 Rank**.
+  - **Bosses**: Every boss from `DB.BOSSES` across all maps to spawn on demand near the player.
+  - **Enemies**: Every enemy type from `DB.ENEMIES` with **+1** and **+10** pack spawn buttons near the player.
+- **Docs (`GAMEDATA.md`, `PROGRESS.md`)**: Updated section 15 dev hotkeys table and progress log.
 
 ### 2026-12-05 — Holy Water rework, Whip/Axe/Orbs balance & visuals, Dungeon boss pacing, HUD/flyby fixes
 

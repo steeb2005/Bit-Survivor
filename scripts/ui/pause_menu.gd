@@ -65,7 +65,7 @@ func open_menu() -> void:
 
 func close_menu() -> void:
 	visible = false
-	if not main.levelup_menu.visible:
+	if not main.levelup_menu.visible and (main.cheat_menu == null or not main.cheat_menu.visible):
 		get_tree().paused = false
 	Sfx.play("click", -6.0)
 

@@ -22,7 +22,7 @@ var _near_buf: Array = []
 var flames: Array = []
 
 
-func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_interval: float, p_duration: float, kb: float, p_slow := 0.0, p_creep := 0.0, p_pull := 0.0) -> void:
+func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_interval: float, p_duration: float, kb: float, p_slow := 0.0, p_creep := 0.0, p_pull := 0.0, p_sheet_key := "holy_flames") -> void:
 	main = p_main
 	position = pos
 	radius = p_radius
@@ -40,15 +40,16 @@ func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_inter
 	for f in flames:
 		f.queue_free()
 	flames.clear()
-	var meta: Array = DB.PROJ_SHEETS["holy_flames"]
+	var sheet_key := p_sheet_key if DB.PROJ_SHEETS.has(p_sheet_key) else "holy_flames"
+	var meta: Array = DB.PROJ_SHEETS[sheet_key]
 	var is_font := pull_speed > 0.0
 	# Blessed Font uses a clean low-opacity ground ring with 3 subtle rim flames;
-	# standard pools scatter blue flames across the zone.
+	# standard pools scatter flames across the zone.
 	var total := 3 if (is_font or radius <= 22.0) else (7 if radius >= 44.0 else 5)
 	var base_s := clampf(radius / 42.0, 0.65, 1.1)
 	for i in total:
 		var f := AnimatedSprite2D.new()
-		f.sprite_frames = SpriteLib.strip_frames("holy_flames", meta[0], meta[1], meta[2], meta[3], meta[4], true)
+		f.sprite_frames = SpriteLib.strip_frames(sheet_key, meta[0], meta[1], meta[2], meta[3], meta[4], true)
 		f.play("fx")
 		f.frame = randi() % int(meta[3])
 		f.speed_scale = randf_range(0.75, 1.3)
