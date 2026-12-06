@@ -19,7 +19,7 @@ extends RefCounted
 const MECHANICS := {
 	"whip": [
 		{"lvl": 4, "flag": "both_sides", "value": 1.0, "phrase": "Strikes both sides at once"},
-		{"lvl": 6, "flag": "lifesteal", "value": 0.08, "phrase": "Heals you for a share of damage dealt"},
+		{"lvl": 6, "flag": "lifesteal", "value": 0.02, "phrase": "Heals you for a share of damage dealt"},
 	],
 	"lightning": [
 		{"lvl": 4, "flag": "double_strike", "value": 1.0, "phrase": "Each bolt strikes twice"},
@@ -40,7 +40,7 @@ const MECHANICS := {
 		{"lvl": 6, "flag": "aoe", "value": 60.0, "phrase": "Explodes on impact"},
 	],
 	"holy_water": [
-		{"lvl": 6, "flag": "pool_creep", "value": 1.0, "phrase": "Burning pools creep toward nearby foes"},
+		{"lvl": 6, "flag": "slow", "value": 0.72, "phrase": "Slows foes inside"},
 	],
 	"boomerang": [
 		{"lvl": 6, "flag": "", "value": 0.0, "phrase": "Re-hit interval"},
@@ -186,7 +186,7 @@ func _check_gameplay_layer() -> void:
 	await _test_knife_ricochet()
 	await _test_axe_lob_return()
 	await _test_axe_aoe()
-	await _test_holy_water_creep()
+	await _test_holy_water_slow()
 	await _test_boomerang_arc()
 	await _test_bolt_split()
 	await _test_fireball_aoe()
@@ -384,15 +384,15 @@ func _test_axe_aoe() -> void:
 	_check(splash.hp < hp_splash, "axe Lv6: must damage nearby foes with the explosion")
 
 
-## Holy Water Lv6 "Creeping Flames": the flask forms a burning pool without
-## exploding on impact, and the pool creeps toward nearby foes.
-func _test_holy_water_creep() -> void:
+## Holy Water Lv6 "Sanctified Chill": the flask forms a stationary burning pool
+## that slows foes inside.
+func _test_holy_water_slow() -> void:
 	await _clear_field()
 	var w := _set_level("holy_water", 6)
 	if w == null:
 		return
 	var start_pos: Vector2 = main.player.global_position
-	var e := await _spawn_at("Toad", start_pos + Vector2(90.0, 0.0))
+	var e := await _spawn_at("Toad", start_pos + Vector2(12.0, 0.0))
 	var hp_before := e.hp
 	var p: Projectile = main.acquire_proj()
 	main.projectiles.add_child(p)
@@ -408,11 +408,11 @@ func _test_holy_water_creep() -> void:
 	if pool == null:
 		_check(false, "holy water Lv6: landing must spawn a GroundPool")
 		return
-	_check(pool.creep_speed > 0.0, "holy water Lv6: pool must have positive creep_speed")
-	var x_before := pool.position.x
-	for i in 10:
-		pool._physics_process(0.05)
-	_check(pool.position.x > x_before + 2.0, "holy water Lv6: pool must creep toward nearby foes")
+	_check(is_zero_approx(pool.creep_speed), "holy water Lv6: pool must remain stationary")
+	_check(pool.slow > 0.0 and pool.slow < 1.0, "holy water Lv6: pool must carry a slow multiplier")
+	pool._t = 0.0
+	pool._physics_process(0.05)
+	_check(float(e.get("_slow_mult")) < 1.0, "holy water Lv6: pool must slow foes inside")
 	pool.queue_free()
 
 

@@ -247,7 +247,9 @@ func _physics_process(delta: float) -> void:
 	var frenzy_mult := 1.18 if main.is_blood_moon() else 1.0
 	if flyby:
 		_flyby_life -= delta
-		if _flyby_life <= 0.0 or (to_player.dot(_flyby_dir) < 0.0 and dist > 520.0):
+		# Never pop out of existence while still visible inside the camera view.
+		var off_screen: bool = not main.is_in_camera_view(global_position, 28.0)
+		if off_screen and (_flyby_life <= 0.0 or (to_player.dot(_flyby_dir) < 0.0 and dist > 520.0)):
 			dying = true
 			alive = false
 			main.release_enemy(self)

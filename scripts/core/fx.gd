@@ -6,7 +6,7 @@ class_name Fx
 ## meta = [file, cell_w, cell_h, frames, fps]
 ## `pivot_offset` shifts the sprite's local origin (AnimatedSprite2D.offset) so a
 ## sheet whose handle/pivot is not the cell centre can be anchored correctly.
-static func play_strip(parent: Node, pos: Vector2, meta: Array, fx_scale := 1.0, flip := false, rot := 0.0, alpha := 1.0, pivot_offset := Vector2.ZERO) -> void:
+static func play_strip(parent: Node, pos: Vector2, meta: Array, fx_scale := 1.0, flip := false, rot := 0.0, alpha := 1.0, pivot_offset := Vector2.ZERO, tint := Color.WHITE) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return
 	var s := AnimatedSprite2D.new()
@@ -17,7 +17,7 @@ static func play_strip(parent: Node, pos: Vector2, meta: Array, fx_scale := 1.0,
 	s.offset = pivot_offset
 	s.flip_h = flip
 	s.rotation = rot
-	s.modulate = Color(1, 1, 1, alpha)
+	s.modulate = Color(tint.r, tint.g, tint.b, tint.a * alpha)
 	s.z_index = 8
 	parent.add_child(s)
 	s.play("fx")

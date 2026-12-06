@@ -29,7 +29,7 @@ const SFX := {
 }
 const MUSIC := {
 	"main": "res://audio/music/main.wav",
-	"boss": "res://audio/music/boss.wav",
+	"boss": "res://audio/music/boss.ogg",
 	"grasslands": "res://audio/music/grasslands.ogg",
 	"dungeon": "res://audio/music/dungeon.ogg",
 	"frozen_wastes": "res://audio/music/frozen_wastes.ogg",

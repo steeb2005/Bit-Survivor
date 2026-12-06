@@ -114,4 +114,7 @@ static func enemy_frames(id: String) -> SpriteFrames:
 
 
 static func boss_frames(id: String) -> SpriteFrames:
-	return character_frames("boss_" + id, DB.boss_sheet_path(id), DB.BOSS_CELL, DB.BOSS_ANIMS)
+	var anims: Array = DB.BOSS_ANIMS
+	if id == "Crystal_Crab":
+		anims = DB.BOSS_ANIMS + [{"anim": "Jump", "frames": 4, "fps": 8, "loop": false}]
+	return character_frames("boss_" + id, DB.boss_sheet_path(id), DB.BOSS_CELL, anims)

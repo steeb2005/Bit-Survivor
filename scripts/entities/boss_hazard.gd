@@ -17,6 +17,8 @@ var vel := Vector2.ZERO
 var lifetime := 3.0
 var delay := 0.75
 var homing := 0.0
+var wait_time := 0.0
+var launch_speed := 0.0
 var ricochet_left := 0
 var slow_mult := 1.0
 var slow_dur := 0.0
@@ -159,6 +161,17 @@ func _physics_process(delta: float) -> void:
 
 
 func _tick_orb(delta: float, pl: Player) -> void:
+	if wait_time > 0.0 and _age < wait_time:
+		_redraw_t -= delta
+		if _redraw_t <= 0.0:
+			_redraw_t = 0.05
+			queue_redraw()
+		return
+	if launch_speed > 0.0 and vel.length_squared() < 1.0:
+		var to_p := pl.global_position - global_position
+		var dir := to_p.normalized() if to_p.length_squared() > 0.001 else Vector2.RIGHT
+		vel = dir * launch_speed
+		queue_redraw()
 	if homing > 0.0:
 		var spd := vel.length()
 		var desired := (pl.global_position - global_position).normalized() * spd
@@ -277,6 +290,10 @@ func _draw() -> void:
 		"orb":
 			if _sprite != null:
 				return
+			if wait_time > 0.0 and _age < wait_time:
+				var wp := clampf(_age / maxf(0.05, wait_time), 0.0, 1.0)
+				draw_arc(Vector2.ZERO, lerpf(radius * 2.4, radius + 2.0, wp), 0.0, TAU, 16,
+					Color(color.r, color.g, color.b, 0.35 + 0.55 * wp), 1.5)
 			draw_circle(Vector2.ZERO, radius + 2.0, Color(color.r, color.g, color.b, 0.35))
 			draw_circle(Vector2.ZERO, radius, color)
 			draw_circle(Vector2.ZERO, maxf(2.0, radius * 0.45), core_color)

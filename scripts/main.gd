@@ -556,10 +556,10 @@ func spawn_pool(pos: Vector2, weapon_id: String, wstats: Dictionary, _lvl: int, 
 	var pool := GroundPool.new()
 	world.add_child(pool)
 	var area := float(wstats["area"]) * float(G.stats.get("area", 1.0))
-	var slow := float(wstats.get("slow", 0.0)) if evo else 0.0
-	var creep := 32.0 if wstats.has("pool_creep") else 0.0
+	var slow := float(wstats.get("slow", 0.0))
+	var pull := 36.0 if (evo and wstats.has("blessed_font")) else 0.0
 	pool.weapon_id = weapon_id
-	pool.setup(self, pos, 34.0 * area, float(wstats["damage"]), float(wstats["interval"]), float(wstats["duration"]), float(wstats["knockback"]), slow, creep)
+	pool.setup(self, pos, 34.0 * area, float(wstats["damage"]), float(wstats["interval"]), float(wstats["duration"]), float(wstats["knockback"]), slow, 0.0, pull)
 
 
 func enemies_on_screen(max_n: int) -> Array:
@@ -569,6 +569,21 @@ func enemies_on_screen(max_n: int) -> Array:
 	if found.size() > max_n:
 		found.resize(max_n)
 	return found
+
+
+## True when `pos` lies inside the active camera viewport (plus `margin` world px).
+func is_in_camera_view(pos: Vector2, margin := 24.0) -> bool:
+	var center := player.global_position if player != null else Vector2.ZERO
+	var half := VIEW_HALF
+	if camera != null and is_instance_valid(camera):
+		center = camera.get_screen_center_position()
+		var vp := get_viewport()
+		if vp != null:
+			var vp_size := vp.get_visible_rect().size
+			if vp_size.x > 0.0 and vp_size.y > 0.0 and camera.zoom.x > 0.0 and camera.zoom.y > 0.0:
+				half = (vp_size * 0.5) / camera.zoom
+	var half_m := half + Vector2(margin, margin)
+	return absf(pos.x - center.x) <= half_m.x and absf(pos.y - center.y) <= half_m.y
 
 
 # ---------------------------------------------------------------------------

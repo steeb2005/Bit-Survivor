@@ -10,7 +10,7 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7** using the
 | Assets | Survivors Starter Kit v1.0 (sprites) · 10 8 Bit Music Loops (soundtrack) |
 | Icon | `assets/sprites/Weapons/Icons/Icon_Might.png` |
 | Status | FEATURE COMPLETE — polish & balance ongoing |
-| Last updated | 2026-12-04 — Vampire Lord Blood Nova & Bat Swarm upgrade |
+| Last updated | 2026-12-05 — Holy Water rework (Sanctified Chill & Blessed Font), Whip/Axe/Orbs polish, Dungeon boss pacing, HUD/flyby fixes |
 
 ---
 
@@ -148,6 +148,15 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 ---
 
 ## Changelog
+
+### 2026-12-05 — Holy Water rework, Whip/Axe/Orbs balance & visuals, Dungeon boss pacing, HUD/flyby fixes
+
+- **Holy Water rework (`scripts/data/db.gd`, `scripts/main.gd`, `scripts/entities/ground_pool.gd`, `scripts/tools/weapon_mechanic_test.gd`)**: Replaced Lv6 `pool_creep` with **Sanctified Chill** (`slow: 0.72` — stationary pools slow enemies by 28%). Replaced the Deluge evolution with **Blessed Font** (`damage * 1.6`, `area * 1.55`, `interval * 0.5`, `duration - 2.0`, `slow: 0.62`, `blessed_font: 1`), rendering clean low-opacity consecrated ground rings with 3 subtle rim flames and gently pulling enemies inward.
+- **Whip visual & lifesteal nerf (`scripts/data/db.gd`, `scripts/weapons/weapon.gd`, `scripts/core/fx.gd`, `scripts/tools/weapon_mechanic_test.gd`)**: Added `tint` support to `Fx.play_strip()` so evolved Whip (**Bloody Tear**) slashes blood red (`Color(1.0, 0.16, 0.2, 1.0)`). Reduced Whip `lifesteal` from `0.08` to `0.02` (Lv6) / `0.03` (evolved) and capped healing per swing (`2.5 HP` Lv6 / `4.0 HP` evolved).
+- **Axe & Orbs evolution fixes (`scripts/weapons/weapon.gd`)**: Scaled Axe projectile sprites by `stats["area"]` in `_fire_axes()` so **Reaper's Edge** visibly grows to match its hitbox; multiplied Sacred Orb hit radius by `stats["area"]` in `_orbit_tick()` so **Guardian Angels** hit with their larger size.
+- **Dungeon boss schedule (`scripts/data/db.gd`)**: Moved Dungeon's boss schedule from `12:00 / 13:00 / 15:00` to `5:00` (`300s`, Vampire Lord) → `11:00` (`660s`, Reaper) → `15:00` (`900s`, Demon Lord) to match the other maps.
+- **Flyby despawn & off-screen boss marker (`scripts/main.gd`, `scripts/entities/enemy.gd`, `scripts/ui/hud.gd`)**: Added `Main.is_in_camera_view()` so `flyby` enemies never despawn while still visible on screen; enlarged the off-screen boss indicator in `HUD.IndicatorOverlay` (`scale: 1.85`, larger label font).
+- **Verification**: `--smoketest` → `weapon mechanics ok=true`, `--weapontest` → `WEAPON_OK (139 checks)`, `--enemytest` → `ENEMY_OK (283 checks)`.
 
 ### 2026-12-04 — Stone Golem lag fix & Pharaoh Lich, Crystal Titan, Crystal Crab boss upgrades
 

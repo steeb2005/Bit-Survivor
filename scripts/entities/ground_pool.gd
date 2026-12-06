@@ -10,6 +10,7 @@ var duration := 3.5
 var knockback := 0.0
 var slow := 0.0
 var creep_speed := 0.0
+var pull_speed := 0.0
 var weapon_id := ""
 
 var _t := 0.5  # first tick quickly
@@ -21,7 +22,7 @@ var _near_buf: Array = []
 var flames: Array = []
 
 
-func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_interval: float, p_duration: float, kb: float, p_slow := 0.0, p_creep := 0.0) -> void:
+func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_interval: float, p_duration: float, kb: float, p_slow := 0.0, p_creep := 0.0, p_pull := 0.0) -> void:
 	main = p_main
 	position = pos
 	radius = p_radius
@@ -31,6 +32,7 @@ func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_inter
 	knockback = kb
 	slow = p_slow
 	creep_speed = p_creep
+	pull_speed = p_pull
 	_life = 0.0
 	_t = 0.35
 	_creep_t = 0.0
@@ -39,10 +41,10 @@ func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_inter
 		f.queue_free()
 	flames.clear()
 	var meta: Array = DB.PROJ_SHEETS["holy_flames"]
-	# Scatter individual bright blue flames randomly across the circular AoE
-	# with varied sizes and timings so they feel organic and cover the zone
-	# without solidly filling the floor.
-	var total := 3 if radius <= 22.0 else (7 if radius >= 44.0 else 5)
+	var is_font := pull_speed > 0.0
+	# Blessed Font uses a clean low-opacity ground ring with 3 subtle rim flames;
+	# standard pools scatter blue flames across the zone.
+	var total := 3 if (is_font or radius <= 22.0) else (7 if radius >= 44.0 else 5)
 	var base_s := clampf(radius / 42.0, 0.65, 1.1)
 	for i in total:
 		var f := AnimatedSprite2D.new()
@@ -52,11 +54,18 @@ func setup(p_main: Node, pos: Vector2, p_radius: float, p_damage: float, p_inter
 		f.speed_scale = randf_range(0.75, 1.3)
 		f.flip_h = randf() < 0.5
 		f.offset = Vector2(0, -10)
-		f.modulate = Color(1, 1, 1, randf_range(0.85, 1.0))
-		f.scale = Vector2.ONE * base_s * randf_range(0.68, 1.22)
+		f.modulate = Color(1, 1, 1, 0.55 if is_font else randf_range(0.85, 1.0))
+		f.scale = Vector2.ONE * (base_s * (0.75 if is_font else randf_range(0.68, 1.22)))
 		add_child(f)
 		flames.append(f)
-	_layout_flames()
+	if is_font:
+		var angle_off := randf() * TAU
+		for i in flames.size():
+			var a := angle_off + TAU * float(i) / float(flames.size())
+			flames[i].position = Vector2.from_angle(a) * (radius * 0.85)
+	else:
+		_layout_flames()
+	queue_redraw()
 	# z 0 keeps the flames above the Ground tiles (world draws after ground at
 	# equal z) and y-sorted with enemies, but below pickups (1) and player (2).
 	# A negative z here sank the pool behind the ground, hiding it completely.
@@ -90,12 +99,28 @@ func _layout_flames() -> void:
 		f.position = positions[i]
 
 
+func _draw() -> void:
+	if pull_speed <= 0.0:
+		return
+	draw_circle(Vector2.ZERO, radius, Color(0.35, 0.78, 1.0, 0.13))
+	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 36, Color(0.55, 0.90, 1.0, 0.42), 1.5)
+	draw_arc(Vector2.ZERO, radius * 0.55, 0.0, TAU, 28, Color(0.75, 0.95, 1.0, 0.22), 1.0)
+
+
 func _physics_process(delta: float) -> void:
 	_life += delta
 	if _life >= duration:
 		Fx.poof(main.fx_layer, global_position, 0.9)
 		queue_free()
 		return
+	if pull_speed > 0.0 and main != null and not main.is_frozen():
+		_near_buf.clear()
+		main.grid.query_circle(global_position, radius * 1.1, _near_buf)
+		for e in _near_buf:
+			if e != null and is_instance_valid(e) and e.alive:
+				var to_c: Vector2 = global_position - e.global_position
+				if to_c.length_squared() > 64.0:
+					e.global_position += to_c.normalized() * pull_speed * delta
 	if creep_speed > 0.0 and main != null and not main.is_frozen():
 		_creep_t -= delta
 		if _creep_t <= 0.0:

@@ -199,7 +199,7 @@ func _check_hits() -> void:
 	# Projectiles scale their hit radius with the owning weapon's area, so
 	# area upgrades (Boomerang Lv6, Axe Lv8, Fireball Lv7) actually widen them.
 	if weapon != null and is_instance_valid(weapon):
-		radius *= float(weapon.stats.get("area", 1.0))
+		radius *= float(weapon.stats.get("area", 1.0)) * float(G.stats.get("area", 1.0))
 	main.grid.query_circle(global_position, radius, found)
 	main.hit_breakables_circle(global_position, radius, damage)
 	for e in found:

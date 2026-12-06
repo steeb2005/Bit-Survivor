@@ -47,18 +47,21 @@ class IndicatorOverlay extends Control:
 			var tx := ((size.x - 28.0) - center.x) / dir.x if dir.x > 0.001 else ((28.0 - center.x) / dir.x if dir.x < -0.001 else 1e9)
 			var ty := ((size.y - 28.0) - center.y) / dir.y if dir.y > 0.001 else ((42.0 - center.y) / dir.y if dir.y < -0.001 else 1e9)
 			var edge := center + dir * minf(tx, ty)
+			var sc := float(item.get("scale", 1.0))
 			var col: Color = item["color"]
 			var perp := Vector2(-dir.y, dir.x)
-			var tip := edge + dir * 8.0
-			var b1 := edge - dir * 6.0 + perp * 7.0
-			var b2 := edge - dir * 6.0 - perp * 7.0
-			draw_colored_polygon(PackedVector2Array([tip, b1, b2]), Color(0.06, 0.05, 0.09, 0.9))
-			draw_colored_polygon(PackedVector2Array([edge + dir * 6.0, edge - dir * 5.0 + perp * 5.0, edge - dir * 5.0 - perp * 5.0]), col)
+			var tip := edge + dir * (8.0 * sc)
+			var b1 := edge - dir * (6.0 * sc) + perp * (7.0 * sc)
+			var b2 := edge - dir * (6.0 * sc) - perp * (7.0 * sc)
+			draw_colored_polygon(PackedVector2Array([tip, b1, b2]), Color(0.06, 0.05, 0.09, 0.92))
+			draw_colored_polygon(PackedVector2Array([edge + dir * (6.0 * sc), edge - dir * (5.0 * sc) + perp * (5.0 * sc), edge - dir * (5.0 * sc) - perp * (5.0 * sc)]), col)
 			if font != null:
 				var lbl: String = item["label"]
-				var lpos := edge - dir * 18.0 - Vector2(24.0, -4.0)
-				draw_string_outline(font, lpos, lbl, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 11, 3, Color(0.06, 0.05, 0.09, 0.95))
-				draw_string(font, lpos, lbl, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 11, col)
+				var fsize := int(roundf(11.0 * clampf(sc, 1.0, 1.45)))
+				var lw := 72.0 if sc > 1.2 else 48.0
+				var lpos := edge - dir * (18.0 * sc) - Vector2(lw * 0.5, -4.0)
+				draw_string_outline(font, lpos, lbl, HORIZONTAL_ALIGNMENT_CENTER, lw, fsize, 3, Color(0.06, 0.05, 0.09, 0.95))
+				draw_string(font, lpos, lbl, HORIZONTAL_ALIGNMENT_CENTER, lw, fsize, col)
 
 
 func _ready() -> void:
@@ -217,7 +220,7 @@ func _update_indicators() -> void:
 		if main.active_boss != null and is_instance_valid(main.active_boss) and main.active_boss.alive:
 			var bsp: Vector2 = (main.active_boss.global_position - cam_pos) * cam_zoom + half
 			if not bounds.has_point(bsp):
-				_indicators.targets.append({"pos": bsp, "color": UiText.COL_RED, "label": L.t("hud.boss")})
+				_indicators.targets.append({"pos": bsp, "color": UiText.COL_RED, "label": L.t("hud.boss"), "scale": 1.85})
 		for p in main.gems:
 			if p != null and is_instance_valid(p) and p is PickupEnt and p.visible and p.type == "chest":
 				var psp: Vector2 = (p.global_position - cam_pos) * cam_zoom + half

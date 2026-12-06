@@ -136,23 +136,32 @@ func _fire_knives() -> void:
 
 func _fire_axes() -> void:
 	var n := int(stats["count"])
+	var g_area := float(G.stats.get("area", 1.0))
 	for i in n:
 		var p := _spawn_proj("axe", player.global_position + Vector2(randf_range(-6, 6), -6))
-		p.behavior = "lob"
-		p.vel = Vector2(player.aim_dir.x * randf_range(35.0, 120.0) + randf_range(-60.0, 60.0), randf_range(-470.0, -400.0))
-		p.gravity = 880.0
-		p.spin = randf_range(7.5, 11.0)
+		if is_evolved:
+			var a := TAU * float(i) / float(maxi(n, 1))
+			p.behavior = "linear"
+			p.vel = Vector2.from_angle(a) * float(stats["speed"])
+			p.gravity = 0.0
+			p.spin = 12.0
+		else:
+			p.behavior = "lob"
+			p.vel = Vector2(player.aim_dir.x * randf_range(35.0, 120.0) + randf_range(-60.0, 60.0), randf_range(-470.0, -400.0))
+			p.gravity = 880.0
+			p.spin = randf_range(7.5, 11.0)
+			# Boomerang Return (Lv5): come back to the player after the apex.
+			if stats.has("lob_return"):
+				p.lob_return = true
 		p.damage = float(stats["damage"])
 		p.pierce = int(stats["pierce"])
 		p._pierce_left = p.pierce
 		p.lifetime = float(stats["lifetime"])
 		p.knockback = float(stats["knockback"])
 		p.weapon = self
-		# Boomerang Return (Lv5): come back to the player after the apex.
-		if stats.has("lob_return"):
-			p.lob_return = true
 		# Explosive Impact (Lv6): burst on contact for AoE.
 		p.explode_radius = maxf(p.explode_radius, float(stats.get("aoe", 0.0)))
+		p.scale = Vector2.ONE * g_area
 	Sfx.play("axe", -8.0)
 
 
@@ -205,6 +214,10 @@ func _fire_whip() -> void:
 	# Attack where the player is facing (aim direction). Right by default when
 	# aiming straight up/down. Level 4 "Two-Way Lash" adds the opposite side.
 	var sides: Array = whip_sides()
+	var ls := float(stats.get("lifesteal", 0.0))
+	var heal_cap := 4.0 if is_evolved else 2.5
+	var healed := 0.0
+	var slash_tint := Color(1.0, 0.16, 0.2, 1.0) if is_evolved else Color.WHITE
 	for side in sides:
 		var flip: bool = side < 0
 		var rect := Rect2(player.global_position + Vector2(side * off - w * 0.5, -h * 0.5), Vector2(w, h))
@@ -215,17 +228,16 @@ func _fire_whip() -> void:
 		for e in found:
 			if e != null and is_instance_valid(e) and e.alive:
 				var dealt := Combat.hit(main, e, float(stats["damage"]), player.global_position, float(stats["knockback"]), 2.0, id)
-				# Life Leech (Lv6): heal a share of the damage actually dealt.
-				# The share is the flag value (8% at Lv6), so the healing scales
-				# with the weapon's damage instead of being a flat 2 HP.
-				if stats.has("lifesteal"):
-					var ls := float(stats["lifesteal"])
-					if ls > 0.0 and dealt > 0.0:
-						player.heal(dealt * ls, false)
+				# Life Leech (Lv6): heal a share of damage dealt, capped per swing
+				# so large crowds don't make the player unkillable.
+				if ls > 0.0 and dealt > 0.0 and healed < heal_cap:
+					var gain := minf(dealt * ls, heal_cap - healed)
+					healed += gain
+					player.heal(gain, false)
 		# Whip slash sheet: 96x32 cells sweeping out horizontally from the player.
 		var pivot := Vector2(44.0 * float(side), 0.0)
 		Fx.play_strip(main.fx_layer, player.global_position + Vector2(0, -2.0),
-				DB.PROJ_SHEETS["whip"], w / 88.0, flip, 0.0, 1.0, pivot)
+				DB.PROJ_SHEETS["whip"], w / 88.0, flip, 0.0, 1.0, pivot, slash_tint)
 	Sfx.play("whip", -8.0)
 
 
@@ -354,7 +366,7 @@ func _orbit_tick(delta: float) -> void:
 		orb.rotation += 3.2 * delta
 		var found: Array = _buf
 		found.clear()
-		main.grid.query_circle(pos, 10.0 * float(G.stats.get("area", 1.0)), found)
+		main.grid.query_circle(pos, 10.0 * float(stats["area"]) * float(G.stats.get("area", 1.0)), found)
 		for e in found:
 			if e == null or not is_instance_valid(e) or not e.alive:
 				continue

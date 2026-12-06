@@ -223,15 +223,15 @@ func _draw() -> void:
 		var end_pt := to_local(_leap_target)
 		draw_circle(end_pt, 10.0, Color(0.95, 0.2, 0.25, 0.35))
 		draw_arc(end_pt, 10.0, 0.0, TAU, 24, Color(0.95, 0.2, 0.25, 0.9), 1.5)
-	# Crystal Crab shell_spin aura: charge ring during windup, glowing crystal vortex while spinning.
+	# Crystal Crab shell_spin aura: charge ring during windup, pulsing crystal aura while crouching.
 	if _state == State.SPECIAL and special == "shell_spin":
 		if _spec_phase == 0:
 			var p := clampf(1.0 - _spec_t / 0.55, 0.0, 1.0)
 			draw_arc(Vector2.ZERO, lerpf(32.0, 16.0, p), 0.0, TAU, 20, Color(0.45, 0.95, 0.95, 0.35 + 0.5 * p), 2.0)
-		else:
-			draw_circle(Vector2.ZERO, 22.0, Color(0.55, 0.90, 1.0, 0.16))
-			draw_arc(Vector2.ZERO, 23.0, _spec_angle, _spec_angle + TAU * 0.72, 18, Color(0.45, 0.95, 0.95, 0.85), 2.2)
-			draw_arc(Vector2.ZERO, 17.0, -_spec_angle * 1.4, -_spec_angle * 1.4 + TAU * 0.65, 16, Color(0.92, 0.48, 1.0, 0.80), 1.8)
+		elif _spec_cycle % 2 == 0:
+			var pulse_r := 21.0 + 2.0 * sin(_spec_t * 12.0)
+			draw_circle(Vector2.ZERO, pulse_r, Color(0.55, 0.90, 1.0, 0.14))
+			draw_arc(Vector2.ZERO, pulse_r, 0.0, TAU, 24, Color(0.45, 0.95, 0.95, 0.65), 1.8)
 
 
 # ---------------------------------------------------------------------------
@@ -615,12 +615,12 @@ func _tick_special(delta: float, pl: Player, dir: Vector2, _dist: float) -> void
 					_end_special(1.4)
 
 		"tomb_curse":
-			# Pharaoh Lich: summons a squad of Mummies + fires 2 staggered waves of homing cursed golden orbs
-			# (7 total normal: 4 + 3; 10 total enraged: 5 + 5).
+			# Pharaoh Lich: summons Mummies + spawns 2 staggered waves of cursed golden orbs
+			# in areas around the player; orbs hover stationary briefly before launching at & following
+			# the player (faster when enraged).
 			if _spec_t <= 0.0:
 				sprite.play("Attack")
 				sprite.frame = 0
-				var base_a := (pl.global_position - global_position).angle()
 				if _spec_count == 0:
 					Sfx.play("holy", -4.0)
 					var m_count := 8 if _enraged else 6
@@ -628,19 +628,33 @@ func _tick_special(delta: float, pl: Player, dir: Vector2, _dist: float) -> void
 						var a := TAU * float(i) / float(m_count)
 						_spawn_minion("Mummy", global_position + Vector2.from_angle(a) * 42.0)
 					var orbs := 5 if _enraged else 4
+					var wait := 0.50 if _enraged else 0.65
+					var spd := 185.0 if _enraged else 125.0
+					var hom := 3.2 if _enraged else 2.4
+					var base_a := randf() * TAU
 					for j in orbs:
-						var a := base_a + (float(j) - float(orbs - 1) * 0.5) * 0.42
-						_spawn_orb(global_position, Vector2.from_angle(a) * 122.0, dmg * 0.95,
-							Color(1.0, 0.82, 0.25), 8.0, 4.2, 2.4)
+						var a := base_a + TAU * float(j) / float(orbs) + randf_range(-0.22, 0.22)
+						var spawn_pos := pl.global_position + Vector2.from_angle(a) * randf_range(95.0, 130.0)
+						var h = _spawn_orb(spawn_pos, Vector2.ZERO, dmg * 0.95,
+							Color(1.0, 0.82, 0.25), 8.0, 4.2 + wait, hom)
+						h.wait_time = wait
+						h.launch_speed = spd
 					_spec_count = 1
-					_spec_t = 0.48 if _enraged else 0.58
+					_spec_t = 0.55 if _enraged else 0.65
 				else:
 					Sfx.play("holy", -5.0, 0.12)
 					var orbs2 := 5 if _enraged else 3
+					var wait2 := 0.42 if _enraged else 0.55
+					var spd2 := 195.0 if _enraged else 135.0
+					var hom2 := 3.4 if _enraged else 2.6
+					var base_a2 := randf() * TAU
 					for j in orbs2:
-						var a := base_a + (float(j) - float(orbs2 - 1) * 0.5) * 0.55
-						_spawn_orb(global_position, Vector2.from_angle(a) * 135.0, dmg * 0.95,
-							Color(1.0, 0.90, 0.35), 8.0, 4.0, 2.6)
+						var a := base_a2 + TAU * float(j) / float(orbs2) + randf_range(-0.25, 0.25)
+						var spawn_pos := pl.global_position + Vector2.from_angle(a) * randf_range(95.0, 135.0)
+						var h = _spawn_orb(spawn_pos, Vector2.ZERO, dmg * 0.95,
+							Color(1.0, 0.90, 0.35), 8.0, 4.0 + wait2, hom2)
+						h.wait_time = wait2
+						h.launch_speed = spd2
 					_end_special(1.25)
 
 		"prism_ricochet":
@@ -696,60 +710,117 @@ func _tick_special(delta: float, pl: Player, dir: Vector2, _dist: float) -> void
 				_end_special(1.25)
 
 		"shell_spin":
-			# Crystal Crab: charges up, bursts into a high-speed crystal vortex chasing at 1.8x speed
-			# while flinging dense 3-way (4-way enraged) alternating cyan/magenta spiral shards.
-			if _spec_phase == 0:
-				var pulse := 1.0 + 0.10 * sin(_spec_t * 28.0)
-				sprite.scale = Vector2(pulse, 2.0 - pulse)
-				modulate = Color(1.25, 1.10, 1.40)
-				queue_redraw()
-				if _spec_t <= 0.0:
-					sprite.play("Attack")
-					sprite.frame = 0
-					sprite.scale = Vector2.ONE
-					modulate = Color(1.15, 1.08, 1.25)
-					Sfx.play("boss_roar", -5.0)
-					Fx.poof(main.fx_layer, global_position, 1.3)
-					if main.camera != null:
-						main.camera.add_trauma(0.26)
-					# Opening radial crystal burst.
-					var burst_n := 8 if _enraged else 6
-					for b in burst_n:
-						var ba := _spec_angle + TAU * float(b) / float(burst_n)
-						_spawn_orb(global_position, Vector2.from_angle(ba) * 155.0, dmg * 0.80,
-							Color(0.90, 0.45, 1.0), 6.0, 2.5)
-					_spec_phase = 1
-					_spec_t = 2.7 if _enraged else 2.5
-					_spec_sub_t = 0.0
-					_spec_count = 0
+			# Crystal Crab alternates two stationary/jump attacks (no spinning):
+			#   even cycle: crouches stationary and fires alternating cyan/magenta crystal volleys.
+			#   odd cycle: jumps up and down repeatedly, dropping crystals from the top onto telegraphs.
+			if _spec_cycle % 2 == 0:
+				if _spec_phase == 0:
+					var pulse := 1.0 + 0.10 * sin(_spec_t * 28.0)
+					sprite.scale = Vector2(pulse, 2.0 - pulse)
+					modulate = Color(1.25, 1.10, 1.40)
+					queue_redraw()
+					if _spec_t <= 0.0:
+						sprite.play("Attack")
+						sprite.stop()
+						sprite.frame = 1
+						sprite.rotation = 0.0
+						sprite.scale = Vector2(1.06, 0.92)
+						modulate = Color(1.15, 1.08, 1.25)
+						Sfx.play("boss_roar", -5.0)
+						Fx.poof(main.fx_layer, global_position, 1.3)
+						if main.camera != null:
+							main.camera.add_trauma(0.24)
+						var burst_n := 8 if _enraged else 6
+						for b in burst_n:
+							var ba := _spec_angle + TAU * float(b) / float(burst_n)
+							_spawn_orb(global_position, Vector2.from_angle(ba) * 155.0, dmg * 0.80,
+								Color(0.90, 0.45, 1.0), 6.0, 2.5)
+						_spec_phase = 1
+						_spec_t = 2.7 if _enraged else 2.5
+						_spec_sub_t = 0.0
+						_spec_count = 0
+				else:
+					sprite.animation = "Attack"
+					sprite.frame = 1
+					sprite.rotation = 0.0
+					var crouch_y := 0.90 + 0.04 * sin(_spec_t * 14.0)
+					sprite.scale = Vector2(1.08, crouch_y)
+					queue_redraw()
+					_spec_sub_t -= delta
+					if _spec_sub_t <= 0.0:
+						_spec_sub_t = 0.16 if _enraged else 0.21
+						_spec_angle += 0.52
+						_spec_count += 1
+						var arms := 4 if _enraged else 3
+						var spd := 175.0 if _enraged else 160.0
+						var col := Color(0.45, 0.95, 0.95) if (_spec_count % 2 == 0) else Color(0.90, 0.45, 1.0)
+						for k in arms:
+							var a := _spec_angle + TAU * float(k) / float(arms)
+							_spawn_orb(global_position, Vector2.from_angle(a) * spd, dmg * 0.80, col, 6.0, 2.7)
+						Sfx.play("shoot", -12.0, 0.2)
+					if _spec_t <= 0.0:
+						if _enraged:
+							Fx.poof(main.fx_layer, global_position, 1.2)
+							for b in 8:
+								var ba := _spec_angle + TAU * float(b) / 8.0
+								_spawn_orb(global_position, Vector2.from_angle(ba) * 170.0, dmg * 0.85,
+									Color(0.45, 0.95, 0.95), 6.5, 2.6)
+						_spec_cycle += 1
+						_end_special(1.35)
 			else:
-				if not sprite.is_playing() or sprite.animation != "Attack":
-					sprite.play("Attack")
-				sprite.rotation += 16.0 * delta
-				var s_pulse := 1.0 + 0.07 * sin(_spec_t * 20.0)
-				sprite.scale = Vector2(s_pulse, s_pulse)
-				global_position += (dir * speed * 1.8 * _slow_mult + _kb) * delta
-				queue_redraw()
-				_spec_sub_t -= delta
-				if _spec_sub_t <= 0.0:
-					_spec_sub_t = 0.16 if _enraged else 0.21
-					_spec_angle += 0.52
-					_spec_count += 1
-					var arms := 4 if _enraged else 3
-					var spd := 175.0 if _enraged else 160.0
-					var col := Color(0.45, 0.95, 0.95) if (_spec_count % 2 == 0) else Color(0.90, 0.45, 1.0)
-					for k in arms:
-						var a := _spec_angle + TAU * float(k) / float(arms)
-						_spawn_orb(global_position, Vector2.from_angle(a) * spd, dmg * 0.80, col, 6.0, 2.7)
-					Sfx.play("shoot", -12.0, 0.2)
-				if _spec_t <= 0.0:
-					if _enraged:
-						Fx.poof(main.fx_layer, global_position, 1.2)
-						for b in 8:
-							var ba := _spec_angle + TAU * float(b) / 8.0
-							_spawn_orb(global_position, Vector2.from_angle(ba) * 170.0, dmg * 0.85,
-								Color(0.45, 0.95, 0.95), 6.5, 2.6)
-					_end_special(1.35)
+				if _spec_phase == 0:
+					sprite.animation = "Jump"
+					sprite.stop()
+					sprite.frame = 0
+					sprite.rotation = 0.0
+					sprite.scale = Vector2(1.08, 0.90)
+					modulate = Color(1.20, 1.12, 1.35)
+					queue_redraw()
+					if _spec_t <= 0.0:
+						_spec_phase = 1
+						_spec_t = 0.68
+						_spec_sub_t = 0.0
+						_spec_count = 0
+						_airborne = true
+						Sfx.play("boss_roar", -6.0, 0.15)
+				else:
+					var jump_dur := 0.68
+					var p := clampf(1.0 - _spec_t / jump_dur, 0.0, 1.0)
+					_airborne = true
+					_leap_height = 4.0 * p * (1.0 - p) * 56.0
+					sprite.position = Vector2(0.0, -_leap_height)
+					sprite.animation = "Jump"
+					sprite.stop()
+					sprite.frame = 1 if p < 0.25 else (2 if p < 0.78 else 3)
+					sprite.scale = Vector2(0.94, 1.08) if p < 0.75 else Vector2(1.10, 0.88)
+					queue_redraw()
+					if _spec_sub_t == 0.0 and p >= 0.45:
+						_spec_sub_t = 1.0
+						var drops := 6 if _enraged else 4
+						for d in drops:
+							var off := Vector2.ZERO if d == 0 else Vector2(randf_range(-115.0, 115.0), randf_range(-75.0, 75.0))
+							var drop_pos: Vector2 = pl.global_position + off
+							var delay := 0.65
+							_spawn_telegraph(drop_pos, 22.0, delay, dmg * 0.90, Color(0.45, 0.95, 0.95))
+							_spawn_orb(drop_pos + Vector2(0.0, -210.0), Vector2(0.0, 210.0 / delay),
+								dmg * 0.85, Color(0.90, 0.45, 1.0), 6.0, delay)
+						Sfx.play("shoot", -10.0, 0.15)
+					if _spec_t <= 0.0:
+						Fx.poof(main.fx_layer, global_position, 1.1)
+						if main.camera != null:
+							main.camera.add_trauma(0.22)
+						_spec_count += 1
+						var total_jumps := 4 if _enraged else 3
+						if _spec_count < total_jumps:
+							_spec_t = jump_dur
+							_spec_sub_t = 0.0
+							Sfx.play("boss_roar", -8.0, 0.2)
+						else:
+							_airborne = false
+							_leap_height = 0.0
+							sprite.position = Vector2.ZERO
+							_spec_cycle += 1
+							_end_special(1.35)
 
 		_:
 			_end_special(1.0)
