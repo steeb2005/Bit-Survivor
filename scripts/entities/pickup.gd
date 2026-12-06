@@ -49,7 +49,8 @@ func setup(p_main: Node, p_type: String, p_value: int, pos: Vector2, scatter := 
 		s = 1.4
 		sprite.modulate = Color(1.25, 1.05, 0.45)
 	elif type == "skull":
-		s = 1.15
+		s = 1.55
+		sprite.modulate = Color(0.85, 0.80, 1.45)
 	sprite.scale = Vector2.ONE * s
 	z_index = 1
 
@@ -161,13 +162,11 @@ func _collect(pl: Player) -> void:
 			Sfx.play("coin", 0.0)
 			Fx.sparkle(main.fx_layer, global_position, 1.5)
 		"skull":
-			if randf() < 0.5:
-				G.add_gold(300)
-				main.hud.toast(L.f("toast.skull_win_fmt", [300]))
-				Sfx.play("chest", -2.0)
-				Fx.sparkle(main.fx_layer, global_position, 1.5)
-			else:
-				pl.take_damage(20.0, global_position)
-				main.hud.toast(L.f("toast.skull_lose_fmt", [20]))
-				Sfx.play("hurt", -2.0)
+			# Arcane Relic: grants a big XP surge and pulls all gems on the map.
+			var bonus_xp := maxi(10, int(round(float(DB.xp_for_level(G.level)) * 0.75)))
+			G.add_xp(bonus_xp)
+			main.pull_all_gems()
+			main.hud.toast(L.f("toast.relic_xp_fmt", [bonus_xp]))
+			Sfx.play("chest", -2.0)
+			Fx.sparkle(main.fx_layer, global_position, 1.5)
 	main.release_pickup(self)

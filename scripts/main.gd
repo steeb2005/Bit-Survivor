@@ -440,7 +440,7 @@ func spawn_drops(e: Enemy) -> void:
 	elif randf() < 0.002 + luck * 0.0005:
 		spawn_pickup("idol", 0, pos)   # secret: Golden Idol, +150 gold
 	elif randf() < 0.002 + luck * 0.0005:
-		spawn_pickup("skull", 0, pos)  # secret: Cursed Skull, gamble 300g vs 20 HP
+		spawn_pickup("skull", 0, pos)  # secret: Arcane Relic, XP surge + gem pull
 	elif randf() < 0.003:
 		var special: String = ["magnet", "bomb", "clock"][randi() % 3]
 		spawn_pickup(special, 0, pos)
@@ -752,10 +752,23 @@ func apply_choice(c: Dictionary) -> String:
 func open_chest(pos: Vector2) -> void:
 	Fx.sparkle(fx_layer, pos, 1.4)
 	Sfx.play("chest", -2.0)
-	var choices := G.build_choices()
-	var c: Dictionary = choices[0]
+	# Prioritize any ready weapon evolution when opening a boss/elite chest.
+	var c: Dictionary = {}
+	for wid in G.weapons:
+		if DB.evolution_ready(str(wid), G.weapons, G.evolved, G.passives):
+			c = {"kind": "evo", "id": str(wid)}
+			break
+	if c.is_empty():
+		var choices := G.build_choices()
+		c = choices[0]
 	var text := apply_choice(c)
-	hud.toast(L.t("toast.chest") + " " + text)
+	var icon_path := ""
+	var kind := str(c.get("kind", ""))
+	if kind == "new_weapon" or kind == "weapon" or kind == "evo":
+		icon_path = DB.weapon_icon_path(str(c.get("id", "")))
+	elif kind == "new_passive" or kind == "passive":
+		icon_path = DB.passive_icon_path(str(c.get("id", "")))
+	hud.show_chest_reward(L.t("toast.chest") + " " + text, icon_path, kind == "evo")
 
 
 # ---------------------------------------------------------------------------

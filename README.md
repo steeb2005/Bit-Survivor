@@ -1,6 +1,6 @@
 # Bit Survivor
 
-A Vampire Survivors–style "bullet heaven" built in **Godot 4.7.2 (GL Compatibility)** using the Survivors Starter Kit sprite pack (by Sneznyj 3D). Move, dodge, and let your weapons fire automatically — survive 15 minutes and kill the Vampire Lord to win.
+A Vampire Survivors–style "bullet heaven" built in **Godot 4.7.2 (GL Compatibility)** using the Survivors Starter Kit sprite pack (by Sneznyj 3D). Move, dodge, and let your weapons fire automatically — survive 15 minutes across five distinct arenas and defeat the map's final boss to win.
 
 | Document control | |
 |---|---|
@@ -9,19 +9,19 @@ A Vampire Survivors–style "bullet heaven" built in **Godot 4.7.2 (GL Compatibi
 | Icon | `assets/sprites/Weapons/Icons/Icon_Might.png` |
 | Audio | Per-map OGG soundtrack (10 8 Bit Music Loops) + procedural SFX |
 | Status | Feature complete — polish & balance ongoing |
-| Last updated | 2026-12-01 — renamed to Bit Survivor, new game icon |
+| Last updated | 2026-12-06 — 11 weapons, 5 maps / 15 bosses, F4 Cheat Menu, Settings Evolution Guide |
 
 ## What it is
 
-Bit Survivor is a survivors-like where you pick one of four heroes, choose a map, and fight waves of enemies that scale in difficulty as the run progresses. Weapons fire automatically; your job is movement, positioning, and picking upgrades when you level up. Gold earned during runs is banked permanently and spent on meta-progression in the title-screen shop.
+Bit Survivor is a survivors-like where you pick one of four heroes, choose one of five themed maps, and battle escalating enemy waves, timed & random events, and unique bosses. Weapons fire automatically; your job is movement, positioning, and building synergies as you level up. Gold earned during runs is banked permanently and spent on meta-progression in the title-screen shop.
 
 ## Quick start
 
 1. Open `Bit Survivor/project.godot` in **Godot 4.7+**.
 2. Press **F5** (Play). No plugins or extra setup required.
-3. Pick a hero on the title screen, then **START RUN**.
+3. Pick a hero on the title screen, choose a map, and start your run.
 4. Move with **WASD / arrows / left stick**. Weapons fire automatically.
-5. Level up by collecting XP gems; pick 1 of 3 upgrades. **ESC / P** pauses.
+5. Collect XP gems to level up and pick 1 of 3 upgrades. **ESC / P** pauses; open **Settings → `?`** anytime to view the **Evolution Guide**.
 
 ### Headless test modes (CLI)
 
@@ -30,9 +30,9 @@ From the project root, run Godot headless with one of these flags:
 | Flag | What it does | Expected output |
 |---|---|---|
 | `-- --smoketest` | Full end-to-end run flow (waves, level-ups, enemies, pickups, bosses, win + death paths, shop round-trip) | `SMOKE_OK`, exit 0 |
-| `-- --weapontest` | Every weapon's level-specific mechanic verified (stats, card text, live gameplay) | `WEAPON_OK` (118 checks), exit 0 |
-| `-- --enemytest` | Spawn-era rosters, weak-id phase-out, tier scaling, rate targets, enemy cap, frame budget | `ENEMY_OK` (84 checks), exit 0 |
-| `-- --uitest` | UI regressions: title ↔ map-select round trip, map card sizing, hover-tooltip content | `UI_OK` (46 checks), exit 0 |
+| `-- --weapontest` | Every weapon's level-specific mechanic verified (stats, card text, live gameplay) | `WEAPON_OK` (138 checks), exit 0 |
+| `-- --enemytest` | Spawn-era rosters, weak-id phase-out, tier scaling, rate targets, enemy cap, frame budget | `ENEMY_OK` (283 checks), exit 0 |
+| `-- --uitest` | UI regressions: title ↔ map-select round trip, map card sizing, hover-tooltip content | `UI_OK` (50 checks), exit 0 |
 | `-- --demofight` | Visual stress test: grant all weapons, flood enemies, runs ~12 s | quits cleanly |
 | `-- --uishot` | Captures every screen (title, shop, HUD, pause, level-up, win, lose, map select normal/hover/pressed) as PNGs to `%TEMP%\ui_shots` | exit 0 |
 
@@ -57,19 +57,19 @@ Bit Survivor/
 │   ├── autoload/          # game.gd (G — run state, meta, save), sfx.gd (SFX + map music)
 │   ├── core/              # combat.gd, damage_number.gd, fx.gd, spatial_grid.gd, sprite_lib.gd
 │   ├── data/              # db.gd — every balance number, sprite layout, spawn timeline
-│   ├── entities/          # player, enemy, boss, projectile, pickup, ground_pool
-│   ├── systems/           # enemy_spawner.gd (waves, events, elites, boss schedule)
-│   ├── tools/             # enemy_spawn_test.gd, weapon_mechanic_test.gd
-│   ├── ui/                # hud, levelup_menu, pause_menu, shop, title, end_screen, loc, ui_kit
-│   ├── weapons/           # weapon.gd (all 10 behaviors)
-│   └── world/             # camera, ground (infinite scrolling biomes)
+│   ├── entities/          # player, enemy, boss, boss_hazard, projectile, pickup, ground_pool, breakable_prop
+│   ├── systems/           # enemy_spawner.gd (waves, timed & random events, elites, boss schedule)
+│   ├── tools/             # enemy_spawn_test.gd, weapon_mechanic_test.gd, ui_test.gd
+│   ├── ui/                # hud, levelup_menu, pause_menu, settings_menu, cheat_menu, shop, title, end_screen, loc, ui_kit, ui_tooltip
+│   ├── weapons/           # weapon.gd (all 11 behaviors)
+│   └── world/             # camera, ground (infinite scrolling biomes + trails & props)
 ├── tools/
 │   ├── gen_audio.py       # generates all WAV SFX/music procedurally (no external audio needed)
 │   ├── import_music.py    # encodes the 10 8 Bit Music Loops pack into per-map OGGs
 │   └── gen_crystal_assets.py  # bakes Crystal Caves rock/crystal assets + emission layers
 ├── assets/
 │   ├── fonts/BoldPixels.otf
-│   └── sprites/           # Heroes, Enemies, Bosses, Pickups, Weapons, Effects, Tiles, Maps, …
+│   └── sprites/           # Heroes, Enemies, Bosses, Pickups, Weapons, Effects, Props, Tiles, Maps, …
 └── audio/
     ├── sfx/               # ~25 procedural WAVs (shoot, hit, die, coin, boss_roar, …)
     └── music/             # one OGG loop per map + boss.wav (boss loop)
@@ -77,13 +77,12 @@ Bit Survivor/
 
 ## Game at a glance
 
-- **Goal:** survive **15 minutes** and kill the **Vampire Lord** (final boss at 15:00) to win. Dying = game over.
-- **Runtime:** weapons fire automatically; you only move and pick upgrades.
-- **Biomes** (random per run): Grass 40% · Dungeon 25% · Snow 20% · Sand 15%. Crystal Caves is also available on the map-select screen.
-- **Progression:** collect XP gems → level up → pick 1 of 3 upgrades (weapons / passives / bonuses). Max **6 weapons + 6 passives**.
+- **Goal:** survive **15 minutes** and defeat the map's **15:00 final boss** to win. Dying = game over.
+- **Runtime:** weapons fire automatically; you focus on movement, dodging boss telegraphs, and picking upgrades.
+- **5 Selectable Maps:** Grasslands, Sunken Dungeon, Frozen Wastes, Scorched Sands, and Crystal Caves — each with its own tileset, trails, props, breakables, enemy roster, flyby flock, soundtrack, and 3-boss schedule.
+- **Progression:** collect XP gems → level up → pick 1 of 3 upgrades (weapons / passives / bonuses). Max **6 weapons + 6 passives**. Boss/elite chests prioritize ready evolutions and display rewards with their icon at the top of the HUD.
 - **Gold** earned during a run is banked permanently (`total_gold`) and spent in the title-screen **UPGRADES** shop.
 - **Hard caps:** 300 enemies alive at once; 220 loose XP gems (older ones merge).
-- **Win condition:** killing the Vampire Lord instantly wins the run, even before 15:00 on the clock.
 
 ## Heroes
 
@@ -94,32 +93,44 @@ Bit Survivor/
 | Ranger | 100 | +10% Move Speed | Knife |
 | Cleric | 105 | +0.3 HP/s Regen | Holy Water |
 
-Shared base stats before bonuses: 130 move speed, 0 armor, 0 regen, 60 pickup (magnet) radius, 5% crit chance, 0.45s i-frames after each hit.
+Shared base stats before bonuses: 130 move speed, 0 armor, 0 regen, 60 pickup (magnet) radius, 5% crit chance, 0.18s i-frames after each hit.
 
-## Run structure
+## Maps, events & bosses
 
-The run is split into **spawn eras** (early → mid_a → mid_b → late_a → late_b → endgame). Each era owns its own enemy roster, spawn cadence, tier multipliers, and elite cadence. Weak trash phases out as the run progresses; returning enemy ids come back tougher. One wave enters from one side of the screen per era tick.
+The run moves through **spawn eras** (early → mid_a → mid_b → late_a → late_b → endgame), each with its own enemy roster, spawn cadence, tier multipliers, and elite cadence.
 
-Special events fire on a fixed schedule (2:00 ring of bats, 4:00 zombie rush, 5:30 healing fountain, 7:25 treasure goblin, 9:00 mummy swarm, 12:00/14:00 Reaper, etc.). Bosses spawn at 5:00 (Slime King), 8:00 (Ancient Treant), 11:00 (Stone Golem), 13:00 (Demon Lord), and 15:00 (Vampire Lord, final). The Reaper hunts at 12:00 and 14:00 as an event boss.
+- **Timed events:** rings, rushes, swarms, healing fountains, treasure goblins, elite waves, and Dungeon Reaper hunts.
+- **Random events:** per-map signature **flyby flocks** (Crows, Bats, Frost Wolves, Jackal Raiders, Glow Bats), **Pincer Ambushes**, and **Blood Moon** frenzies (double XP, faster enemies & spawns).
+- **Secret pickups:** Golden Idol (+150 gold), Arcane Relic (+75% level XP surge + gem magnet), and Healing Fountain (60% HP).
+- **15 Bosses** (each with a unique signature attack and enrage phase):
+
+| Map | Mid-boss 1 | Mid-boss 2 | Final Boss (15:00) |
+|---|---|---|---|
+| **Grasslands** | Slime King (5:00) | Ancient Treant (8:00) | **Sylvan Hydra** |
+| **Sunken Dungeon** | The Reaper (5:00) | Vampire Lord (11:00) | **Demon Lord** |
+| **Frozen Wastes** | The Wendigo (5:00) | Frost Wyrm (11:00) | **Ice Queen** |
+| **Scorched Sands** | Giant Scorpion (5:00) | Stone Golem (11:00) | **Pharaoh Lich** |
+| **Crystal Caves** | Crystal Wyrm (8:00) | Crystal Titan (12:00) | **Crystal Crab** |
 
 ## Weapons & evolutions
 
-10 weapons, max level 8, max 6 slots. All fire automatically. Per-level scaling: damage +18%/lvl, cooldown −5%/lvl, area +6%/lvl.
+11 weapons, max level 8, max 6 slots. All fire automatically. Per-level scaling: damage +18%/lvl, cooldown −5%/lvl, area +6%/lvl (Aura scales area only on its 3 explicit milestones).
 
-| # | Weapon | Behavior |
-|---|---|---|
-| 1 | Knife | Fires at nearest foe |
-| 2 | Axe | Lobbed arc |
-| 3 | Lightning | Random strikes on-screen |
-| 4 | Whip | Melee slash beside you |
-| 5 | Holy Water | Lobbed flask → burning pool |
-| 6 | Boomerang | Out and back, re-hits |
-| 7 | Sacred Orb | Permanent orbiting orbs |
-| 8 | Magic Bolt | Homing bolts |
-| 9 | Aura | Damaging field around you |
-| 10 | Fireball | Piercing flame bolt |
+| # | Weapon | Behavior | Evolution | Linked Passive |
+|---:|---|---|---|---|
+| 1 | **Knife** | Rapid straight line where you face (3 blades at Lv1) | **Blade Storm** | Might |
+| 2 | **Axe** | Lobbed piercing arc (returns at Lv5, AoE at Lv6) | **Reaper's Edge** | Luck |
+| 3 | **Lightning** | Random on-screen strikes (double strike + chain) | **Thunderstorm** | Cooldown |
+| 4 | **Whip** | Front-then-back horizontal lash (capped lifesteal) | **Bloody Tear** | Armor |
+| 5 | **Holy Water** | Circular ring of burning pools that slow foes | **Blessed Font** | Max HP |
+| 6 | **Boomerang** | Out-and-back re-hitting blades | **Twin Fangs** | Move Speed |
+| 7 | **Sacred Orb** | Permanent orbiting shields + periodic nova pulses | **Guardian Angels** | Magnet |
+| 8 | **Magic Bolt** | Ease-in arcane bolts targeting the nearest foe | **Arcane Torrent** | Growth |
+| 9 | **Aura** | Damaging field around you + Holy Burst & slow | **Sanctuary** | Regen |
+| 10 | **Fireball** | Piercing flame bolt (explodes + burning trail) | **Inferno** | Area |
+| 11 | **Javelin** | Hovers nearby, then dashes through foes | **Valkyrie Lance** | Move Speed |
 
-**Evolutions:** at weapon level 8 + owning the linked passive, a level-up can offer the evolution (high weight). Evolving applies multipliers/flags and replaces further upgrades for that weapon. All 10 weapons have an evolution (e.g. Knife → Blade Storm, Whip → Bloody Tear, Fireball → Inferno).
+**Evolutions:** require **Weapon Lv 8 + Linked Passive Rank 3+**. Once ready, evolutions appear in the level-up pool and are **prioritized automatically when opening boss/elite chests**. Open **Settings → `?`** in-game to view the full **Evolution Guide** with icons.
 
 ## Passives
 
@@ -138,7 +149,7 @@ Open with **UPGRADES** on the title screen. Spends `total_gold` (persisted in `u
 | Greed | +15 starting gold | 500 |
 | Mastery | Starting weapon +1 level | 1,400 |
 
-Maxing everything costs **5,300 gold**. Typical run income: ~150–400 gold, so a full max-out is roughly 15–30 runs.
+Maxing everything costs **5,300 gold**.
 
 ## Controls & dev hotkeys
 
@@ -150,7 +161,7 @@ Maxing everything costs **5,300 gold**. Typical run income: ~150–400 gold, so 
 | `1`–`9` | Pick level-up option |
 | `R` | Reroll level-up choices |
 
-Dev hotkeys (in-run): **F1** grant all · **F2** +3× level XP · **F3** spawn boss · **F4** wipe screen · **F5** bomb · **F6** freeze 5s · **F7** toggle god mode · **F8** +100 gold.
+Dev hotkeys (in-run): **F1** grant all (Lv 2) · **F2** +3× level XP · **F3** spawn next map boss · **F4** toggle **Cheat / Debug Menu** (Quick Actions, Weapons & Passives, Bosses, Enemies, Events) · **F5** bomb · **F6** advance timer `+1:00` · **F7** toggle god mode · **F8** +100 gold.
 
 ## Audio
 
@@ -161,7 +172,7 @@ The run soundtrack is the external **10 8 Bit Music Loops** pack, one looping OG
 | Map | Music file | Pack track |
 |---|---|---|
 | Grasslands | `grasslands.ogg` | Track 4 |
-| Dungeon | `dungeon.ogg` | Track 1 |
+| Sunken Dungeon | `dungeon.ogg` | Track 1 |
 | Frozen Wastes | `frozen_wastes.ogg` | Track 2 |
 | Scorched Sands | `scorched_sands.ogg` | Track 5 |
 | Crystal Caves | `crystal_caves.ogg` | Track 3 |
@@ -170,11 +181,11 @@ The title and map-select screens are silent; a map's track starts with the run. 
 
 ## Export
 
-Export presets for **Windows Desktop** (x86_64, embedded PCK) and **Linux** (x86_64) are configured in `export_presets.cfg`; both output to `build/`. A web preset is intentionally deferred (see PROGRESS.md backlog).
+Export presets for **Windows Desktop** (x86_64, embedded PCK) and **Linux** (x86_64) are configured in `export_presets.cfg`; both output to `build/`. A web preset is intentionally deferred (see `PROGRESS.md` backlog).
 
 ## Related docs
 
-- **GAMEDATA.md** — complete data handbook: all 34 enemies, spawn eras, bosses, weapons + evolutions, passives, meta shop, pickups/drops, XP curve, projectile/FX sheets, controls, key constants.
+- **GAMEDATA.md** — complete data handbook: enemies, spawn eras, all 15 bosses, all 11 weapons + evolutions, passives, meta shop, pickups/drops, XP curve, projectile/FX sheets, controls, key constants.
 - **PROGRESS.md** — development history, feature checklist, changelog, remaining backlog.
 - **AGENTS.md** — agent instructions (mandatory git restrictions; read files directly, no git commands).
 

@@ -78,11 +78,11 @@ const PICKUP_SHEETS := {
 	"magnet": [SPRITES_DIR + "/Pickups/Pickup_Magnet.png", 16, 16, 4, 6],
 	"bomb": [SPRITES_DIR + "/Pickups/Pickup_Bomb.png", 16, 16, 4, 6],
 	"clock": [SPRITES_DIR + "/Pickups/Pickup_Clock.png", 16, 16, 4, 6],
-	# Secret / event pickups. "fountain" reuses the Heart sheet tinted cyan,
-	# "idol" the Coin Bag tinted gold, "skull" the Enemy_Skull move strip.
+	# Secret / event pickups. "fountain" reuses the Heart sheet,
+	# "idol" the Coin Bag tinted gold, "skull" (Arcane Relic) the Purple Gem tinted violet.
 	"fountain": [SPRITES_DIR + "/Pickups/Pickup_Heart.png", 16, 16, 4, 6],
 	"idol": [SPRITES_DIR + "/Pickups/Pickup_Coin_Bag.png", 16, 16, 4, 6],
-	"skull": [SPRITES_DIR + "/Enemies/Enemy_Skull.png", 16, 16, 4, 6],
+	"skull": [SPRITES_DIR + "/Pickups/Pickup_XP_Purple_Big.png", 16, 16, 4, 6],
 }
 
 # Icons_All_16px.png grid: 10 columns, row 0 weapons, row 1 passives.
@@ -781,7 +781,7 @@ const WEAPONS := {
 		"speed": 480.0, "pierce": 2, "lifetime": 1.25, "knockback": 35.0,
 		"levels": {3: {"count": 1}, 5: {"pierce": 1, "speed": 1.15}, 7: {"count": 2}},
 		"evo": {"passive": "might", "name": "Blade Storm", "desc": "A relentless rapid-fire barrage of blades where you face.",
-			"mult": {"damage": 1.25, "count": 2, "pierce": 2, "cooldown": 0.42}},
+			"mult": {"damage": 1.0, "count": 2, "pierce": 2, "cooldown": 0.62}},
 	},
 	"axe": {
 		"name": "Axe", "desc": "Heavy axes arc overhead, piercing foes.",
@@ -790,7 +790,7 @@ const WEAPONS := {
 		"levels": {3: {"count": 1}, 5: {"flags": {"lob_return": 1}},
 			6: {"flags": {"aoe": 60.0}}, 8: {"damage": 1.2, "pierce": 2}},
 		"evo": {"passive": "luck", "name": "Reaper's Edge", "desc": "Fires spinning axes in all directions.",
-			"mult": {"damage": 1.5, "count": 6, "pierce": 4}},
+			"mult": {"damage": 1.25, "count": 6, "pierce": 4}},
 	},
 	"lightning": {
 		"name": "Lightning", "desc": "Bolts smite random enemies on screen.",
@@ -845,7 +845,7 @@ const WEAPONS := {
 		"levels": {2: {"count": 1}, 4: {"count": 1}, 5: {"flags": {"split": 1}},
 			6: {"pierce": 1}, 8: {"count": 1}},
 		"evo": {"passive": "growth", "name": "Arcane Torrent", "desc": "Continuous overlapping stream of bolts at the nearest foe.",
-			"mult": {"damage": 1.35, "cooldown": 0.10, "pierce": 2, "speed": 1.12}},
+			"mult": {"damage": 1.05, "cooldown": 0.17, "pierce": 2, "speed": 1.12}},
 	},
 	"aura": {
 		"name": "Aura", "desc": "A holy field burns nearby foes.",
@@ -872,7 +872,7 @@ const WEAPONS := {
 		"levels": {2: {"paths": 1}, 3: {"paths": 1}, 4: {"speed": 1.2},
 			5: {"count": 1}, 6: {"flags": {"jav_burst": 1}}, 7: {"paths": 1}, 8: {"damage": 1.25}},
 		"evo": {"passive": "move_speed", "name": "Valkyrie Lance", "desc": "Blinding lances that streak across the arena like lasers.",
-			"mult": {"damage": 1.4, "count": 1, "paths": 2, "speed": 3.8, "cooldown": 0.55},
+			"mult": {"damage": 1.15, "count": 1, "paths": 1, "speed": 3.8, "cooldown": 0.75},
 			"flags": {"laser_dash": 1}},
 	},
 }
@@ -1310,13 +1310,15 @@ static func _fmt_num(v) -> String:
 	return "%.1f" % f
 
 
+const EVO_PASSIVE_MIN := 3
+
 static func evolution_ready(id: String, weapons: Dictionary, evolved: Dictionary, passives: Dictionary) -> bool:
 	if evolved.has(id):
 		return false
 	if int(weapons.get(id, 0)) < 8:
 		return false
 	var e: Dictionary = WEAPONS[id]["evo"]
-	return passives.has(e["passive"])
+	return int(passives.get(e["passive"], 0)) >= EVO_PASSIVE_MIN
 
 
 ## XP needed to go from `level` to `level + 1`.

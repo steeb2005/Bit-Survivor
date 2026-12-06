@@ -1,6 +1,7 @@
 class_name SettingsScreen
 extends Control
-## Settings overlay: music/SFX toggles + volume sliders, screen shake, damage numbers.
+## Settings overlay: music/SFX toggles + volume sliders, screen shake, damage numbers,
+## plus a "?" Evolution Guide popup showing all weapon + passive evolution recipes.
 
 var _music_check: Button
 var _music_slider: HSlider
@@ -8,6 +9,7 @@ var _sfx_check: Button
 var _sfx_slider: HSlider
 var _shake_check: Button
 var _dmg_check: Button
+var _evo_guide: Control
 
 
 func _ready() -> void:
@@ -25,7 +27,25 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 8)
 	panel.add_child(v)
 	v.add_child(UiKit.flourish("flourish_light"))
-	v.add_child(UiText.label(L.t("settings.title"), 32, UiText.COL_GOLD, 5))
+
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 8)
+	v.add_child(title_row)
+	var left_spacer := Control.new()
+	left_spacer.custom_minimum_size = Vector2(44, 0)
+	title_row.add_child(left_spacer)
+	var title_lbl := UiText.label(L.t("settings.title"), 32, UiText.COL_GOLD, 5)
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(title_lbl)
+	var help_btn := UiKit.button("?", 20, "blue")
+	help_btn.custom_minimum_size = Vector2(44, 38)
+	help_btn.tooltip_text = "Evolution Guide"
+	help_btn.pressed.connect(func() -> void:
+		Sfx.play("click", -6.0)
+		_evo_guide.visible = true
+	)
+	title_row.add_child(help_btn)
+
 	v.add_child(UiKit.divider())
 
 	_music_check = UiKit.toggle_button(L.t("settings.music_on"), 18)
@@ -56,6 +76,102 @@ func _ready() -> void:
 	var back := UiKit.button(L.t("settings.back"), 19, "dark")
 	back.pressed.connect(close)
 	v.add_child(back)
+
+	_evo_guide = _build_evo_guide()
+	add_child(_evo_guide)
+
+
+func _build_evo_guide() -> Control:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.visible = false
+	root.add_child(UiText.dim_overlay(0.75))
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+
+	var panel := UiKit.panel("frame_large", 2.0, 10)
+	panel.custom_minimum_size = Vector2(740, 540)
+	center.add_child(panel)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	panel.add_child(v)
+
+	v.add_child(UiKit.flourish("flourish_light"))
+	v.add_child(UiText.label("EVOLUTION GUIDE", 28, UiText.COL_GOLD, 4))
+	v.add_child(UiText.label("Requires Weapon Lv 8  +  Linked Passive Rank %d+" % DB.EVO_PASSIVE_MIN, 15, UiText.COL_DIM, 0))
+	v.add_child(UiKit.divider())
+
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(sc)
+
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	sc.add_child(list)
+
+	for wid in DB.WEAPONS:
+		var wdata: Dictionary = DB.WEAPONS[wid]
+		if not wdata.has("evo"):
+			continue
+		var evo: Dictionary = wdata["evo"]
+		var pid := str(evo.get("passive", ""))
+		var pdata: Dictionary = DB.PASSIVES.get(pid, {})
+
+		var row := HBoxContainer.new()
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_theme_constant_override("separation", 8)
+		list.add_child(row)
+
+		row.add_child(_make_icon(DB.weapon_icon_path(str(wid))))
+		var w_lbl := UiText.label(str(wdata.get("name", wid)), 16, UiText.COL_TEXT, 0)
+		w_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		w_lbl.custom_minimum_size = Vector2(130, 0)
+		row.add_child(w_lbl)
+
+		var plus := UiText.label("+", 16, UiText.COL_DIM, 0)
+		plus.custom_minimum_size = Vector2(18, 0)
+		row.add_child(plus)
+
+		row.add_child(_make_icon(DB.passive_icon_path(pid)))
+		var p_lbl := UiText.label(str(pdata.get("name", pid)), 16, UiText.COL_XP, 0)
+		p_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		p_lbl.custom_minimum_size = Vector2(120, 0)
+		row.add_child(p_lbl)
+
+		var arrow := UiText.label("→", 16, UiText.COL_DIM, 0)
+		arrow.custom_minimum_size = Vector2(22, 0)
+		row.add_child(arrow)
+
+		var e_lbl := UiText.label("★ " + str(evo.get("name", "")), 16, UiText.COL_GOLD, 2)
+		e_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		e_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(e_lbl)
+
+	v.add_child(UiKit.divider())
+	var close_btn := UiKit.button(L.t("settings.back"), 18, "dark")
+	close_btn.pressed.connect(func() -> void:
+		Sfx.play("click", -6.0)
+		root.visible = false
+	)
+	v.add_child(close_btn)
+	return root
+
+
+func _make_icon(path: String) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.custom_minimum_size = Vector2(24, 24)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if not path.is_empty():
+		tr.texture = load(path)
+	return tr
 
 
 func _make_slider_row(parent: VBoxContainer, label_text: String, on_change: Callable) -> HSlider:
@@ -93,10 +209,14 @@ func open() -> void:
 	_sfx_slider.value_changed.emit(G.sfx_vol)
 	_shake_check.set_pressed_no_signal(G.screen_shake)
 	_dmg_check.set_pressed_no_signal(G.damage_numbers)
+	if _evo_guide != null:
+		_evo_guide.visible = false
 	visible = true
 	Sfx.play("click", -6.0)
 
 
 func close() -> void:
+	if _evo_guide != null:
+		_evo_guide.visible = false
 	visible = false
 	Sfx.play("click", -6.0)

@@ -242,7 +242,7 @@ a coin bag.
 | THE REAPER | Dungeon 5:00 (+ 12:00 / 14:00 hunts) | 3,200 | 54 | 30 | 120 | 75s | **Blink Slash** — fades, teleports ahead of you, then lunges |
 | VAMPIRE LORD | Dungeon 11:00 | 4,800 | 33.5 | 26 | 130 | 100s | **Blood Nova** — alternates between mist vanish → 2-ring staggered crimson nova (`18` orbs/ring, `24` enraged) and a silent Bat flyby swarm (`30` Bats, `36` enraged) |
 | **DEMON LORD** | Dungeon 15:00 | 9,000 | 29 | 34 | 200 | 95s | **Hellfire Cross** — 3 rotating 8–10 fireball pulses |
-| THE WENDIGO | Snow 5:00 | 950 | 35 | 15 | 65 | 115s | **Triple Pounce** — 3–4 long, fast (`290–340 px/s`) telegraphed dashes that overshoot the player's spot (`1.6×` contact dmg) |
+| THE WENDIGO | Snow 5:00 | 950 | 35 | 15 | 65 | 115s | **Triple Pounce** — `3` fast (`390 px/s`) telegraphed dashes (`6` dashes at `520 px/s` with tighter windup when enraged) that overshoot the player (`1.6×` contact dmg) |
 | FROST WYRM | Snow 11:00 | 2,900 | 30.5 | 23 | 110 | 105s | **Ice Breath** — sweeping `~70°` cone of chilling frost bolts |
 | **ICE QUEEN** | Snow 15:00 | 8,800 | 32 | 33 | 200 | 95s | **Glacial Barrage** — 6–8 cyan frost telegraphs leaving slow zones |
 | GIANT SCORPION | Sand 5:00 | 950 | 30.5 | 15 | 65 | 115s | **Venom Lob** — predictive venom orbs that form poison pools |
@@ -291,21 +291,21 @@ the next level-up can offer the evolution (high weight). Evolving applies the
 | 10 | **Fireball** | Piercing flame bolt | 32 | 2.15 | speed 325, pierce 2, life 1.85s, kb 110 | L3 +1 count · L4 **explodes on impact (60px)** · L5 +1 pierce · L6 area ×1.3 · L7 **leaves a burning orange-red trail behind it** |
 | 11 | **Javelin** | Hovers nearby, then dashes through foes | 18 | 4.00 | 1 dash, speed 230, kb 100 | L2 +1 dash · L3 +1 dash · L4 speed ×1.2 · L5 +1 javelin · L6 **emits a shockwave when changing targets** · L7 +1 dash · L8 dmg ×1.25 |
 
-### Evolutions (level 8 + linked passive)
+### Evolutions (level 8 + linked passive rank 3+; prioritized in chests)
 
 | Weapon → Evolution | Requires | Effect | Special |
 |---|---|---|---|
-| Knife → **Blade Storm** | Might | dmg ×1.25, +2 count, +2 pierce, cd ×0.42 | **Rapid 3-row parallel barrage where you face** |
-| Axe → **Reaper's Edge** | Luck | dmg ×1.5, +6 count, +4 pierce | **Fires spinning axes in all directions** |
-| Lightning → **Thunderstorm** | Cooldown | dmg ×1.5, +2 count, area ×1.5 | — |
-| Whip → **Bloody Tear** | Armor | dmg ×1.7, area ×1.3 | **Vivid crimson front-then-back lash, 3% lifesteal (capped 4 HP/swing)** |
-| Holy Water → **Blessed Font** | Max HP | dmg ×1.5, +3 count (7 pools), tick ×0.55, -1.5s duration | **Wide 205px circular ring of pools, slows enemies to 62%** |
-| Boomerang → **Twin Fangs** | Move Speed | dmg ×1.4, +3 count, speed ×1.45, life ×1.3 | **Over 2× outbound range** |
-| Sacred Orb → **Guardian Angels** | Magnet | +2 orbs, area ×1.05, spin ×1.4 | — |
-| Magic Bolt → **Arcane Torrent** | Growth | dmg ×1.35, cd ×0.10, +2 pierce, speed ×1.12 | **Continuous rapid overlapping stream at nearest foe** |
-| Aura → **Sanctuary** | Regen | area ×1.25, dmg ×1.4 | **Slows enemies to 45%** |
-| Fireball → **Inferno** | Area | dmg ×1.65, area ×1.75 (1.85× sprite), +3 pierce | **85 px explosion AoE + wider orange-red burning trail** |
-| Javelin → **Valkyrie Lance** | Move Speed | dmg ×1.4, +1 javelin, +2 dashes, speed ×3.8, cd ×0.55 | **Laser-speed swept dashes with fading cyan/white beam trails** |
+| Knife → **Blade Storm** | Might (Rk 3+) | dmg ×1.0, +2 count, +2 pierce, cd ×0.62 | **Rapid 3-row parallel barrage (2 waves) where you face** |
+| Axe → **Reaper's Edge** | Luck (Rk 3+) | dmg ×1.25, +6 count, +4 pierce | **Fires spinning axes in all directions** |
+| Lightning → **Thunderstorm** | Cooldown (Rk 3+) | dmg ×1.5, +2 count, area ×1.5 | — |
+| Whip → **Bloody Tear** | Armor (Rk 3+) | dmg ×1.7, area ×1.3 | **Vivid crimson front-then-back lash, 3% lifesteal (capped 4 HP/swing)** |
+| Holy Water → **Blessed Font** | Max HP (Rk 3+) | dmg ×1.5, +3 count (7 pools), tick ×0.55, -1.5s duration | **Wide 205px circular ring of pools, slows enemies to 62%** |
+| Boomerang → **Twin Fangs** | Move Speed (Rk 3+) | dmg ×1.4, +3 count, speed ×1.45, life ×1.3 | **Over 2× outbound range** |
+| Sacred Orb → **Guardian Angels** | Magnet (Rk 3+) | +2 orbs, area ×1.05, spin ×1.4 | — |
+| Magic Bolt → **Arcane Torrent** | Growth (Rk 3+) | dmg ×1.05, cd ×0.17, +2 pierce, speed ×1.12 | **Continuous rapid overlapping stream at nearest foe** |
+| Aura → **Sanctuary** | Regen (Rk 3+) | area ×1.25, dmg ×1.4 | **Slows enemies to 45%** |
+| Fireball → **Inferno** | Area (Rk 3+) | dmg ×1.65, area ×1.75 (1.85× sprite), +3 pierce | **85 px explosion AoE + wider orange-red burning trail** |
+| Javelin → **Valkyrie Lance** | Move Speed (Rk 3+) | dmg ×1.15, +1 javelin, +1 dash, speed ×3.8, cd ×0.75 | **Laser-speed swept dashes with fading cyan/white beam trails** |
 
 ---
 

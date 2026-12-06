@@ -25,6 +25,10 @@ var _banner_tween: Tween
 var _toast_root: Control
 var _toast_label: Label
 var _toast_t := 0.0
+var _chest_root: Control
+var _chest_icon: TextureRect
+var _chest_label: Label
+var _chest_t := 0.0
 var _tooltip: Control
 var _indicators: IndicatorOverlay
 
@@ -163,6 +167,18 @@ func _ready() -> void:
 	add_child(_toast_root)
 	_toast_label = _toast_root.get_meta("label")
 
+	# --- Chest reward banner (top center, with item/weapon icon) ---
+	_chest_root = _make_chest_note()
+	_chest_root.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_chest_root.offset_left = -360
+	_chest_root.offset_right = 360
+	_chest_root.offset_top = 86
+	_chest_root.offset_bottom = 148
+	_chest_root.modulate.a = 0.0
+	add_child(_chest_root)
+	_chest_icon = _chest_root.get_meta("icon")
+	_chest_label = _chest_root.get_meta("label")
+
 	_indicators = IndicatorOverlay.new()
 	_indicators.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_indicators.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -195,6 +211,48 @@ func _make_note(font_size: int) -> Control:
 	return root
 
 
+func _make_chest_note() -> Control:
+	var root := Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+	var panel := UiKit.panel("ui_000", 1.0, 10)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(row)
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(30, 30)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	var label := UiText.label("", 20, UiText.COL_GOLD, 3)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row.add_child(label)
+	root.set_meta("icon", icon)
+	root.set_meta("label", label)
+	return root
+
+
+func show_chest_reward(text: String, icon_path := "", is_evo := false) -> void:
+	_chest_label.text = text
+	_chest_label.label_settings.font_color = UiText.COL_GOLD if is_evo else Color(1.0, 0.94, 0.72)
+	if not icon_path.is_empty():
+		_chest_icon.texture = load(icon_path)
+		_chest_icon.visible = true
+	else:
+		_chest_icon.texture = null
+		_chest_icon.visible = false
+	_chest_t = 3.2
+	_chest_root.modulate.a = 1.0
+
+
 func _process(delta: float) -> void:
 	_timer_label.text = DB.format_time(G.run_time)
 	_update_indicators()
@@ -204,6 +262,12 @@ func _process(delta: float) -> void:
 			_toast_root.modulate.a = maxf(0.0, _toast_t / 0.35)
 		elif _toast_root.modulate.a < 1.0:
 			_toast_root.modulate.a = minf(1.0, _toast_root.modulate.a + delta * 6.0)
+	if _chest_t > 0.0:
+		_chest_t -= delta
+		if _chest_t <= 0.40:
+			_chest_root.modulate.a = maxf(0.0, _chest_t / 0.40)
+		elif _chest_root.modulate.a < 1.0:
+			_chest_root.modulate.a = minf(1.0, _chest_root.modulate.a + delta * 6.0)
 
 
 func _update_indicators() -> void:

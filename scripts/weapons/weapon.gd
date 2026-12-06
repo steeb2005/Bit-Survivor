@@ -146,12 +146,10 @@ func _fire_knives() -> void:
 	_burst_idx = 0
 	if is_evolved:
 		_spawn_knife_row()
-		var waves := maxi(2, int(round(float(n) / 2.0)))
-		if waves > 1:
-			_burst_kind = "knife"
-			_burst_left = waves - 1
-			_burst_interval = 0.055
-			_burst_t = _burst_interval
+		_burst_kind = "knife"
+		_burst_left = 1
+		_burst_interval = 0.06
+		_burst_t = _burst_interval
 	else:
 		_spawn_single_knife(0)
 		if n > 1:

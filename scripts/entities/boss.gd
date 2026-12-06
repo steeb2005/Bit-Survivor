@@ -466,15 +466,15 @@ func _tick_special(delta: float, pl: Player, dir: Vector2, _dist: float) -> void
 					_end_special(1.3)
 
 		"triple_pounce":
-			# The Wendigo: chains 3-4 long, fast, telegraphed dashes that reach
-			# past the player's position so the player must sidestep to dodge.
-			var dash_spd := (340.0 if _enraged else 290.0) * _slow_mult
+			# The Wendigo: chains 3 fast, telegraphed dashes (6 blistering dashes
+			# when enraged) that overshoot the player so you must sidestep cleanly.
+			var dash_spd := (520.0 if _enraged else 390.0) * _slow_mult
 			if _spec_phase == 0:
 				if _spec_sub_t < 0.5:
 					var to_pl := pl.global_position - global_position
 					var d := to_pl.length()
 					_lunge_dir = to_pl / d if d > 0.001 else Vector2.RIGHT
-					var travel := clampf(d + 60.0, 155.0, 295.0)
+					var travel := clampf(d + 75.0, 175.0, 330.0)
 					_leap_target = global_position + _lunge_dir * travel
 					_spec_sub_t = 1.0
 					queue_redraw()
@@ -482,7 +482,7 @@ func _tick_special(delta: float, pl: Player, dir: Vector2, _dist: float) -> void
 				if _spec_t <= 0.0:
 					var travel := global_position.distance_to(_leap_target)
 					sprite.play("Attack")
-					Sfx.play("whip", -4.0, 0.08)
+					Sfx.play("whip", -4.0, 0.14 if _enraged else 0.08)
 					Fx.poof(main.fx_layer, global_position, 0.9)
 					_spec_phase = 1
 					_spec_sub_t = 0.0
@@ -493,13 +493,13 @@ func _tick_special(delta: float, pl: Player, dir: Vector2, _dist: float) -> void
 				global_position += _lunge_dir * dash_spd * delta
 				if _spec_t <= 0.0:
 					_spec_count += 1
-					if _spec_count >= (4 if _enraged else 3):
-						_end_special(1.5)
+					if _spec_count >= (6 if _enraged else 3):
+						_end_special(1.1 if _enraged else 1.25)
 					else:
 						sprite.play("Hit")
 						_spec_phase = 0
 						_spec_sub_t = 0.0
-						_spec_t = 0.30 if _enraged else 0.38
+						_spec_t = 0.22 if _enraged else 0.32
 
 		"ice_breath":
 			# Frost Wyrm: slowly sweeps a cone of frost bolts across ~70 degrees.
