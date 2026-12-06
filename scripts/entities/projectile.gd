@@ -78,9 +78,6 @@ func setup_proj(p_main: Node, sheet_key: String, pos: Vector2) -> void:
 	if sheet_key == "fireball":
 		sprite.scale = Vector2(0.42, 0.42)
 		sprite.offset = Vector2(-22, 0)
-	elif sheet_key == "bolt":
-		sprite.scale = Vector2(0.28, 0.28)
-		sprite.offset = Vector2(-50, 0)
 	else:
 		sprite.scale = Vector2.ONE
 		sprite.offset = Vector2.ZERO
@@ -129,14 +126,22 @@ func _physics_process(delta: float) -> void:
 			position += vel * delta
 			rotation += spin * delta
 		"homing":
+			# Ease-in slow out of the staff, then smoothly accelerate to cruising speed.
+			_flight_t += delta
+			var t := clampf(_flight_t / 0.36, 0.0, 1.0)
+			var ease_v := t * t * (3.0 - 2.0 * t)
+			var cur_spd := lerpf(homing_speed * 0.18, homing_speed * 1.05, ease_v)
 			_retarget_t -= delta
 			if _retarget_t <= 0.0:
-				_retarget_t = 0.2
+				_retarget_t = 0.14
 				var target: Node2D = main.grid.nearest_into(global_position, 520.0, _near_buf)
 				if target != null:
-					var desired := (target.global_position - global_position).normalized() * homing_speed
-					vel = vel.lerp(desired, 0.14).normalized() * homing_speed
+					var desired := (target.global_position - global_position).normalized()
+					var cur_dir := vel.normalized() if vel.length_squared() > 0.001 else desired
+					vel = cur_dir.lerp(desired, 0.22).normalized() * cur_spd
 					rotation = vel.angle()
+			if vel.length_squared() > 0.001:
+				vel = vel.normalized() * cur_spd
 			position += vel * delta
 		"boomerang":
 			if _boomerang_phase == 0:
@@ -159,22 +164,27 @@ func _physics_process(delta: float) -> void:
 	_check_hits()
 
 
-## Ricochet (Knife Lv5): reflect off the visible arena bounds instead of
-## flying off-screen, so blades keep working near the play area edge.
+## Ricochet (Knife Lv5+ / Blade Storm): reflect off the visible screen bounds
+## centered on the player so blades stay in view anywhere in the scrolling world.
 func _bounce_edges() -> void:
 	var half: Vector2 = main.VIEW_HALF
+	var center: Vector2 = main.player.global_position if (main != null and main.player != null) else Vector2.ZERO
 	var p := position
-	if p.x < -half.x:
-		p.x = -half.x
+	var min_x := center.x - half.x
+	var max_x := center.x + half.x
+	var min_y := center.y - half.y
+	var max_y := center.y + half.y
+	if p.x < min_x:
+		p.x = min_x
 		vel.x = absf(vel.x)
-	elif p.x > half.x:
-		p.x = half.x
+	elif p.x > max_x:
+		p.x = max_x
 		vel.x = -absf(vel.x)
-	if p.y < -half.y:
-		p.y = -half.y
+	if p.y < min_y:
+		p.y = min_y
 		vel.y = absf(vel.y)
-	elif p.y > half.y:
-		p.y = half.y
+	elif p.y > max_y:
+		p.y = max_y
 		vel.y = -absf(vel.y)
 	if p != position:
 		position = p
@@ -254,11 +264,12 @@ func _drop_trail() -> void:
 	if main == null or weapon == null or not is_instance_valid(weapon):
 		return
 	var st: Dictionary = weapon.stats
+	var is_evo: bool = weapon.is_evolved
 	var pool := GroundPool.new()
 	main.world.add_child(pool)
 	pool.weapon_id = weapon_id
-	pool.setup(main, global_position, 18.0, float(st["damage"]) * 0.35, 0.25,
-			0.45, 0.0, 0.0, 0.0, 0.0, "demon_flames")
+	pool.setup(main, global_position, 24.0 if is_evo else 18.0, float(st["damage"]) * 0.35, 0.25,
+			0.90 if is_evo else 0.45, 0.0, 0.0, 0.0, 0.0, "demon_flames")
 
 
 func _explode() -> void:

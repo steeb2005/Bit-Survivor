@@ -559,14 +559,13 @@ func spawn_breakable_drop(pos: Vector2) -> void:
 		spawn_pickup("coin", 0, pos)
 
 
-func spawn_pool(pos: Vector2, weapon_id: String, wstats: Dictionary, _lvl: int, evo: bool) -> void:
+func spawn_pool(pos: Vector2, weapon_id: String, wstats: Dictionary, _lvl: int, _evo: bool) -> void:
 	var pool := GroundPool.new()
 	world.add_child(pool)
 	var area := float(wstats["area"]) * float(G.stats.get("area", 1.0))
 	var slow := float(wstats.get("slow", 0.0))
-	var pull := 36.0 if (evo and wstats.has("blessed_font")) else 0.0
 	pool.weapon_id = weapon_id
-	pool.setup(self, pos, 34.0 * area, float(wstats["damage"]), float(wstats["interval"]), float(wstats["duration"]), float(wstats["knockback"]), slow, 0.0, pull)
+	pool.setup(self, pos, 34.0 * area, float(wstats["damage"]), float(wstats["interval"]), float(wstats["duration"]), float(wstats["knockback"]), slow, 0.0, 0.0)
 
 
 func enemies_on_screen(max_n: int) -> Array:

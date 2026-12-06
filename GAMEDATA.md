@@ -239,8 +239,8 @@ a coin bag.
 | SLIME KING | Grass 5:00 | 900 | 26 | 14 | 60 | 120s | **Slime Slam** — long-range parabolic leap onto player's spot + acid pool + 3–4 Slimes |
 | ANCIENT TREANT | Grass 8:00 | 1,700 | 22.5 | 18 | 80 | 115s | **Grasping Roots** — telegraphed root zones that slow `0.5×` |
 | **SYLVAN HYDRA** | Grass 15:00 | 8,500 | 32 | 32 | 200 | 95s | **Venom Volley** — 3 staggered venom fans leaving toxic pools |
-| THE REAPER | Dungeon 12:00 / events | 3,200 | 54 | 30 | 120 | 75s | **Blink Slash** — fades, teleports ahead of you, then lunges |
-| VAMPIRE LORD | Dungeon 13:00 | 4,800 | 33.5 | 26 | 130 | 100s | **Blood Nova** — alternates between mist vanish → 2-ring staggered crimson nova (`18` orbs/ring, `24` enraged) and a silent Bat flyby swarm (`30` Bats, `36` enraged) |
+| THE REAPER | Dungeon 5:00 (+ 12:00 / 14:00 hunts) | 3,200 | 54 | 30 | 120 | 75s | **Blink Slash** — fades, teleports ahead of you, then lunges |
+| VAMPIRE LORD | Dungeon 11:00 | 4,800 | 33.5 | 26 | 130 | 100s | **Blood Nova** — alternates between mist vanish → 2-ring staggered crimson nova (`18` orbs/ring, `24` enraged) and a silent Bat flyby swarm (`30` Bats, `36` enraged) |
 | **DEMON LORD** | Dungeon 15:00 | 9,000 | 29 | 34 | 200 | 95s | **Hellfire Cross** — 3 rotating 8–10 fireball pulses |
 | THE WENDIGO | Snow 5:00 | 950 | 35 | 15 | 65 | 115s | **Triple Pounce** — 3–4 long, fast (`290–340 px/s`) telegraphed dashes that overshoot the player's spot (`1.6×` contact dmg) |
 | FROST WYRM | Snow 11:00 | 2,900 | 30.5 | 23 | 110 | 105s | **Ice Breath** — sweeping `~70°` cone of chilling frost bolts |
@@ -252,10 +252,11 @@ a coin bag.
 | CRYSTAL TITAN | CrystalCaves 12:00 | 3,600 | 24 | 26 | 120 | 100s | **Shatter Spires** — alternates between a screen-spanning cascading crystal line (`8–9` spires, `368–414 px`) + flanking shard volley, and a 4-way X-shaped crystal cascade (+ ring when enraged) |
 | **CRYSTAL CRAB** | CrystalCaves 15:00 | 9,200 | 33.5 | 35 | 200 | 95s | **Shell Spin** — crystal vortex charge + opening burst → `1.8×` spinning chase firing dense `3–4`-arm alternating cyan/magenta spiral shards (+ final 8-shard burst when enraged) |
 
-**Vampire Lord** is `final` — killing it instantly wins the run, even before
-15:00 on the clock. If a boss is still alive when the next one is scheduled,
-the schedule waits. Bosses spawn ~480 px off-screen with a roar, banner and
-boss music crossfade.
+Each map's **bolded 15:00 boss** (**Sylvan Hydra**, **Demon Lord**, **Ice Queen**,
+**Pharaoh Lich**, **Crystal Crab**) has `final: true` — killing it instantly wins
+the run. If a boss is still alive when the next one is scheduled, the schedule
+waits. Bosses spawn ~480 px off-screen with a roar, banner and boss music
+crossfade.
 
 ---
 
@@ -278,33 +279,33 @@ the next level-up can offer the evolution (high weight). Evolving applies the
 
 | # | Weapon | Behavior | Dmg | CD | Base extras | Level milestones |
 |---:|---|---|---:|---:|---|---|
-| 1 | **Knife** | Fires at nearest foe | 8 | 0.95 | speed 440, pierce 1, life 1.25s, kb 40 | L3 +1 count · L5 **ricochets off the arena edges** · L7 +2 count |
-| 2 | **Axe** | Lobbed arc | 24 | 1.75 | speed 360, pierce 3, life 2.4s, kb 130 | L3 +1 count · L5 **flies back to you after the apex** · L6 **explodes on impact (60px)** · L8 area ×1.4, +2 pierce |
+| 1 | **Knife** | Rapid line where you face | 9 | 1.05 | 3 blades, speed 480, pierce 2, life 1.25s, kb 35 | L3 +1 count · L5 **+1 pierce, speed ×1.15** · L7 +2 count |
+| 2 | **Axe** | Lobbed arc | 24 | 1.75 | speed 360, pierce 3, life 2.4s, kb 130 | L3 +1 count · L5 **flies back to you after the apex** · L6 **explodes on impact (60px)** · L8 dmg ×1.2, +2 pierce |
 | 3 | **Lightning** | Random strikes on-screen | 34 | 2.15 | area 1.0, kb 100 | L4 **each bolt strikes twice** · L5 **chains to a 2nd nearby foe** · L6 +1 count · L8 +1 count |
-| 4 | **Whip** | Melee slash beside you | 13 | 1.25 | area 1.0, kb 160 | L2 area ×1.2 · L4 **strikes both sides at once** · L5 area ×1.3 · L6 **8% lifesteal** · L7 area ×1.3 |
-| 5 | **Holy Water** | Lobbed flask → burning pool | 8 / tick | 2.80 | area 1.0, pool 3.5s, tick 0.45s, kb 0 | L3 +1 count · L5 +1.5s duration · L6 **burning pools creep toward nearby foes** · L7 area ×1.35 |
+| 4 | **Whip** | Melee slash beside you | 13 | 1.25 | area 1.0, kb 160 | L2 area ×1.2 · L4 **lashes in front, then cracks behind you** (flipped) · L5 area ×1.3 · L6 **2% lifesteal (capped 2.5 HP/swing)** · L7 area ×1.3 |
+| 5 | **Holy Water** | Burning ring around you | 8 / tick | 2.80 | area 1.0, pool 3.5s, tick 0.45s, kb 0 | L3 +1 count · L5 **+1 count, +1.2s duration** · L6 **slows foes inside to 72%** · L7 +1 count |
 | 6 | **Boomerang** | Out and back, re-hits | 13 | 1.65 | speed 390, pierce 99, life 3.3s, re-hit 0.50s | L3 +1 count · L5 +1 count · L6 **area ×1.3 + re-hit interval ×0.75** · L8 +1 count |
 | 7 | **Sacred Orb** | Permanent orbiting orbs | 11 / contact | — | 2 orbs, orbit r 56, spin 2.05, re-hit 0.60s | L2/L4/L6/L8 each +1 orb (→ 6 total) · L5 radius ×1.2 · L7 **orbs emit periodic nova pulses** |
-| 8 | **Magic Bolt** | Homing bolts | 12 | 1.20 | 2 bolts, speed 285, pierce 1, life 2.5s | L2 +1 count · L4 +1 count · L5 **splits into shards on the first hit** · L6 +1 pierce · L8 +1 count |
+| 8 | **Magic Bolt** | Targets the nearest foe | 16 | 0.90 | 1 bolt, speed 250 (ease-in), pierce 2, life 2.2s | L2 +1 count · L4 +1 count · L5 **splits into shards on the first hit** · L6 +1 pierce · L8 +1 count |
 | 9 | **Aura** | Damaging field around you | 6.5 / tick | — | radius 38, tick 0.60s (no auto +6%/lvl area) | L2/L4/L8 area ×1.12 (max 3 size steps) · L3 **unleashes periodic holy bursts** (1.6× dmg every 2.2s) · L5 **slows foes inside to 70%** · L6 tick ×0.85 |
-| 10 | **Fireball** | Piercing flame bolt | 32 | 2.15 | speed 325, pierce 2, life 1.85s, kb 110 | L3 +1 count · L4 **explodes on impact (60px)** · L5 +1 pierce · L6 area ×1.3 · L7 **leaves a burning trail behind it** |
+| 10 | **Fireball** | Piercing flame bolt | 32 | 2.15 | speed 325, pierce 2, life 1.85s, kb 110 | L3 +1 count · L4 **explodes on impact (60px)** · L5 +1 pierce · L6 area ×1.3 · L7 **leaves a burning orange-red trail behind it** |
 | 11 | **Javelin** | Hovers nearby, then dashes through foes | 18 | 4.00 | 1 dash, speed 230, kb 100 | L2 +1 dash · L3 +1 dash · L4 speed ×1.2 · L5 +1 javelin · L6 **emits a shockwave when changing targets** · L7 +1 dash · L8 dmg ×1.25 |
 
 ### Evolutions (level 8 + linked passive)
 
 | Weapon → Evolution | Requires | Effect | Special |
 |---|---|---|---|
-| Knife → **Blade Storm** | Might | dmg ×1.35, +2 count, +2 pierce | — |
-| Axe → **Reaper's Edge** | Luck | dmg ×1.5, area ×1.5, +2 count, +4 pierce | — |
+| Knife → **Blade Storm** | Might | dmg ×1.25, +2 count, +2 pierce, cd ×0.42 | **Rapid 3-row parallel barrage where you face** |
+| Axe → **Reaper's Edge** | Luck | dmg ×1.5, +6 count, +4 pierce | **Fires spinning axes in all directions** |
 | Lightning → **Thunderstorm** | Cooldown | dmg ×1.5, +2 count, area ×1.5 | — |
-| Whip → **Bloody Tear** | Armor | dmg ×1.7, area ×1.3 | **8% lifesteal** |
-| Holy Water → **Deluge** | Max HP | dmg ×1.4, area ×1.6, +2.0s duration, +2 count | — |
-| Boomerang → **Twin Fangs** | Move Speed | dmg ×1.4, +3 count | — |
-| Sacred Orb → **Guardian Angels** | Magnet | +2 orbs, area ×1.4, spin ×1.4 | — |
-| Magic Bolt → **Arcane Torrent** | Growth | dmg ×1.4, +2 count, +2 pierce | — |
-| Aura → **Sanctuary** | Regen | area ×1.25, dmg ×1.4 | **slows enemies to 45%** |
-| Fireball → **Inferno** | Area | dmg ×1.3, area ×1.3, +2 pierce | **70 px explosion AoE** |
-| Javelin → **Valkyrie Lance** | Move Speed | dmg ×1.4, +1 javelin, +2 dashes, speed ×1.25 | — |
+| Whip → **Bloody Tear** | Armor | dmg ×1.7, area ×1.3 | **Vivid crimson front-then-back lash, 3% lifesteal (capped 4 HP/swing)** |
+| Holy Water → **Blessed Font** | Max HP | dmg ×1.5, +3 count (7 pools), tick ×0.55, -1.5s duration | **Wide 205px circular ring of pools, slows enemies to 62%** |
+| Boomerang → **Twin Fangs** | Move Speed | dmg ×1.4, +3 count, speed ×1.45, life ×1.3 | **Over 2× outbound range** |
+| Sacred Orb → **Guardian Angels** | Magnet | +2 orbs, area ×1.05, spin ×1.4 | — |
+| Magic Bolt → **Arcane Torrent** | Growth | dmg ×1.35, cd ×0.10, +2 pierce, speed ×1.12 | **Continuous rapid overlapping stream at nearest foe** |
+| Aura → **Sanctuary** | Regen | area ×1.25, dmg ×1.4 | **Slows enemies to 45%** |
+| Fireball → **Inferno** | Area | dmg ×1.65, area ×1.75 (1.85× sprite), +3 pierce | **85 px explosion AoE + wider orange-red burning trail** |
+| Javelin → **Valkyrie Lance** | Move Speed | dmg ×1.4, +1 javelin, +2 dashes, speed ×3.8, cd ×0.55 | **Laser-speed swept dashes with fading cyan/white beam trails** |
 
 ---
 
@@ -448,14 +449,16 @@ All horizontal strips, 4 frames @ 10 fps (FX @ 12 fps), from
 | axe | `Proj_Axe.png` | 16×16 | Axe |
 | boomerang | `Proj_Boomerang.png` | 16×16 | Boomerang |
 | flask | `Proj_Holy_Water_Flask.png` | 16×16 | Holy Water (thrown flask) |
-| holy_flames | `Proj_Holy_Water_Flames.png` | 32×16 | Holy Water (ground pool) |
+| holy_flames | `Proj_Holy_Water_Flames.png` | 16×24 (6f) | Holy Water (ground pool) |
+| demon_flames | `Proj_Demon_Flames.png` | 16×24 (6f) | Fireball (burning trail) |
 | lightning | `Proj_Lightning.png` | 16×32 | Lightning strike |
-| whip | `Proj_Whip.png` | 32×16 | Whip slash |
+| whip | `Proj_Whip.png` | 96×32 (8f) | Whip slash |
 | orbit | `Proj_Orbit_Orb.png` | 16×16 | Sacred Orb |
 | bolt | `Proj_Magic_Bolt.png` | 16×16 | Magic Bolt |
-| aura | `Proj_Aura.png` | 32×32 | Aura field |
-| fireball | `Proj_Fireball.png` | 14×12 | Fireball |
-| javelin / javelin_attack | `Proj_Javelin.png` / `Proj_Javelin_Attack.png` | 32×32 | Javelin (idle / attack phases) |
+| aura | `Proj_Aura.png` | 96×96 | Aura field |
+| fireball | `Effects/pvfx/fireball_flight.png` | 72×32 (6f) | Fireball |
+| javelin / javelin_attack | `Proj_Javelin.png` / `Proj_Javelin_Attack.png` | 32×32 (1f) | Javelin (idle / attack phases) |
+| sandstorm | `Proj_Sandstorm.png` | 24×24 | Stone Golem sandstorm |
 
 FX: `hit_spark` (16²), `poof` (16²), `explosion` (32²), `level_up` (32²),
 `heal` (16²), `sparkle` (16²). Character sheets are 16×16 cells for
@@ -486,7 +489,7 @@ Dev hotkeys (in-run):
 | F1 | Grant all weapons + passives (level 2) |
 | F2 | Dump 3× current level's XP |
 | F3 | Spawn current map's boss (cycles through the map's scheduled bosses) |
-| F4 | Toggle in-run Cheat / Debug Menu (pause-aware, tabbed: Quick Actions, Weapons & Passives, Bosses, Enemies) |
+| F4 | Toggle in-run Cheat / Debug Menu (pause-aware, tabbed: Quick Actions, Weapons & Passives, Bosses, Enemies, Events) |
 | F5 | Bomb |
 | F6 | Advance run timer by +1:00 (repeatable; syncs spawn era, scaling, events & boss schedule) |
 | F7 | Toggle god mode |

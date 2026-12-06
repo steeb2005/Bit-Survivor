@@ -149,15 +149,28 @@ Legend: `[x]` done · `[~]` partially done / needs polish · `[ ]` TODO
 
 ## Changelog
 
-### 2026-12-06 — F6 +1:00 time skip & F4 in-game Cheat / Debug Menu
+### 2026-12-06 — F4 Cheat Menu (+Events), F6 +1:00 skip, Weapon/Evo Reworks & GroundPool Optimization
 
 - **F6 time-skip updated to +1:00 (`scripts/main.gd`, `scripts/ui/loc.gd`)**: Changed the `F6` hotkey and `debug_advance_time()` default from `120.0s` (+2:00) to `60.0s` (+1:00), updating the `TIME +1:00 (MM:SS)` toast and pause menu hotkey hint.
-- **F4 Cheat / Debug Menu (`scripts/ui/cheat_menu.gd`, `scripts/main.gd`, `scripts/ui/pause_menu.gd`)**: Added a scrollable, pause-aware `CheatMenu` overlay toggled with `F4` (and dismissible with `F4` or `ESC`) styled with `UiKit` / `UiText`, organized into four tabs:
+- **F4 Cheat / Debug Menu (`scripts/ui/cheat_menu.gd`, `scripts/main.gd`, `scripts/ui/pause_menu.gd`)**: Added a scrollable, pause-aware `CheatMenu` overlay toggled with `F4` (and dismissible with `F4` or `ESC`) styled with `UiKit` / `UiText`, organized into five tabs:
   - **Quick Actions**: All `F1`–`F8` debug actions (`+1:00` time skip, live God Mode toggle state, **Kill All Enemies**) plus **Level Up (+1)**, **Heal Full HP**, **+1000 Gold**, and **Magnet All Gems**.
   - **Weapons & Passives**: Every weapon from `DB.WEAPONS` with **Add / +1 Lv** and direct **Evolve** (auto-bumping to Lv 8 and granting its linked passive if needed), plus every passive from `DB.PASSIVES` with **Add / +1 Rank**.
   - **Bosses**: Every boss from `DB.BOSSES` across all maps to spawn on demand near the player.
   - **Enemies**: Every enemy type from `DB.ENEMIES` with **+1** and **+10** pack spawn buttons near the player.
-- **Docs (`GAMEDATA.md`, `PROGRESS.md`)**: Updated section 15 dev hotkeys table and progress log.
+  - **Events**: Trigger any universal/random event (Blood Moon, Pincer Ambush, Treasure Goblin, Healing Fountain, Elite Wave), any map's signature flyby flock (`DB.MAP_FLYBY_EVENTS`), or any map's timed events (`DB.events_for_map()`).
+- **Knife & Magic Bolt rework (`scripts/data/db.gd`, `scripts/weapons/weapon.gd`, `scripts/entities/projectile.gd`, `assets/sprites/Weapons/Projectiles/Proj_Magic_Bolt.png`)**:
+  - **Knife (Ranger)**: Fires a straight 3-blade staggered line in the player's facing direction (`aim_dir`, no angular spread), removed Lv5 ricochet bounce (replaced with `+1 pierce, speed ×1.15`, and fixed `_bounce_edges()` to clamp around `player.global_position`); evo **Blade Storm** fires rapid 3-row parallel barrages (`-9/0/+9 px`).
+  - **Magic Bolt (Wizard)**: Targets the nearest enemy, redrew `Proj_Magic_Bolt.png` (`64×16`, 4-frame glowing sapphire-blue pixel-art bolt), spawns in a randomized front zone (`16–26px` ahead, `±10px` lateral), uses smoothstep ease-in acceleration (`18% → 105%` over `0.36s`), and evo **Arcane Torrent** fires a continuous rapid overlapping single-bolt stream (`cd ×0.10`).
+- **Holy Water ring rework & GroundPool performance (`scripts/data/db.gd`, `scripts/weapons/weapon.gd`, `scripts/entities/ground_pool.gd`, `scripts/core/combat.gd`, `scripts/main.gd`)**:
+  - Replaced pool-size inflation with more flasks spread evenly in a circular ring around the player (`Lv1: 1 → Lv7: 4 → Evo Blessed Font: 7` pools at `205px` ring radius, stationary slow `62%`, faster tick `×0.55`).
+  - Batch-rendered all pool flames via `draw_texture_rect_region()` in `GroundPool._draw()` (zero `AnimatedSprite2D` child nodes, semi-transparent small/medium `holy_flames` over a soft pale-blue disc), staggered pool tick/expiry timers, throttled breakable checks (every 4th tick), and capped pool damage numbers to 3 per tick (`Combat.hit(..., show_num)`).
+- **Javelin, Whip, Fireball, Boomerang & Sacred Orb polish (`scripts/data/db.gd`, `scripts/weapons/weapon.gd`, `scripts/entities/projectile.gd`, `scripts/core/fx.gd`)**:
+  - **Javelin evo (`Valkyrie Lance`)**: Laser-speed swept dashes (`speed ×3.8`, `cd ×0.55`, `laser_dash` flag) with fading cyan/white `Line2D` laser beam trails.
+  - **Whip**: Brightened base slash to crisp white (`Color(1.45, 1.45, 1.5)`), deepened **Bloody Tear** evo to vivid crimson (`Color(1.9, 0.06, 0.08)`), and staggered `both_sides` so it lashes forward first then cracks behind `0.16s` later with `flip_h` + `flip_v`.
+  - **Fireball**: Burning trail now uses orange-red `demon_flames` (`Proj_Demon_Flames.png`); evo **Inferno** scales to a colossal `1.85×` fireball (`area ×1.75`, `85px` AoE) leaving a wider, longer-lasting fire trail.
+  - **Boomerang evo (`Twin Fangs`)**: Extended outbound range to >2× base (`speed ×1.45`, `lifetime ×1.3`).
+  - **Sacred Orb evo (`Guardian Angels`)**: Trimmed `area` multiplier (`1.4 → 1.05`) so evolved orbs stay compact.
+- **Verification**: `--smoketest` → `SMOKE_OK`, `--weapontest` → `WEAPON_OK (138 checks)`, `--uitest` → `UI_OK (50 checks)`.
 
 ### 2026-12-05 — Holy Water rework, Whip/Axe/Orbs balance & visuals, Dungeon boss pacing, HUD/flyby fixes
 

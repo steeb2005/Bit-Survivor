@@ -44,7 +44,7 @@ const PROJ_SHEETS := {
 	"lightning": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Lightning.png", 16, 32, 4, 10],
 	"whip": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Whip.png", 96, 32, 8, 28.0],
 	"orbit": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Orbit_Orb.png", 16, 16, 4, 10],
-	"bolt": [SPRITES_DIR + "/Effects/pvfx/magic_missile.png", 156, 60, 28, 14.3],
+	"bolt": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Magic_Bolt.png", 16, 16, 4, 10],
 	"aura": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Aura.png", 96, 96, 4, 8],
 	"fireball": [SPRITES_DIR + "/Effects/pvfx/fireball_flight.png", 72, 32, 6, 14.3],
 	"javelin": [SPRITES_DIR + "/Weapons/Projectiles/Proj_Javelin.png", 32, 32, 1, 1],
@@ -327,8 +327,8 @@ const MAP_BOSS_SCHEDULES := {
 		{"t": 900.0, "id": "Sylvan_Hydra"},
 	],
 	"Dungeon": [
-		{"t": 300.0, "id": "Vampire_Lord"},
-		{"t": 660.0, "id": "Reaper"},
+		{"t": 300.0, "id": "Reaper"},
+		{"t": 660.0, "id": "Vampire_Lord"},
 		{"t": 900.0, "id": "Demon_Lord"},
 	],
 	"Snow": [
@@ -776,12 +776,12 @@ const GEM_SOFT_CAP := 220
 # ---------------------------------------------------------------------------
 const WEAPONS := {
 	"knife": {
-		"name": "Knife", "desc": "Quick blades fly at the nearest foe.",
-		"behavior": "nearest", "damage": 11.0, "cooldown": 0.78, "count": 1,
-		"speed": 440.0, "pierce": 1, "lifetime": 1.25, "knockback": 40.0,
-		"levels": {3: {"count": 1}, 5: {"flags": {"ricochet": 1}}, 7: {"count": 2}},
-		"evo": {"passive": "might", "name": "Blade Storm", "desc": "A whirlwind of steel.",
-			"mult": {"damage": 1.35, "count": 2, "pierce": 2}},
+		"name": "Knife", "desc": "Throws a rapid line of 3 blades where you face.",
+		"behavior": "nearest", "damage": 9.0, "cooldown": 1.05, "count": 3,
+		"speed": 480.0, "pierce": 2, "lifetime": 1.25, "knockback": 35.0,
+		"levels": {3: {"count": 1}, 5: {"pierce": 1, "speed": 1.15}, 7: {"count": 2}},
+		"evo": {"passive": "might", "name": "Blade Storm", "desc": "A relentless rapid-fire barrage of blades where you face.",
+			"mult": {"damage": 1.25, "count": 2, "pierce": 2, "cooldown": 0.42}},
 	},
 	"axe": {
 		"name": "Axe", "desc": "Heavy axes arc overhead, piercing foes.",
@@ -811,13 +811,13 @@ const WEAPONS := {
 			"mult": {"damage": 1.7, "area": 1.3}, "flags": {"lifesteal": 0.03}},
 	},
 	"holy_water": {
-		"name": "Holy Water", "desc": "Flasks burst into burning ground.",
+		"name": "Holy Water", "desc": "Flasks burst into burning ground around you.",
 		"behavior": "pool", "damage": 8.0, "cooldown": 2.8, "count": 1,
 		"area": 1.0, "duration": 3.5, "interval": 0.45, "lifetime": 0.65, "knockback": 0.0,
-		"levels": {3: {"count": 1}, 5: {"duration": 1.5}, 6: {"flags": {"slow": 0.72}},
-			7: {"area": 1.35}},
-		"evo": {"passive": "max_hp", "name": "Blessed Font", "desc": "Consecrated fonts pull and sear foes.",
-			"mult": {"damage": 1.6, "area": 1.55, "interval": 0.5, "duration": -2.0},
+		"levels": {3: {"count": 1}, 5: {"count": 1, "duration": 1.2}, 6: {"flags": {"slow": 0.72}},
+			7: {"count": 1}},
+		"evo": {"passive": "max_hp", "name": "Blessed Font", "desc": "A wide ring of consecrated pools that slow and rapidly sear foes.",
+			"mult": {"damage": 1.5, "count": 3, "interval": 0.55, "duration": -1.5},
 			"flags": {"blessed_font": 1, "slow": 0.62}},
 	},
 	"boomerang": {
@@ -826,7 +826,7 @@ const WEAPONS := {
 		"speed": 390.0, "pierce": 99, "lifetime": 3.3, "interval": 0.5, "knockback": 60.0,
 		"levels": {3: {"count": 1}, 5: {"count": 1}, 6: {"area": 1.3, "interval": 0.75},
 			8: {"count": 1}},
-		"evo": {"passive": "move_speed", "name": "Twin Fangs", "desc": "An endless cyclone of blades.",
+		"evo": {"passive": "move_speed", "name": "Twin Fangs", "desc": "Far-reaching blades that carve through crowds and back.",
 			"mult": {"damage": 1.4, "count": 3, "speed": 1.45, "lifetime": 1.3}},
 	},
 	"orbit": {
@@ -839,13 +839,13 @@ const WEAPONS := {
 			"mult": {"count": 2, "area": 1.05, "spin": 1.4}},
 	},
 	"bolt": {
-		"name": "Magic Bolt", "desc": "Homing bolts seek your enemies.",
-		"behavior": "homing", "damage": 12.0, "cooldown": 1.2, "count": 2,
-		"speed": 285.0, "pierce": 1, "lifetime": 2.5, "knockback": 30.0,
+		"name": "Magic Bolt", "desc": "Arcane bolts fire at the nearest foe.",
+		"behavior": "homing", "damage": 16.0, "cooldown": 0.90, "count": 1,
+		"speed": 250.0, "pierce": 2, "lifetime": 2.2, "knockback": 45.0,
 		"levels": {2: {"count": 1}, 4: {"count": 1}, 5: {"flags": {"split": 1}},
 			6: {"pierce": 1}, 8: {"count": 1}},
-		"evo": {"passive": "growth", "name": "Arcane Torrent", "desc": "Reality itself is weaponized.",
-			"mult": {"damage": 1.4, "count": 2, "pierce": 2}},
+		"evo": {"passive": "growth", "name": "Arcane Torrent", "desc": "Continuous overlapping stream of bolts at the nearest foe.",
+			"mult": {"damage": 1.35, "cooldown": 0.10, "pierce": 2, "speed": 1.12}},
 	},
 	"aura": {
 		"name": "Aura", "desc": "A holy field burns nearby foes.",
@@ -862,8 +862,8 @@ const WEAPONS := {
 		"speed": 325.0, "pierce": 2, "lifetime": 1.85, "area": 1.0, "knockback": 110.0, "aoe": 0.0,
 		"levels": {3: {"count": 1}, 4: {"flags": {"aoe": 60.0}}, 5: {"pierce": 1},
 			6: {"area": 1.3}, 7: {"flags": {"trail": 1}}},
-		"evo": {"passive": "area", "name": "Inferno", "desc": "Every hit is an eruption.",
-			"mult": {"damage": 1.3, "area": 1.3, "pierce": 2}, "flags": {"aoe": 70.0}},
+		"evo": {"passive": "area", "name": "Inferno", "desc": "A colossal fireball that blazes a scorching trail.",
+			"mult": {"damage": 1.65, "area": 1.75, "pierce": 3}, "flags": {"aoe": 85.0, "trail": 1}},
 	},
 	"javelin": {
 		"name": "Javelin", "desc": "A magic javelin hovers nearby, then dashes through foes.",
@@ -893,7 +893,7 @@ const FLAG_DESC := {
 	"chain": "Chains to a 2nd nearby foe",
 	"both_sides": "Lashes in front, then cracks behind you",
 	"lifesteal": "Heals you for a share of damage dealt",
-	"blessed_font": "Consecrated fonts pull foes inward and tick faster",
+	"blessed_font": "Spreads in a wide ring and ticks faster",
 	"split": "Splits into shards on the first hit",
 	"nova": "Orbs emit periodic nova pulses",
 	"holy_burst": "Unleashes periodic holy bursts",
@@ -1115,14 +1115,14 @@ static func weapon_upgrade_desc(id: String, from_lvl: int) -> String:
 ## Short, readable names for the weapon behaviours. Used by the hover
 ## tooltip so the player can read what a weapon does at a glance.
 const BEHAVIOR_DESC := {
-	"nearest": "Fires at the nearest foe",
+	"nearest": "Rapid line where you face",
 	"lob": "Lobbed arc",
 	"strike": "Random strikes on screen",
 	"whip": "Melee slash beside you",
-	"pool": "Burning ground pool",
+	"pool": "Burning ring around you",
 	"boomerang": "Out and back",
 	"orbit": "Orbiting shields",
-	"homing": "Homing bolts",
+	"homing": "Targets the nearest foe",
 	"aura": "Damage field around you",
 	"linear": "Piercing bolt",
 	"javelin": "Hovers nearby, then dashes through foes",

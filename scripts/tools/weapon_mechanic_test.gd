@@ -33,7 +33,7 @@ const MECHANICS := {
 		{"lvl": 7, "flag": "nova", "value": 1.0, "phrase": "Orbs emit periodic nova pulses"},
 	],
 	"knife": [
-		{"lvl": 5, "flag": "ricochet", "value": 1.0, "phrase": "Ricochets off the arena edges"},
+		{"lvl": 5, "flag": "", "value": 0.0, "phrase": "Projectile speed"},
 	],
 	"axe": [
 		{"lvl": 5, "flag": "lob_return", "value": 1.0, "phrase": "Flies back to you after the apex"},
@@ -327,22 +327,20 @@ func _test_orb_nova() -> void:
 	_check(e.hp < hp_before, "sacred orb Lv7: the nova pulse must damage nearby foes")
 
 
-## Knife Lv5: blades bounce off the arena edges instead of expiring.
+## Knife: fires straight along player aim_dir without ricochet.
 func _test_knife_ricochet() -> void:
 	await _clear_field()
 	var w := _set_level("knife", 5)
 	if w == null:
 		return
+	main.player.aim_dir = Vector2.RIGHT
 	w._fire_knives()
 	var p := _newest_projectile()
 	if p == null:
 		_check(false, "knife Lv5: no projectile was fired")
 		return
-	_check(p.ricochet, "knife Lv5: projectiles must carry the ricochet flag")
-	p.position = Vector2(-main.VIEW_HALF.x - 8.0, 0.0)
-	p.vel = Vector2(-200.0, 0.0)
-	p._bounce_edges()
-	_check(p.vel.x > 0.0, "knife Lv5: a blade hitting the edge must bounce back inside")
+	_check(not p.ricochet, "knife Lv5: blades must not bounce off screen edges")
+	_check(p.vel.x > 0.0 and absf(p.vel.y) < 1.0, "knife Lv5: blades must fly straight where the player faces")
 
 
 ## Axe Lv5 "Boomerang Return": the axe steers back to the player.
@@ -581,6 +579,11 @@ func _clear_field() -> void:
 	main.enemies.clear()
 	for c in main.projectiles.get_children():
 		main.release_proj(c as Projectile)
+	for wid in main.weapon_nodes:
+		var wn: Weapon = main.weapon_nodes[wid]
+		if wn != null and is_instance_valid(wn):
+			wn._burst_left = 0
+			wn._whip_back_pending = false
 	await _physics(1)
 
 

@@ -28,6 +28,11 @@ var _whip_back_pending := false
 var _whip_back_t := 0.0
 var _whip_back_side := -1
 var _whip_back_healed := 0.0
+var _burst_left := 0
+var _burst_t := 0.0
+var _burst_interval := 0.06
+var _burst_kind := ""
+var _burst_idx := 0
 # Reusable grid-query buffers (the weapon used to allocate a fresh Array
 # for every query, several times per frame).
 var _buf: Array = []
@@ -80,6 +85,19 @@ func _physics_process(delta: float) -> void:
 				if _whip_back_t <= 0.0:
 					_whip_back_pending = false
 					_whip_lash(_whip_back_side, true)
+			if _burst_left > 0:
+				_burst_t -= delta
+				if _burst_t <= 0.0:
+					_burst_t = _burst_interval
+					_burst_left -= 1
+					_burst_idx += 1
+					if _burst_kind == "knife":
+						if is_evolved:
+							_spawn_knife_row()
+						else:
+							_spawn_single_knife(_burst_idx)
+					elif _burst_kind == "bolt":
+						_spawn_single_bolt()
 			_t -= delta
 			if _t <= 0.0:
 				_fire()
@@ -122,25 +140,51 @@ func _nearest_target(max_r: float) -> Node2D:
 
 
 func _fire_knives() -> void:
-	var target := _nearest_target(640.0)
-	var base_dir: Vector2 = player.aim_dir
-	if target != null:
-		base_dir = (target.global_position - player.global_position).normalized()
+	# Fires straight where the player is facing in a tight staggered line
+	# (not fanned out). Evo Blade Storm fires rapid 3-row barrages of blades.
 	var n := int(stats["count"])
-	for i in n:
-		var dir := base_dir.rotated((i - (n - 1) * 0.5) * deg_to_rad(8.0))
-		var p := _spawn_proj("knife", player.global_position + dir * 10.0)
-		p.vel = dir * float(stats["speed"])
-		p.damage = float(stats["damage"])
-		p.pierce = int(stats["pierce"])
-		p._pierce_left = p.pierce
-		p.lifetime = float(stats["lifetime"])
-		p.knockback = float(stats["knockback"])
-		p.rotation = dir.angle()
-		p.weapon = self
-		if stats.has("ricochet"):
-			p.ricochet = true
-	Sfx.play("shoot", -8.0)
+	_burst_idx = 0
+	if is_evolved:
+		_spawn_knife_row()
+		var waves := maxi(2, int(round(float(n) / 2.0)))
+		if waves > 1:
+			_burst_kind = "knife"
+			_burst_left = waves - 1
+			_burst_interval = 0.055
+			_burst_t = _burst_interval
+	else:
+		_spawn_single_knife(0)
+		if n > 1:
+			_burst_kind = "knife"
+			_burst_left = n - 1
+			_burst_interval = 0.065
+			_burst_t = _burst_interval
+
+
+func _spawn_knife_row() -> void:
+	for row_i in 3:
+		_spawn_single_knife(row_i, row_i == 1)
+
+
+func _spawn_single_knife(idx: int, play_sfx := true) -> void:
+	var dir: Vector2 = player.aim_dir.normalized() if player.aim_dir.length_squared() > 0.001 else Vector2.RIGHT
+	var perp := Vector2(-dir.y, dir.x)
+	var spacing := 9.0 if is_evolved else 4.5
+	var lat := float((idx % 3) - 1) * spacing + randf_range(-2.5, 2.5)
+	var fwd := randf_range(6.0, 22.0) if is_evolved else randf_range(8.0, 16.0)
+	var p := _spawn_proj("knife", player.global_position + dir * fwd + perp * lat)
+	p.vel = dir * float(stats["speed"])
+	p.damage = float(stats["damage"])
+	p.pierce = int(stats["pierce"])
+	p._pierce_left = p.pierce
+	p.lifetime = float(stats["lifetime"])
+	p.knockback = float(stats["knockback"])
+	p.rotation = dir.angle()
+	p.weapon = self
+	if stats.has("ricochet"):
+		p.ricochet = true
+	if play_sfx:
+		Sfx.play("shoot", -9.0 if is_evolved else -8.0, 0.12 if is_evolved else 0.0)
 
 
 func _fire_axes() -> void:
@@ -264,14 +308,18 @@ func _whip_lash(side: int, is_back: bool) -> void:
 
 func _fire_holy_water() -> void:
 	var n := int(stats["count"])
+	var base_angle := randf() * TAU
+	var ring_r := (205.0 if is_evolved else 88.0) * clampf(float(G.stats.get("area", 1.0)), 0.9, 1.35)
 	for i in n:
-		var target := player.global_position \
-			+ Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * randf_range(30.0, 110.0) \
-			* float(stats["area"]) * float(G.stats.get("area", 1.0))
+		var a := base_angle + TAU * float(i) / float(maxi(n, 1))
+		if n > 1:
+			a += randf_range(-0.03, 0.03) if is_evolved else randf_range(-0.08, 0.08)
+		var dist := ring_r * (randf_range(0.96, 1.04) if is_evolved else (randf_range(0.92, 1.08) if n > 1 else randf_range(0.75, 1.05)))
+		var target := player.global_position + Vector2.from_angle(a) * dist
 		var p := _spawn_proj("flask", player.global_position + Vector2(0, -8))
 		p.behavior = "flask"
 		p.vel = (target - p.position) / float(stats["lifetime"])
-		p.vel.y -= 180.0  # arc up before gravity brings it down
+		p.vel.y -= 230.0 if is_evolved else 180.0  # arc up before gravity brings it down
 		p.gravity = 560.0
 		p.spin = 7.5
 		p.lifetime = float(stats["lifetime"])
@@ -299,29 +347,50 @@ func _fire_boomerangs() -> void:
 
 
 func _fire_bolts() -> void:
-	var n := int(stats["count"])
-	for i in n:
-		var dir := player.aim_dir.rotated(randf_range(-0.4, 0.4))
-		var p := _spawn_proj("bolt", player.global_position + dir * 8.0)
-		p.behavior = "homing"
-		p.vel = dir * float(stats["speed"])
-		p.homing_speed = float(stats["speed"])
-		p.damage = float(stats["damage"])
-		p.pierce = int(stats["pierce"])
-		p._pierce_left = p.pierce
-		p.lifetime = float(stats["lifetime"])
-		p.knockback = float(stats["knockback"])
-		p.rotation = dir.angle()
-		p.weapon = self
-	Sfx.play("bolt", -10.0)
+	# Fires straight at the nearest enemy; evo Arcane Torrent fires single bolts
+	# rapidly (~17/sec) so each bolt overlaps the tail of the previous one.
+	_spawn_single_bolt()
+	if not is_evolved:
+		var n := int(stats["count"])
+		if n > 1:
+			_burst_kind = "bolt"
+			_burst_left = n - 1
+			_burst_interval = 0.09
+			_burst_t = _burst_interval
+
+
+func _spawn_single_bolt() -> void:
+	var target := _nearest_target(640.0)
+	var dir: Vector2 = player.aim_dir.normalized() if player.aim_dir.length_squared() > 0.001 else Vector2.RIGHT
+	if target != null:
+		dir = (target.global_position - player.global_position).normalized()
+	if is_evolved:
+		dir = dir.rotated(randf_range(-0.03, 0.03))
+	# Spawn one character-length away from the player with randomized scatter in that zone.
+	var perp := Vector2(-dir.y, dir.x)
+	var spawn_pos := player.global_position + dir * randf_range(16.0, 26.0) + perp * randf_range(-10.0, 10.0)
+	var p := _spawn_proj("bolt", spawn_pos)
+	p.behavior = "homing"
+	p.homing_speed = float(stats["speed"])
+	p.vel = dir * (p.homing_speed * 0.18)
+	p.damage = float(stats["damage"])
+	p.pierce = int(stats["pierce"])
+	p._pierce_left = p.pierce
+	p.lifetime = float(stats["lifetime"])
+	p.knockback = float(stats["knockback"])
+	p.rotation = dir.angle()
+	p.weapon = self
+	Sfx.play("bolt", -14.0 if is_evolved else -10.0, 0.12 if is_evolved else 0.0)
 
 
 func _fire_fireball() -> void:
 	var n := int(stats["count"])
+	var fb_scale := 1.85 if is_evolved else clampf(float(stats["area"]) * 0.85, 1.0, 1.35)
 	for i in n:
 		var dir := player.aim_dir.rotated((i - (n - 1) * 0.5) * deg_to_rad(10.0))
 		var p := _spawn_proj("fireball", player.global_position + dir * 10.0)
 		p.behavior = "linear"
+		p.scale = Vector2.ONE * fb_scale
 		p.vel = dir * float(stats["speed"])
 		p.damage = float(stats["damage"])
 		p.pierce = int(stats["pierce"])

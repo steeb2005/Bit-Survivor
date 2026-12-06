@@ -3,7 +3,7 @@ class_name Combat
 
 
 ## Roll damage against an enemy. Returns the damage actually rolled.
-static func hit(main: Node, enemy: Node2D, base: float, from_pos: Vector2, kb := 60.0, crit_mult := 2.0, weapon_id := "") -> float:
+static func hit(main: Node, enemy: Node2D, base: float, from_pos: Vector2, kb := 60.0, crit_mult := 2.0, weapon_id := "", show_num := true) -> float:
 	if enemy == null or not is_instance_valid(enemy):
 		return 0.0
 	var dmg := base * float(G.stats.get("might", 1.0))
@@ -13,7 +13,7 @@ static func hit(main: Node, enemy: Node2D, base: float, from_pos: Vector2, kb :=
 	enemy.take_damage(dmg, crit, from_pos, kb)
 	if weapon_id != "":
 		G.record_damage(weapon_id, dmg)
-	if main != null and main.has_method("get"):
+	if show_num and main != null and main.has_method("get"):
 		DamageNumber.spawn(main.dmg_layer, enemy.global_position + Vector2(randf_range(-5.0, 5.0), -14.0), str(int(maxf(dmg, 1.0))), DamageNumber.COLOR_NORMAL if not crit else DamageNumber.COLOR_CRIT)
 	return dmg
 
